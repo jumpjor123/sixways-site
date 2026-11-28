@@ -43,6 +43,7 @@
   --hex-given: #E4DAC6;
   --hex-filled: #EFE7D3;
   --hex-candidate: rgba(14, 99, 107, 0.10);
+  --hex-winlit: rgba(224, 100, 31, 0.32);
   --hex-stroke: #BFB5A0;
   --hex-hole: #F3EEE4;
   --hex-hole-dot: #C4B28F;
@@ -76,6 +77,7 @@
     --hex-given: #265058;
     --hex-filled: #17393F;
     --hex-candidate: rgba(94, 200, 210, 0.13);
+    --hex-winlit: rgba(240, 133, 76, 0.40);
     --hex-stroke: #3D6B70;
     --hex-hole: #0A2B2F;
     --hex-hole-dot: #F5EFE4;
@@ -420,6 +422,57 @@ text.cellnum.bad { fill: var(--error); }
   width: 36px; height: 36px; min-height: 36px; border-radius: 50%; font-size: 15px;
 }
 .win-detail { margin: 6px 0 12px; font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* Win reinforcement (2026-11-28): the breakdown makes the frozen
+   score legible — par, the time bonus earned, what hints/mistakes
+   cost — and the praise lines name the accomplishments (under the
+   par time, a clean solve, a streak milestone). Presentation only:
+   the numbers come from the same inputs computeScore() froze. */
+.win-breakdown { margin: 0 0 12px; border-top: 1px solid var(--border); padding-top: 9px; }
+.win-breakdown[hidden] { display: none; }
+.wb-rows { display: flex; flex-direction: column; gap: 2px; }
+.wb-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 13.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums;
+}
+.wb-row .wb-val { font-weight: 600; color: var(--ink); }
+.wb-row.wb-total { margin-top: 4px; font-size: 15px; font-weight: 800; color: var(--ink); }
+.wb-row.wb-total .wb-val { color: var(--accent-text); }
+.win-praise { margin: 8px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.win-praise:empty { display: none; }
+.wb-praise-line { font-size: 13.5px; font-weight: 700; color: var(--accent-text); transform-origin: left center; }
+.win-praise.pop .wb-praise-line { animation: wbpop 0.45s ease-out; }
+@keyframes wbpop { from { transform: scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+/* The solved path lights up in solution order (the game's own
+   highlight language, warmed): refresh() adds .winlit per cell as
+   the sweep reaches its number; the class is the settled state. */
+.hex.winlit { fill: var(--hex-winlit); stroke: var(--orange); stroke-width: 1.6; transition: fill 0.25s ease, stroke 0.25s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .hex.winlit { transition: none; }
+  .win-praise.pop .wb-praise-line { animation: none; }
+}
+/* Short viewports (small phones in landscape): the grown win
+   card still fits its sheet — compact spacing, and the
+   breakdown rows flow two-up with the total spanning the full
+   width. The max-height + scroll on .win-card stays as the
+   safety net for anything taller (two praise lines, five
+   rows, long FR labels). */
+@media (max-height: 480px) {
+  /* In a short viewport the sheet's stage IS the screen, so an
+     over-tall card would clip its own head off the top: cap it
+     at the stage and let it scroll internally instead. (In tall
+     viewports the uncapped card simply overlays the header zone,
+     fully visible — the long-standing behaviour.) */
+  .win-card { padding: 10px 14px; max-height: calc(100% - 20px); overflow-y: auto; }
+  .win-head h2 { font-size: 17px; }
+  .win-dismiss { width: 30px; height: 30px; min-height: 30px; }
+  .win-detail { margin: 4px 0 8px; }
+  .win-breakdown { margin-bottom: 8px; padding-top: 6px; }
+  .wb-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; row-gap: 2px; }
+  .wb-row.wb-total { grid-column: 1 / -1; }
+  .win-praise { margin-top: 6px; }
+  .win-share { margin-bottom: 8px; }
+  .win-actions .btn { min-height: 42px; }
+}
 .win-share { margin-bottom: 10px; }
 .win-share[hidden] { display: none; }
 .win-share .btn {
@@ -1041,6 +1094,7 @@ text.cellnum.bad { fill: var(--error); }
         <button type="button" class="tool-btn" id="btn-menu" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span id="menu-label">Menu</span></button>
         <div class="menu" id="menu" role="menu" hidden>
           <label class="menu-row toggle"><input type="checkbox" id="chk-errors" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span> <span id="lbl-show-mistakes">Show Mistakes</span></label>
+          <label class="menu-row toggle"><input type="checkbox" id="chk-sound" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg></span> <span id="lbl-sound">Sound</span></label>
           <button type="button" class="menu-row" id="btn-new" role="menuitem"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span> <span id="lbl-new-puzzle">New Puzzle…</span></button>
           <button type="button" class="menu-row" id="btn-info" role="menuitem" aria-expanded="false"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5M12 8h.01"/></svg></span> <span id="lbl-puzzle-info">Puzzle Info</span></button>
           <div class="menu-info" id="puzzle-info" hidden><p id="gen-note"></p></div>
@@ -1105,6 +1159,10 @@ text.cellnum.bad { fill: var(--error); }
       <button type="button" class="win-dismiss" id="btn-win-dismiss" aria-label="View board">⌄</button>
     </div>
     <p class="win-detail" id="win-detail"></p>
+    <div class="win-breakdown" id="win-breakdown" hidden>
+      <div class="wb-rows" id="win-breakdown-rows"></div>
+      <div class="win-praise" id="win-praise"></div>
+    </div>
     <div class="win-share" id="win-share" hidden>
       <button type="button" class="btn secondary" id="btn-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m6.5 8.5 5.5-5.5 5.5 5.5"/><path d="M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/></svg><span id="lbl-share">Share Result</span></button>
     </div>
@@ -1572,6 +1630,21 @@ var STR = {
     "winNewBestTime": " · New best time!",
     "winBestTime": " · Best: {time}",
     "winShare": "Share Result",
+    "winCleanTitle": "Clean solve!",
+    "winSolvedAlt": "Solved!",
+    "winNewBestTitle": "New best!",
+    "winParTitle": "Beat the par time!",
+    "wbPar": "Par",
+    "wbBonus": "Time bonus",
+    "wbHints": "Hints",
+    "wbMistakes": "Mistakes",
+    "wbScore": "Score",
+    "winParVerdict": "Finished {t} under the par time",
+    "winCleanLine": "Clean solve — no hints, no mistakes",
+    "winStreak7": "Seven days in a row! 🔥",
+    "winStreak30": "Thirty days in a row! 🔥",
+    "winStreak100": "One hundred days in a row! 🔥",
+    "soundLabel": "Sound",
     "shareCopied": "Copied!",
     "shareAppLine": "Sixways — the hex number-path puzzle",
     "shareDaily": "🏁 Sixways Daily · {label} — ⏱ {time} · Score {score} · 🔥 {streakPhrase}",
@@ -1747,6 +1820,21 @@ var STR = {
     "winNewBestTime": " · Nouveau record de temps !",
     "winBestTime": " · Record : {time}",
     "winShare": "Partager le résultat",
+    "winCleanTitle": "Sans faute !",
+    "winSolvedAlt": "Résolu !",
+    "winNewBestTitle": "Nouveau record !",
+    "winParTitle": "Temps de référence battu !",
+    "wbPar": "Référence",
+    "wbBonus": "Bonus de temps",
+    "wbHints": "Indices",
+    "wbMistakes": "Erreurs",
+    "wbScore": "Score",
+    "winParVerdict": "{t} sous le temps de référence",
+    "winCleanLine": "Sans faute — aucun indice, aucune erreur",
+    "winStreak7": "Sept jours d'affilée ! 🔥",
+    "winStreak30": "Trente jours d'affilée ! 🔥",
+    "winStreak100": "Cent jours d'affilée ! 🔥",
+    "soundLabel": "Son",
     "shareCopied": "Copié !",
     "shareAppLine": "Sixways — le puzzle de nombres en hexagones",
     "shareDaily": "🏁 Sixways · Défi du jour · {label} — ⏱ {time} · Score {score} · 🔥 {streakPhrase}",
@@ -1809,6 +1897,7 @@ function applyLanguage() {
   document.getElementById("menu-label").textContent = t("menu");
   document.getElementById("btn-menu").setAttribute("aria-label", t("menuAria"));
   document.getElementById("lbl-show-mistakes").textContent = t("showMistakes");
+  document.getElementById("lbl-sound").textContent = t("soundLabel");
   document.getElementById("lbl-new-puzzle").textContent = t("newPuzzleMenu");
   document.getElementById("lbl-puzzle-info").textContent = t("puzzleInfo");
   document.getElementById("lbl-tutorial").textContent = t("tutorial");
@@ -2435,6 +2524,7 @@ function refresh() {
     if (hints.has(c.id)) cls += " neighbor";
     if (c.id === selectedCell) cls += " selected";
     if (bad.has(c.id)) cls += " bad";
+    if (won && v && v <= winSweepLit) cls += " winlit";
     hexEls[c.id].setAttribute("class", cls);
     hexEls[c.id].setAttribute("aria-label", cellLabel(c.id));
   });
@@ -2698,6 +2788,227 @@ function isSolvedBoard() {
    re-rendered in place on a language switch. showWin() does the
    recording (once per board) and then calls this. */
 var winScore = 0, winUnranked = false, winWasOfficial = false;
+
+/* ============ Win reinforcement (2026-11-28) ============
+   Presentation only: the frozen scoring formula is never
+   recomputed differently — scoreParts() decomposes the exact
+   arithmetic computeScore() performs (same par, same costs,
+   same capped bonus, same floor) so the win card can SHOW the
+   parts. The harness asserts parts.total === computeScore(...)
+   across a grid. The celebration layered on top: the solved
+   path lights in solution order, the score counts up, one
+   short sting (Settings toggle, persisted), praise lines that
+   name what the player did. */
+var soundOn = lsGet("sixways.sound") !== "0";
+function scoreParts(count, diffKey, hints, mistakes, elapsed) {
+  var par = parFor(count, diffKey);
+  var parTime = parTimeFor(count, diffKey);
+  var bonus = 0;
+  if (elapsed < parTime) {
+    bonus = Math.min(Math.floor(par / 4), Math.trunc(parTime - elapsed) * 2);
+  }
+  return {
+    par: par, parTime: parTime, bonus: bonus,
+    hintCost: HINT_COST * hints, mistakeCost: MISTAKE_COST * mistakes,
+    underSec: parTime - elapsed,
+    total: Math.max(0, par - HINT_COST * hints - MISTAKE_COST * mistakes + bonus)
+  };
+}
+var winAudioCtx = null;
+function scheduleWinSting(ctx) {
+  var t0 = ctx.currentTime + 0.02;
+  var notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6 — one warm rising arpeggio
+  notes.forEach(function (f, i) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.value = f;
+    var start = t0 + i * 0.09;
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(i === 3 ? 0.07 : 0.11, start + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(start);
+    o.stop(start + 0.6);
+  });
+}
+function playWinSting() {
+  if (!soundOn) return;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!winAudioCtx) winAudioCtx = new AC();
+    var ctx = winAudioCtx;
+    if (ctx.state === "suspended") {
+      // resume() is asynchronous: schedule only once the context
+      // is actually running. A context that cannot resume (no
+      // user gesture yet — a restored board) stays silent, and a
+      // rejected resume is consumed, never unhandled.
+      var p = ctx.resume();
+      if (p && p.then) p.then(function () {
+        if (soundOn && ctx.state === "running") {
+          try { scheduleWinSting(ctx); } catch (e) { /* garnish */ }
+        }
+      }, function () { /* stay silent */ });
+      else if (ctx.state === "running") scheduleWinSting(ctx);
+      return;
+    }
+    scheduleWinSting(ctx);
+  } catch (e) { /* audio is garnish: never let it touch the game */ }
+}
+var winSweepLit = -1, winSweepTimer = null;
+// The board object whose win has already been celebrated (sweep +
+// count-up + sting). renderWinBreakdown celebrates once per board:
+// a re-render (language switch — including with the card dismissed)
+// lands on the settled state instead of replaying the celebration.
+var winCelebratedFor = null;
+function stopWinSweep() {
+  if (winSweepTimer) { clearInterval(winSweepTimer); winSweepTimer = null; }
+}
+function applyWinLit() {
+  if (!G) return;
+  G.cells.forEach(function (c) {
+    var v = valueAt(c.id);
+    if (v && v <= winSweepLit && hexEls[c.id]) hexEls[c.id].classList.add("winlit");
+  });
+}
+function startWinSweep() {
+  stopWinSweep();
+  if (!G) return;
+  var board = G;
+  // Start from a clean board: winSweepLit is global and a stale
+  // end-of-sweep value from an earlier board can let a refresh()
+  // that runs before this celebration (the daily-restore path
+  // refreshes before showWin) pre-light every cell. Clearing the
+  // class here keeps the sweep the only thing that lights them.
+  hexEls.forEach(function (el) { if (el) el.classList.remove("winlit"); });
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    winSweepLit = G.N;
+    applyWinLit();
+    return;
+  }
+  winSweepLit = 0;
+  var stepMs = Math.max(14, Math.min(40, Math.round(1300 / G.N)));
+  winSweepTimer = setInterval(function () {
+    if (G !== board || !won) { stopWinSweep(); return; }
+    winSweepLit++;
+    var cell = board.solByNum[winSweepLit];
+    if (cell !== undefined && cell !== null && hexEls[cell]) hexEls[cell].classList.add("winlit");
+    if (winSweepLit >= board.N) stopWinSweep();
+  }, stepMs);
+}
+var winCountAnim = null;
+function animateWinScore(el, total) {
+  if (winCountAnim) { cancelAnimationFrame(winCountAnim); winCountAnim = null; }
+  if (total <= 0 || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    el.textContent = String(total);
+    return;
+  }
+  var t0 = null;
+  function tick(ts) {
+    if (!t0) t0 = ts;
+    var p = Math.min(1, (ts - t0) / 650);
+    el.textContent = String(Math.round(total * (1 - Math.pow(1 - p, 3))));
+    if (p < 1) winCountAnim = requestAnimationFrame(tick);
+    else winCountAnim = null;
+  }
+  winCountAnim = requestAnimationFrame(tick);
+}
+function renderWinBreakdown(parts, cleanSolve, titleIsClean) {
+  var wrap = document.getElementById("win-breakdown");
+  var rows = document.getElementById("win-breakdown-rows");
+  var praise = document.getElementById("win-praise");
+  while (rows.firstChild) rows.removeChild(rows.firstChild);
+  while (praise.firstChild) praise.removeChild(praise.firstChild);
+  function row(label, val, cls) {
+    var r = document.createElement("div");
+    r.className = "wb-row" + (cls ? " " + cls : "");
+    var l = document.createElement("span");
+    l.textContent = label;
+    var v = document.createElement("span");
+    v.className = "wb-val";
+    v.textContent = val;
+    r.appendChild(l);
+    r.appendChild(v);
+    rows.appendChild(r);
+    return v;
+  }
+  function praiseLine(text) {
+    var p = document.createElement("div");
+    p.className = "wb-praise-line";
+    p.textContent = text;
+    praise.appendChild(p);
+  }
+  row(t("wbPar"), String(parts.par));
+  if (parts.bonus > 0) row(t("wbBonus"), "+" + parts.bonus);
+  if (parts.hintCost > 0) row(t("wbHints"), "−" + parts.hintCost);
+  if (parts.mistakeCost > 0) row(t("wbMistakes"), "−" + parts.mistakeCost);
+  var totalVal = row(t("wbScore"), String(parts.total), "wb-total");
+  if (parts.bonus > 0) praiseLine(t("winParVerdict", { t: fmtTime(Math.trunc(parts.underSec) * 1000) }));
+  if (cleanSolve && !titleIsClean) praiseLine(t("winCleanLine"));
+  if (mode === "daily" && winRecord && !winWasOfficial) {
+    if (winRecord.streak === 7) praiseLine(t("winStreak7"));
+    else if (winRecord.streak === 30) praiseLine(t("winStreak30"));
+    else if (winRecord.streak === 100) praiseLine(t("winStreak100"));
+  }
+  wrap.hidden = false;
+  // A fresh win (this board has not been celebrated yet) gets the
+  // full celebration; any re-render of the same board — a language
+  // switch, with the card up OR dismissed — lands on the settled
+  // state. Board identity, not card visibility, is the signal:
+  // the dismiss button removes .show while the board stays won.
+  var fresh = winCelebratedFor !== G;
+  if (fresh) winCelebratedFor = G;
+  if (fresh) {
+    animateWinScore(totalVal, parts.total);
+    praise.classList.add("pop");
+    startWinSweep();
+    playWinSting();
+  } else {
+    totalVal.textContent = String(parts.total);
+    praise.classList.remove("pop");
+    winSweepLit = G.N;
+    applyWinLit();
+  }
+  // Land at the top — the title is the celebration. showWin moves
+  // focus to the primary button when it returns; where this card
+  // can scroll, that focus would scroll its head out of view.
+  // Separately, the card is bottom-anchored to the stage and grows
+  // upward: on portrait phone web the grown card (long FR strings)
+  // can grow past the top of the screen, because the space above
+  // the stage is only the header zone. Cap the card at the visible
+  // space (never looser than the short-viewport stage cap) and let
+  // it scroll internally — the same safety net the short-viewport
+  // mode uses. In the app shell the card already fits, so the cap
+  // never engages there.
+  requestAnimationFrame(fitWinCard);
+}
+function fitWinCard() {
+  var card = document.getElementById("win");
+  if (!card || !card.classList.contains("show")) return;
+  card.style.maxHeight = "";
+  card.style.overflowY = "";
+  card.scrollTop = 0;
+  var rect = card.getBoundingClientRect();
+  if (rect.top < 8) {
+    var cap = rect.bottom - 8;
+    if (card.offsetParent) cap = Math.min(cap, card.offsetParent.clientHeight - 20);
+    card.style.maxHeight = Math.max(200, cap) + "px";
+    card.style.overflowY = "auto";
+    card.scrollTop = 0;
+  }
+}
+// The fit is viewport-dependent, so an already-open card refits
+// when the viewport changes (rotation, window resize) and once
+// more when the rise animation settles — its translateY offsets a
+// first-frame measurement by up to 10px.
+window.addEventListener("resize", function () {
+  var card = document.getElementById("win");
+  if (card && card.classList.contains("show")) requestAnimationFrame(fitWinCard);
+});
+document.getElementById("win").addEventListener("animationend", function (e) {
+  if (e.animationName === "rise") fitWinCard();
+});
 function renderWinText() {
   if (!G) return;
   var base = t("winBase", {
@@ -2730,8 +3041,24 @@ function renderWinText() {
   } else {
     detail = t("winUnranked", { base: base, score: winScore });
   }
+  // Tiered titles (win reinforcement, 2026-11-28): the headline
+  // names what the player just did — a clean solve outranks a
+  // new best, which outranks beating the par time; otherwise the
+  // standard title alternates with a variant for variety. The
+  // Daily keeps its dated title (standing ruling); its tiers
+  // live in the breakdown's praise lines instead.
+  var parts = scoreParts(G.N, G.diff, hintsUsed, mistakesCharged, elapsedAccum / 1000);
+  var cleanSolve = hintsUsed === 0 && mistakesCharged === 0;
+  var titleIsClean = false;
+  if (!(mode === "daily" && dailyDay !== null)) {
+    if (cleanSolve) { title = t("winCleanTitle"); titleIsClean = true; }
+    else if (winRecord && winRecord.isNewBest) title = t("winNewBestTitle");
+    else if (parts.bonus > 0) title = t("winParTitle");
+    else if ((+lsGet("sixways.completed") || 0) % 2 === 1) title = t("winSolvedAlt");
+  }
   document.getElementById("win-title").textContent = title;
   document.getElementById("win-detail").textContent = detail;
+  renderWinBreakdown(parts, cleanSolve, titleIsClean);
   document.getElementById("btn-again").textContent = mode === "daily" ? t("playAgain") : t("newPuzzle");
   document.getElementById("btn-change-size").textContent = mode === "daily" ? t("modeFree") : t("changeSize");
   renderShareButton();
@@ -4142,6 +4469,18 @@ document.getElementById("btn-hint").addEventListener("click", function () {
 document.getElementById("chk-errors").addEventListener("change", function (ev) {
   showErrors = ev.target.checked;
   refresh();
+});
+document.getElementById("chk-sound").checked = soundOn;
+document.getElementById("chk-sound").addEventListener("change", function (ev) {
+  soundOn = ev.target.checked;
+  lsSet("sixways.sound", soundOn ? "1" : "0");
+  // Turning sound off also parks the audio context (it idles
+  // otherwise); turning it back on is handled by playWinSting's
+  // resume path on the next win.
+  if (!soundOn && winAudioCtx && winAudioCtx.suspend) {
+    try { var p = winAudioCtx.suspend(); if (p && p.catch) p.catch(function () {}); }
+    catch (e) { /* garnish */ }
+  }
 });
 
 /* ---------- Board zoom (tap targets on 90-cell boards) ---------- */
