@@ -1449,6 +1449,20 @@ function computeLinkNbrs(puzzle) {
 /* ---------- Phase 2 storage: bests, daily history, daily boards ---------- */
 function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 function lsSet(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* storage unavailable */ } }
+/* A persisted undo stack is untrusted input on the way back in:
+   a legacy, partial or hand-mangled save must never throw during
+   restore or poison later saves. Keep only parseable snapshot
+   strings, newest `cap` of them. (Sol review, 2026-11-28.) */
+function saneUndoStack(raw, cap) {
+  if (!Array.isArray(raw)) return [];
+  var out = [];
+  raw.forEach(function (s) {
+    if (typeof s !== "string") return;
+    try { JSON.parse(s); } catch (e) { return; }
+    out.push(s);
+  });
+  return out.slice(-cap);
+}
 
 /* ============ i18n: English / French ============
    Every user-visible string on this page lives in STR, keyed by id.
@@ -2076,7 +2090,7 @@ function saveDailyProgress() {
   Object.keys(boards).forEach(function (k) {
     if (dailyDay - (+k) > 31) { delete boards[k]; return; }
     var b = boards[k];
-    if (b && b.undoStack) b.undoStack = b.won ? [] : b.undoStack.slice(-100);
+    if (b && typeof b === "object") b.undoStack = b.won ? [] : saneUndoStack(b.undoStack, 100);
   });
   lsSet("sixways.daily.boards", JSON.stringify(boards));
 }
@@ -2131,7 +2145,7 @@ function restoreFreeSession() {
   mistakesCharged = s.mistakesCharged || 0;
   workBackward = !!s.backward;
   guideActive = isStarterPuzzle(G) && lsGet("sixways.guide.done") !== "1";
-  undoStack = (s.undoStack || []).slice();
+  undoStack = saneUndoStack(s.undoStack, 300);
   selectedNum = firstUnplacedNum();
   selectedCell = -1;
   resumeTimerFrom(s.elapsedMs || 0);
@@ -2618,7 +2632,17 @@ function renderMsg() {
   el.textContent = text;
   el.className = "hud-msg" + (lastMsg && lastMsg.warn ? " warn" : "");
   // Only messages reach the live region — never the ticking clock.
-  document.getElementById("live-region").textContent = text;
+  // A repeated identical message must still announce: assigning
+  // the same string twice is not a change event, so clear first
+  // and re-set on a tick, token-guarded against a newer message.
+  var lr = document.getElementById("live-region");
+  if (text && lr.textContent === text) {
+    var token = msgToken;
+    lr.textContent = "";
+    setTimeout(function () { if (msgToken === token) lr.textContent = text; }, 40);
+  } else {
+    lr.textContent = text;
+  }
 }
 
 /* ============ Moves ============ */
@@ -2737,8 +2761,9 @@ function onCellTap(cell) {
     selectedNum = v; selectedCell = cell; armedCell = cell;
     // The pad status line that named this armed state was
     // removed (2026-11-28, tester feedback); the state still
-    // reaches screen readers through the live region.
-    document.getElementById("live-region").textContent = t("padReplace", { n: v });
+    // surfaces on the message line and reaches screen readers
+    // through the live region, exactly as native does.
+    setMsg("padReplace", { n: v });
     refresh(); return;
   }
   armedCell = -1;
@@ -3461,8 +3486,10 @@ function restoreDailyProgress(day) {
     mistakesCharged = saved.mistakesCharged || 0;
     // The undo stack rides the save, exactly as in free play
     // (2026-11-28: testers found Annuler permanently greyed on a
-    // restored Daily because the stack was dropped here).
-    undoStack = (saved.undoStack || []).slice();
+    // restored Daily because the stack was dropped here). It is
+    // validated on the way in, and a won board restores none —
+    // the same rule the saver applies.
+    undoStack = saved.won ? [] : saneUndoStack(saved.undoStack, 100);
     selectedNum = firstUnplacedNum();
     selectedCell = -1;
     won = !!saved.won;
