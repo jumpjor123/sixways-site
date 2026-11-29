@@ -1451,14 +1451,27 @@ function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { retu
 function lsSet(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* storage unavailable */ } }
 /* A persisted undo stack is untrusted input on the way back in:
    a legacy, partial or hand-mangled save must never throw during
-   restore or poison later saves. Keep only parseable snapshot
-   strings, newest `cap` of them. (Sol review, 2026-11-28.) */
+   restore or poison later saves. An entry survives only if it is
+   a snapshot string in the exact shape the Undo handler consumes
+   — a bare entries array (legacy) or an object carrying one —
+   whose every entry is a [cell, number] pair of finite numbers;
+   the handler's other fields are type-guarded at the read site.
+   Newest `cap` survivors are kept. (Sol review, 2026-11-28.) */
 function saneUndoStack(raw, cap) {
   if (!Array.isArray(raw)) return [];
   var out = [];
   raw.forEach(function (s) {
     if (typeof s !== "string") return;
-    try { JSON.parse(s); } catch (e) { return; }
+    var v;
+    try { v = JSON.parse(s); } catch (e) { return; }
+    var entries = Array.isArray(v) ? v
+      : (v && typeof v === "object" ? v.entries : null);
+    if (!Array.isArray(entries)) return;
+    for (var i = 0; i < entries.length; i++) {
+      var p = entries[i];
+      if (!Array.isArray(p) || p.length !== 2
+          || !isFinite(p[0]) || !isFinite(p[1])) return;
+    }
     out.push(s);
   });
   return out.slice(-cap);
