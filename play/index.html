@@ -1470,7 +1470,8 @@ function saneUndoStack(raw, cap) {
     for (var i = 0; i < entries.length; i++) {
       var p = entries[i];
       if (!Array.isArray(p) || p.length !== 2
-          || !isFinite(p[0]) || !isFinite(p[1])) return;
+          || typeof p[0] !== "number" || !Number.isFinite(p[0])
+          || typeof p[1] !== "number" || !Number.isFinite(p[1])) return;
     }
     out.push(s);
   });
