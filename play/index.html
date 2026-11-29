@@ -596,7 +596,6 @@ text.cellnum.bad { fill: var(--error); }
   width: 40px; height: 28px; min-height: 28px; font-size: 14px; font-weight: 800; flex: none;
 }
 .stepper:disabled { color: var(--ink-soft); cursor: default; }
-.pad-now { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
 .pad-head .spacer { flex: 1; }
 .range-pill {
   background: var(--surface); color: var(--accent-text);
@@ -766,7 +765,6 @@ text.cellnum.bad { fill: var(--error); }
   .hud-stat { font-size: 15px; }
   .action-btn { min-height: 42px; font-size: 14px; }
   .pad-head { min-height: 30px; }
-  .pad-now { font-size: 14.5px; }
   .chip { min-height: 44px; font-size: 15px; }
 }
 @media (min-width: 1024px) and (orientation: landscape) {
@@ -896,15 +894,14 @@ text.cellnum.bad { fill: var(--error); }
   .action-btn { min-height: 36px; padding-top: 3px; padding-bottom: 3px; font-size: 12.5px; }
   .action-btn svg { width: 15px; height: 15px; }
   /* Slimmer invite/coach bar, still docked directly above the
-     pad caption; the board flexes around it, nothing overflows. */
+     pad head; the board flexes around it, nothing overflows. */
   .coach { padding: 4px 4px 4px 10px; }
   .coach.invite button { min-height: 30px; }
-  /* FR's longer pad caption ("Touche une case pour placer")
-     crowds the range pills at 60/90 and clipped the last pill
-     off the right edge — slim the pad head so it always fits. */
+  /* Slim the pad head so the range pills always fit at 60/90
+     (the pad caption that used to crowd them was removed
+     2026-11-28 on tester feedback). */
   .stepper { width: 34px; }
   .range-pill { padding: 3px 6px; font-size: 11.5px; }
-  .pad-now { font-size: 12.5px; }
   .pad-head { gap: 4px; }
 }
 
@@ -1047,7 +1044,6 @@ text.cellnum.bad { fill: var(--error); }
   .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) { row-gap: 6px; }
   .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) .chip { height: 26px; min-height: 26px; }
   .pad-head { min-height: 24px; }
-  .pad-now { font-size: 12.5px; }
   .range-pill { padding: 3px 6px; font-size: 11.5px; }
   .stepper { width: 34px; }
 }
@@ -1210,7 +1206,6 @@ text.cellnum.bad { fill: var(--error); }
 <div class="pad-tray">
   <div class="pad-head">
     <button type="button" class="stepper" id="btn-prev-num" aria-label="Previous number">‹</button>
-    <span class="pad-now" id="pad-now"></span>
     <button type="button" class="stepper" id="btn-next-num" aria-label="Next unplaced number">›</button>
     <button type="button" class="dir-toggle" id="btn-dir" aria-label="Working forward from 1 — tap to work backwards">1 → 36</button>
     <span class="spacer"></span>
@@ -2067,9 +2062,22 @@ function saveDailyProgress() {
     hintsUsed: hintsUsed,
     mistakesCharged: mistakesCharged,
     elapsedMs: currentElapsedMs(),
+    undoStack: undoStack.slice(),
     won: won
   };
-  Object.keys(boards).forEach(function (k) { if (dailyDay - (+k) > 31) delete boards[k]; });
+  // Bound the persisted stacks (Sol review, 2026-11-28): the
+  // boards map is ONE localStorage key holding up to 32 days,
+  // and 32 uncapped 300-deep stacks of snapshots could crowd
+  // the ~5 MB store until the save itself starts failing
+  // silently. The live stack keeps its full depth in memory;
+  // a saved board keeps its newest 100 snapshots, and a won
+  // board keeps none (its result lives in the history — Free
+  // Play likewise clears a won session's store).
+  Object.keys(boards).forEach(function (k) {
+    if (dailyDay - (+k) > 31) { delete boards[k]; return; }
+    var b = boards[k];
+    if (b && b.undoStack) b.undoStack = b.won ? [] : b.undoStack.slice(-100);
+  });
   lsSet("sixways.daily.boards", JSON.stringify(boards));
 }
 
@@ -2589,11 +2597,6 @@ function refresh() {
   G.cells.forEach(function (c) { if (valueAt(c.id)) filled++; });
   document.getElementById("st-filled").textContent = filled + "/" + G.N;
   document.getElementById("st-hints").textContent = hintsUsed;
-  document.getElementById("pad-now").textContent = armedCell >= 0
-    ? t("padReplace", { n: placed.get(armedCell) })
-    : G.givenByNum.has(selectedNum)
-    ? t("padFixed", { n: selectedNum })
-    : t(cellOfNum(selectedNum) >= 0 ? "padMove" : "padPlace", { n: selectedNum });
   document.getElementById("btn-undo").disabled = undoStack.length === 0;
   document.getElementById("btn-erase").disabled = !(selectedCell >= 0 && placed.has(selectedCell) && !won);
   document.getElementById("btn-clearall").disabled = won || placed.size === 0;
@@ -2731,7 +2734,12 @@ function onCellTap(cell) {
     // this cell's contents in one move (see onChipTap). This tap
     // is the ONLY way to arm, so an auto-advanced or pad-picked
     // selection can never trigger a surprise replace.
-    selectedNum = v; selectedCell = cell; armedCell = cell; refresh(); return;
+    selectedNum = v; selectedCell = cell; armedCell = cell;
+    // The pad status line that named this armed state was
+    // removed (2026-11-28, tester feedback); the state still
+    // reaches screen readers through the live region.
+    document.getElementById("live-region").textContent = t("padReplace", { n: v });
+    refresh(); return;
   }
   armedCell = -1;
   if (G.givenByNum.has(selectedNum)) {
@@ -3451,7 +3459,10 @@ function restoreDailyProgress(day) {
     placed.forEach(function (num, cell) { placedByNum.set(num, cell); });
     hintsUsed = saved.hintsUsed || 0;
     mistakesCharged = saved.mistakesCharged || 0;
-    undoStack = [];
+    // The undo stack rides the save, exactly as in free play
+    // (2026-11-28: testers found Annuler permanently greyed on a
+    // restored Daily because the stack was dropped here).
+    undoStack = (saved.undoStack || []).slice();
     selectedNum = firstUnplacedNum();
     selectedCell = -1;
     won = !!saved.won;
