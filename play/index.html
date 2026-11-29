@@ -167,8 +167,12 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
    settings pill lives in the header since Batch 15) */
 .toolbar { display: flex; align-items: center; gap: 8px; min-height: 34px; flex-wrap: wrap; }
 .toolbar .spacer { flex: 1; }
-/* Mode switch: Free Play / Daily Race (Phase 2) */
+/* Mode switch: Free Play / Daily Race (Phase 2). position:
+   relative since 2026-11-29 — in the Daily the date menu can
+   anchor here (the Daily button opens it) as well as to the
+   date pill in the header. */
 .mode-switch {
+  position: relative;
   display: inline-flex; background: var(--surface); border: 1px solid var(--border);
   border-radius: 999px; padding: 2px; gap: 2px; height: 34px;
 }
@@ -240,7 +244,10 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
    pill in the header becomes the tap target: its dropdown (the
    header Menu's own .menu idiom, anchored to the pill) carries
    the single Free Play row instead. Choosing it lands in free
-   mode with the standalone button visible again. */
+   mode with the standalone button visible again.
+   (2026-11-29: the Daily button in the mode switch is a second
+   tap target for the SAME menu — openDateMenu re-anchors the
+   one menu element to whichever trigger was used.) */
 .mode-switch:has(#mode-daily[aria-pressed="true"]) #mode-free { display: none; }
 .pill-wrap { display: inline-flex; }
 .date-menu { left: 0; right: auto; min-width: 200px; }
@@ -587,6 +594,10 @@ text.cellnum.bad { fill: var(--error); }
   cursor: pointer; white-space: nowrap; flex: none;
 }
 .dir-toggle:hover { color: var(--ink); }
+/* Backward is ON: the pill takes the guide button's teal so the
+   working direction reads at a glance (2026-11-29). */
+.dir-toggle.on { background: var(--teal); border-color: var(--teal); color: var(--surface); }
+.dir-toggle.on:hover { color: var(--surface); }
 .stepper.primary { color: var(--teal); font-weight: 800; }
 
 /* Number pad tray */
@@ -1207,7 +1218,7 @@ text.cellnum.bad { fill: var(--error); }
   <div class="pad-head">
     <button type="button" class="stepper" id="btn-prev-num" aria-label="Previous number">‹</button>
     <button type="button" class="stepper" id="btn-next-num" aria-label="Next unplaced number">›</button>
-    <button type="button" class="dir-toggle" id="btn-dir" aria-label="Working forward from 1 — tap to work backwards">1 → 36</button>
+    <button type="button" class="dir-toggle" id="btn-dir" aria-label="Working forward from 1 — tap to work backwards">⇄ 1 → 36</button>
     <span class="spacer"></span>
     <span id="range-pills" style="display:flex;gap:6px"></span>
   </div>
@@ -1276,6 +1287,10 @@ text.cellnum.bad { fill: var(--error); }
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
         <div><strong id="howto-c4-t">Difficulty.</strong><p id="howto-c4-p">Easy and Medium highlight valid moves; Hard and Expert remove the guides.</p></div>
+      </div>
+      <div class="howto-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13.5M14 3.5 17.5 7 14 10.5"/><path d="M20 17H6.5M10 13.5 6.5 17l3.5 3.5"/></svg>
+        <div><strong id="howto-c6-t">Work in either direction.</strong><p id="howto-c6-p">Working forwards counts up from 1; tap 1 → 36 to work backwards from the top number — the fast way to build down from a high given number.</p></div>
       </div>
       <div class="about">
         <h3 id="about-title">About Sixways (六道)</h3>
@@ -1404,11 +1419,13 @@ function noteCompletedPuzzle() {
 var desiredSide = 4, desiredDiff = hasCompletedPuzzle() ? "medium" : "easy";
 /* Working direction (tester feedback: descending from a high
    given was click-heavy): false = forward (default), true =
-   backward. Per game session, persisted with the free session;
-   new games start forward; locked forward in the Daily Race
-   and during the guided starter. */
+   backward. Per game session, persisted with each mode's save
+   (the free session; the day's Daily board); new games and new
+   days start forward; locked forward during the guided starter.
+   (The Daily lock came out 2026-11-29 — Jordan: the Daily gets
+   the toggle too, its direction riding the day's save.) */
 var workBackward = false;
-function backwardEffective() { return workBackward && mode === "free" && !guideActive; }
+function backwardEffective() { return workBackward && !guideActive; }
 var committedDiff = "medium";
 var hexEls = [], numEls = [], linkEls = {}, linkDotEls = {}, lineGroup = null, badLineGroup = null, pipGroup = null, pulseGroup = null;
 // Generation bookkeeping
@@ -1553,6 +1570,8 @@ var STR = {
     "howtoC4P": "Easy and Medium highlight valid moves — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert remove the guides.",
     "howtoC5T": "Undo, Erase, Clear All.",
     "howtoC5P": "Undo is always free and refunds any points the move cost. Erase clears the selected cell. Clear All empties the board but keeps the printed numbers. Stuck? Hint places one correct number for you.",
+    "howtoC6T": "Work in either direction.",
+    "howtoC6P": "Working forwards counts up from 1; tap 1 → 36 to work backwards from the top number — the fast way to build down from a high given number.",
     "aboutTitle": "About Sixways (六道)",
     "aboutText": "Named for the six directions of a honeycomb and inspired by the ClasseTICE number-labyrinth puzzle. Every puzzle is verified to have a single unique solution — generated fresh, or served from a preverified backup when generation runs long.",
     "restartTitle": "Restart this puzzle?",
@@ -1609,6 +1628,7 @@ var STR = {
     "hintSingle": "Hint: only one hex can still take {n}.",
     "dirForwardAria": "Working forward from 1 — tap to work backwards",
     "dirBackwardAria": "Working backwards from {n} — tap to work forwards",
+    "dirToast": "Working backwards — the pad now counts down. Tap again to work forwards.",
     "msgRestored": "Welcome back — your game was restored.",
     "msgFixed": "{n} is fixed. Choose another number.",
     "msgSolved": "Solved!",
@@ -1743,6 +1763,8 @@ var STR = {
     "howtoC4P": "Facile et Moyen mettent les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile et Expert retirent ces guides.",
     "howtoC5T": "Annuler, Effacer, Tout effacer.",
     "howtoC5P": "Annuler est toujours gratuit et rend les points du coup. Effacer vide la case sélectionnée. Tout effacer vide le plateau mais garde les nombres imprimés. Bloqué ? Indice place un nombre correct pour toi.",
+    "howtoC6T": "Travaille dans les deux sens.",
+    "howtoC6P": "Vers l'avant, les nombres montent depuis le 1. Touche 1 → 36 pour travailler à rebours depuis le plus grand nombre — la façon la plus rapide de redescendre depuis un nombre fixe élevé.",
     "aboutTitle": "À propos de Sixways (六道)",
     "aboutText": "Le nom vient des six directions d'un nid d'abeilles ; le jeu s'inspire du labyrinthe de nombres de ClasseTICE. Chaque puzzle est vérifié : une seule solution unique — généré à la demande, ou servi depuis une réserve prévérifiée quand la génération prend trop de temps.",
     "restartTitle": "Recommencer ce puzzle ?",
@@ -1799,6 +1821,7 @@ var STR = {
     "hintSingle": "Indice : un seul hexagone peut encore recevoir le {n}.",
     "dirForwardAria": "Sens normal depuis le 1 — toucher pour travailler à rebours",
     "dirBackwardAria": "À rebours depuis le {n} — toucher pour travailler vers l'avant",
+    "dirToast": "À rebours — le pavé descend maintenant. Touche de nouveau pour travailler vers l'avant.",
     "msgRestored": "Bon retour — ta partie a été restaurée.",
     "msgFixed": "Le {n} est fixe. Choisis un autre nombre.",
     "msgSolved": "Résolu !",
@@ -1974,7 +1997,7 @@ function applyLanguage() {
   document.getElementById("btn-start").textContent = t("startPuzzle");
   /* How to Play sheet */
   document.getElementById("howto-title").textContent = t("howtoTitle");
-  for (var ci = 1; ci <= 5; ci++) {
+  for (var ci = 1; ci <= 6; ci++) {
     document.getElementById("howto-c" + ci + "-t").textContent = t("howtoC" + ci + "T");
     document.getElementById("howto-c" + ci + "-p").textContent = t("howtoC" + ci + "P");
   }
@@ -2091,6 +2114,7 @@ function saveDailyProgress() {
     mistakesCharged: mistakesCharged,
     elapsedMs: currentElapsedMs(),
     undoStack: undoStack.slice(),
+    backward: workBackward,
     won: won
   };
   // Bound the persisted stacks (Sol review, 2026-11-28): the
@@ -2151,6 +2175,23 @@ function restoreFreeSession() {
   // stored value untouched; just skip the restore.
   if (!s.puzzle || s.puzzle.side > 4) return false;
   desiredSide = s.puzzle.side; desiredDiff = s.puzzle.diffKey;
+  // Supersede any in-flight generation (timer/race fix,
+  // 2026-11-29): a Daily generation still running when the
+  // player switches back must never commit over this restore.
+  // Mirrors startGuidedStarter's supersede — bump the request
+  // id, clear the watchdog, stop the worker. (restoreBankedGame
+  // delegates here, so both restore paths are covered.) The
+  // bump is conditional on a generation actually being in
+  // flight: with nothing in flight there is nothing to
+  // supersede, and genSeq must stay put — the Android bridge's
+  // parked-session return keys off genSeq not having moved
+  // since boot (see sixwaysBootGenSeq in the app patches).
+  if (isGenerating || genTimeoutId) {
+    genSeq++;
+    if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+    if (genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    isGenerating = false;
+  }
   commitPuzzle(materializePuzzle(s.puzzle));
   placed = new Map(s.entries || []);
   placedByNum = new Map();
@@ -3338,6 +3379,11 @@ function onWorkerMessage(e) {
   if (d.requestId !== genSeq) return; // stale result: discard
   if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
   isGenerating = false;
+  // Never commit across modes (timer/race fix, 2026-11-29): a
+  // reply whose mode no longer matches the screen is stale even
+  // when its request id still matches — a session restore can
+  // supersede a generation without starting a new request.
+  if ((d.mode === "daily") !== (mode === "daily")) return;
   if (d.ok) {
     commitPuzzle(materializePuzzle(d));
     if (d.mode === "daily") restoreDailyProgress(d.day);
@@ -3490,6 +3536,11 @@ function restoreDailyProgress(day) {
   if (genNoteState.kind === "puzzle") { genNoteState.daily = true; renderGenNote(); }
   var boards = loadDailyBoards();
   var saved = boards[day];
+  // The day's working direction rides the same save (2026-11-29):
+  // a relaunch mid-race restores it, exactly as in free play.
+  // commitPuzzle reset it to forward; a fresh day has no save
+  // and keeps that.
+  if (saved) workBackward = !!saved.backward;
   var history = loadDailyHistory();
   var official = history.results[day] || null;
   if (saved && saved.entries && saved.entries.length) {
@@ -3525,6 +3576,26 @@ function restoreDailyProgress(day) {
 /* ---------- Mode switch ---------- */
 function setMode(next) {
   if (mode === next) return;
+  // Bank the outgoing game's clock first (timer fix, 2026-11-29):
+  // saves otherwise happen only at moves and page-hide, so the
+  // time since the last move was dropped on every switch and the
+  // returning clock resumed from that stale bank — a visible
+  // jump backwards. Freeze BEFORE saving (Sol review round 1):
+  // the savers stamp elapsedMs from currentElapsedMs(), and once
+  // the clock is frozen that reads back the bank itself, so the
+  // saved time and the displayed time are the same number — no
+  // serialization gap can reopen the backward jump. Freezing
+  // here also stops the outgoing clock at tap time, before any
+  // async Daily generation begins (that window used to keep
+  // counting against the free game).
+  // The Daily bank is gated on genNoteState.daily: if today's
+  // generation failed, the board on screen is still the free
+  // board and must not be written into today's Daily save.
+  if (G) {
+    freezeTimer();
+    if (mode === "daily") { if (genNoteState.daily) saveDailyProgress(); }
+    else saveFreeProgress();
+  }
   mode = next;
   armedCell = -1;
   document.getElementById("mode-free").setAttribute("aria-pressed", next === "free" ? "true" : "false");
@@ -3533,6 +3604,9 @@ function setMode(next) {
   closeDateMenu();
   syncPillPopup();
   if (next === "daily") {
+    // The outgoing clock was already frozen and banked above,
+    // at tap time — Daily generation is async, and until the
+    // new board commits nothing may keep counting.
     startDaily();
   } else {
     dailyDay = null;
@@ -3541,7 +3615,19 @@ function setMode(next) {
   placeHud();
 }
 document.getElementById("mode-free").addEventListener("click", function () { setMode("free"); });
-document.getElementById("mode-daily").addEventListener("click", function () { setMode("daily"); });
+document.getElementById("mode-daily").addEventListener("click", function (e) {
+  if (mode === "daily") {
+    /* Already in the Daily: the button opens the date menu
+       (re-anchored to the mode switch) instead of no-oping —
+       the same Free Play exit the date pill offers, where the
+       player's finger already is (2026-11-29). */
+    e.stopPropagation();
+    closeMenu();
+    if (dateMenuOpen) closeDateMenu(); else openDateMenu(e.detail === 0, "mode");
+    return;
+  }
+  setMode("daily");
+});
 // A page left open across local midnight rolls to the new race.
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible") return;
@@ -3709,6 +3795,10 @@ function hideToast() {
   document.getElementById("toast").classList.remove("show");
   if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
 }
+/* A toast never traps the player: tapping it dismisses it
+   (the direction toast's contract, 2026-11-29; the backup
+   toast inherits the same courtesy). */
+document.getElementById("toast").addEventListener("click", hideToast);
 
 var lastBoardStatus = null;
 function setBoardStatus(mode, key, vars) {
@@ -3781,13 +3871,32 @@ document.querySelectorAll("#set-diffs .diff-chip").forEach(function (b) {
    hidden in Daily (see the .mode-switch:has rule) and the pill's
    dropdown carries the action. */
 var dateMenuOpen = false;
-function openDateMenu(fromKeyboard) {
+/* Which trigger the date menu is anchored to: "pill" (the
+   header date pill) or "mode" (the Daily button in the mode
+   switch, 2026-11-29). The menu element is ONE node; opening
+   re-parents it under the anchor's wrap so its absolute
+   position lands under the trigger the player actually used.
+   aria-expanded and the focus hand-back follow the anchor. */
+var dateMenuAnchor = "pill";
+function dateMenuAnchorEl() {
+  return document.getElementById(dateMenuAnchor === "mode" ? "mode-daily" : "pill-settings");
+}
+function anchorDateMenu(anchor) {
+  var menu = document.getElementById("date-menu");
+  var host = anchor === "mode"
+    ? document.querySelector(".mode-switch")
+    : document.querySelector(".pill-wrap");
+  if (host && menu.parentNode !== host) host.appendChild(menu);
+}
+function openDateMenu(fromKeyboard, anchor) {
   dateMenuOpen = true;
+  dateMenuAnchor = anchor || "pill";
+  anchorDateMenu(dateMenuAnchor);
   document.getElementById("date-menu").hidden = false;
-  document.getElementById("pill-settings").setAttribute("aria-expanded", "true");
+  dateMenuAnchorEl().setAttribute("aria-expanded", "true");
   /* Keyboard activation (click detail 0) moves focus into
      the menu, per the menu-button pattern; a tap leaves
-     focus on the pill. */
+     focus on the trigger. */
   if (fromKeyboard) document.getElementById("btn-date-free").focus();
 }
 function closeDateMenu() {
@@ -3795,10 +3904,10 @@ function closeDateMenu() {
   dateMenuOpen = false;
   var menu = document.getElementById("date-menu");
   /* Never strand focus inside a hidden menu (Escape): hand
-     it back to the pill first. */
-  if (menu.contains(document.activeElement)) document.getElementById("pill-settings").focus();
+     it back to the anchor trigger first. */
+  if (menu.contains(document.activeElement)) dateMenuAnchorEl().focus();
   menu.hidden = true;
-  document.getElementById("pill-settings").setAttribute("aria-expanded", "false");
+  dateMenuAnchorEl().setAttribute("aria-expanded", "false");
 }
 /* The pill is a dialog trigger in Free Play and a menu
    trigger in Daily — keep its popup semantics in step with
@@ -3806,21 +3915,30 @@ function closeDateMenu() {
    the two mode-switch paths). */
 function syncPillPopup() {
   var pill = document.getElementById("pill-settings");
+  var dailyBtn = document.getElementById("mode-daily");
   if (mode === "daily") {
     pill.setAttribute("aria-haspopup", "menu");
     pill.setAttribute("aria-controls", "date-menu");
     if (!dateMenuOpen) pill.setAttribute("aria-expanded", "false");
+    /* The Daily button is a menu trigger too (2026-11-29):
+       it opens the same date menu, anchored to the switch. */
+    dailyBtn.setAttribute("aria-haspopup", "menu");
+    dailyBtn.setAttribute("aria-controls", "date-menu");
+    if (!dateMenuOpen) dailyBtn.setAttribute("aria-expanded", "false");
   } else {
     pill.setAttribute("aria-haspopup", "dialog");
     pill.removeAttribute("aria-controls");
     pill.removeAttribute("aria-expanded");
+    dailyBtn.removeAttribute("aria-haspopup");
+    dailyBtn.removeAttribute("aria-controls");
+    dailyBtn.removeAttribute("aria-expanded");
   }
 }
 document.getElementById("pill-settings").addEventListener("click", function (e) {
   if (mode === "daily") {
     e.stopPropagation();
     closeMenu();
-    if (dateMenuOpen) closeDateMenu(); else openDateMenu(e.detail === 0);
+    if (dateMenuOpen) closeDateMenu(); else openDateMenu(e.detail === 0, "pill");
     return;
   }
   openSettings();
@@ -4160,9 +4278,25 @@ document.getElementById("btn-prev-num").addEventListener("click", function () {
   focusSelectedCellIfPlaced();
 });
 document.getElementById("btn-dir").addEventListener("click", function () {
-  if (!G || guideActive || mode !== "free") return;
+  if (!G || guideActive) return;
+  // While today's Daily is still generating — or after its
+  // generation failed — the board on screen is still the free
+  // board (genNoteState.daily is only set by a real Daily
+  // commit). A flip there would write that board into today's
+  // Daily save via saveDailyProgress below and spend the
+  // one-time toast on a placeholder (Sol review round 1,
+  // 2026-11-29). The pill re-renders with the committed board.
+  if (mode === "daily" && !genNoteState.daily) return;
   workBackward = !workBackward;
   refresh(); // refresh persists the direction with the free session
+  saveDailyProgress(); // no-op outside the Daily: persists it with the day's board there
+  // One-time orientation (2026-11-29): the first time a player
+  // ever flips to backward, say what just changed — once only,
+  // never repeated.
+  if (workBackward && lsGet("sixways.dir.toast") !== "1") {
+    lsSet("sixways.dir.toast", "1");
+    showToast("dirToast");
+  }
 });
 document.getElementById("btn-next-num").addEventListener("click", function () {
   var next = nextUnplacedNum(selectedNum);
@@ -4208,8 +4342,9 @@ function syncChrome() {
   document.getElementById("btn-prev-num").classList.toggle("primary", backwardEffective());
   document.getElementById("btn-next-num").classList.toggle("primary", !backwardEffective());
   var btnDir = document.getElementById("btn-dir");
-  btnDir.hidden = guideActive || mode !== "free";
-  btnDir.textContent = backwardEffective() ? (G.N + " → 1") : ("1 → " + G.N);
+  btnDir.hidden = guideActive;
+  btnDir.textContent = "⇄ " + (backwardEffective() ? (G.N + " → 1") : ("1 → " + G.N));
+  btnDir.classList.toggle("on", backwardEffective());
   btnDir.setAttribute("aria-label", t(backwardEffective() ? "dirBackwardAria" : "dirForwardAria", { n: G.N }));
   if (rangePillsFor !== G.N) {
     rangePillsFor = G.N;
