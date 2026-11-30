@@ -41,6 +41,8 @@ per-visitor is stored. Days are UTC.</p>
   "use strict";
   var base = window.SIXWAYS_COUNT_ENDPOINT || "/api/count";
   var countsUrl = base.replace(/\/count(\?.*)?$/, "/counts");
+  var key = new URLSearchParams(window.location.search).get("k");
+  if (key) countsUrl += "?k=" + encodeURIComponent(key);
   var status = document.getElementById("status");
 
   function pct(a, b) {
@@ -74,9 +76,9 @@ per-visitor is stored. Days are UTC.</p>
       status.textContent = "";
     })
     .catch(function (e) {
-      status.innerHTML = "<span class=\"err\">Counter endpoint not reachable " +
-        "(" + e.message + ").</span> The counter service in <code>counter/</code> " +
-        "is not deployed yet, so no counts are being recorded.";
+      status.innerHTML = "<span class=\"err\">Counts not available " +
+        "(" + e.message + ").</span> This page needs its private key — " +
+        "open it with <code>?k=…</code> in the address.";
     });
 })();
 </script>
