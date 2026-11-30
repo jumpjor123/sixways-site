@@ -717,11 +717,12 @@ function generateDaily(day) {
 
 /* ============ Share-link board codes (format v1) ============ */
 // 40-bit payload: version 3 | mode 1 | side 2 | difficulty 2 |
-// seed/day 32, as 8 Crockford Base32 digits + a mod-31 positional
-// check character (SPEC §2). Encoding is strict (one canonical
-// lowercase form for URLs); decoding is liberal (case, hyphens,
-// whitespace, O/I/L aliases). FREE_SALT domain-separates free-play
-// stream seeds from the daily's seed space.
+// seed/day 32, as 8 Crockford Base32 digits + a GF(32) weighted-sum
+// check character (SPEC §2.3, checksum corrected in place
+// 2026-11-30). Encoding is strict (one canonical lowercase form
+// for URLs); decoding is liberal (case, hyphens, whitespace, O/I/L
+// aliases). FREE_SALT domain-separates free-play stream seeds from
+// the daily's seed space.
 var BOARD_CODE_VERSION = 1;
 var BOARD_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 var FREE_SALT = 0x5369787761797342n; // "SixwaysB"
@@ -755,10 +756,37 @@ function dealSeeded(side, diffKey, drawSeed) {
   }
   return generateSeeded(side, diffKey, seed);
 }
+// Check character over GF(32): the field GF(2)[x]/(x^5+x^2+1), in
+// which a digit value 0..31 IS a field element — addition is XOR,
+// multiplication is gf32Mul below. check = digits[0]*x^1 XOR
+// digits[1]*x^2 XOR ... XOR digits[7]*x^8. The weights x^1..x^8 are
+// distinct and nonzero, so the check detects EVERY single-character
+// substitution and EVERY transposition of two different characters
+// anywhere in the code: a substitution at position i shifts the
+// check by delta*w_i, a transposition by delta*(w_i XOR w_j) (or,
+// against the check character itself, leaves equality only if
+// w_i = 1) — all nonzero because a field has no zero divisors
+// (SPEC §2.3 proof sketch). The original mod-31 positional sum was
+// blind to 0<->Z payload swaps (delta 31 === 0 mod 31); replaced in
+// place 2026-11-30 under Jordan's ruling, before any link
+// circulated — format, payload and version bits unchanged.
+function gf32Mul(a, b) {
+  var p = 0;
+  while (b) {
+    if (b & 1) p ^= a;
+    a <<= 1;
+    if (a & 32) a ^= 37; // reduce mod x^5 + x^2 + 1
+    b >>= 1;
+  }
+  return p;
+}
 function boardCodeChecksum(digits) {
-  var sum = 0;
-  for (var i = 0; i < 8; i++) sum += digits[i] * (i + 1);
-  return sum % 31;
+  var check = 0, w = 2; // weights x^1, x^2, ..., x^8
+  for (var i = 0; i < 8; i++) {
+    check ^= gf32Mul(digits[i], w);
+    w = gf32Mul(w, 2);
+  }
+  return check;
 }
 function encodeBoardCode(fields) {
   var modeBit = fields.mode === "daily" ? 1 : 0;
@@ -944,6 +972,8 @@ var SixwaysCore = {
   BOARD_CODE_VERSION: BOARD_CODE_VERSION,
   BOARD_CODE_ALPHABET: BOARD_CODE_ALPHABET,
   FREE_SALT: FREE_SALT,
+  gf32Mul: gf32Mul,
+  boardCodeChecksum: boardCodeChecksum,
   encodeBoardCode: encodeBoardCode,
   formatBoardCode: formatBoardCode,
   decodeBoardCode: decodeBoardCode,

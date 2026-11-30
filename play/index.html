@@ -1387,6 +1387,7 @@ function buildWorkerSource() {
   parts.push(generateSeeded.toString());
   parts.push(generateSeededAttempt.toString());
   parts.push(dealSeeded.toString());
+  parts.push(gf32Mul.toString());
   parts.push(boardCodeChecksum.toString());
   parts.push(encodeBoardCode.toString());
   parts.push(formatBoardCode.toString());
@@ -2078,7 +2079,14 @@ function applyLanguage() {
   /* Board chrome */
   document.getElementById("board").setAttribute("aria-label", t("boardAria"));
   document.getElementById("btn-gen-retry").textContent = t("retry");
-  document.getElementById("toast").textContent = t("toastBackup");
+  /* Toast: never rewrite a LIVE toast's text (2026-11-30). A live
+     toast is re-rendered from its own key in the new language; the
+     resting text is only localized while no toast is shown. (The
+     unconditional write clobbered link-error toasts on Android,
+     where the entitlement gate re-applies language at boot.) */
+  var toastEl = document.getElementById("toast");
+  if (toastEl.classList.contains("show") && toastKey) toastEl.textContent = t(toastKey);
+  else toastEl.textContent = t("toastBackup");
   document.getElementById("btn-zoom-out").setAttribute("aria-label", t("zoomOut"));
   document.getElementById("btn-zoom-in").setAttribute("aria-label", t("zoomIn"));
   document.getElementById("btn-zoom-reset").setAttribute("aria-label", t("zoomReset"));
@@ -4423,7 +4431,7 @@ document.addEventListener("visibilitychange", function () {
 /* ============ Chrome: pill, modals, menu, tray ============ */
 /* Difficulty names and descriptions live in the i18n dictionary
    (keys diff.* and diffline.*). */
-var modalStack = [], lastModalFocus = null, toastTimer = null;
+var modalStack = [], lastModalFocus = null, toastTimer = null, toastKey = null;
 var pendingSize = null, pendingDiff = null; // settings modal working copy
 var rangePillsFor = 0, coachDismissed = lsGet("sixways.coach.dismissed") === "1", menuOpen = false;
 /* Tutorial (coach) is OPT-IN: it never starts by itself. The stored
@@ -4586,13 +4594,15 @@ function pillLabel() {
 
 function showToast(key) {
   var toast = document.getElementById("toast");
+  toastKey = key;
   toast.textContent = t(key);
   toast.classList.add("show");
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3000);
+  toastTimer = setTimeout(function () { toast.classList.remove("show"); toastKey = null; }, 3000);
 }
 function hideToast() {
   document.getElementById("toast").classList.remove("show");
+  toastKey = null;
   if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
 }
 /* A toast never traps the player: tapping it dismisses it
@@ -4881,12 +4891,37 @@ document.getElementById("btn-again").addEventListener("click", function () {
   if (mode === "daily") { hideWin(); doRestart(); return; }
   newGame();
 });
-/* Share image (Batch 16): render the solved board to a PNG — the
-   board SVG with computed styles baked in (its fills and strokes are
+/* Share image (Batch 16): render the board to a PNG — the board
+   SVG with computed styles baked in (its fills and strokes are
    class-driven, so a bare serialization would lose them), composed
    on the current theme's canvas colour with a slim footer: the
    app icon plus the result line (buildShareText's first line).
    The image therefore matches the theme the player is in. */
+/* The card shows the board's INITIAL state — givens and link
+   diamonds only (Jordan, 2026-11-30): the share carries the link
+   so the recipient can play this board, and a picture of the
+   completed board would hand them the solution. The style bake
+   reads computed styles from the LIVE board, so the live board is
+   scrubbed to its initial state for the serialization and then
+   repainted by refresh(), which rebuilds every dynamic element
+   below from state. */
+function scrubBoardForShare() {
+  G.cells.forEach(function (c) {
+    numEls[c.id].textContent = G.givens.has(c.id) ? G.givens.get(c.id) : "";
+    numEls[c.id].setAttribute("class", "cellnum" + (G.givens.has(c.id) ? " given" : ""));
+    hexEls[c.id].setAttribute("class", "hex" + (G.givens.has(c.id) ? " given" : ""));
+  });
+  while (lineGroup.firstChild) lineGroup.removeChild(lineGroup.firstChild);
+  while (badLineGroup.firstChild) badLineGroup.removeChild(badLineGroup.firstChild);
+  if (pipGroup) while (pipGroup.firstChild) pipGroup.removeChild(pipGroup.firstChild);
+  G.links.forEach(function (ek) {
+    var el = linkEls[ek];
+    el.setAttribute("class", "linkmark");
+    var mx = +el.dataset.mx, my = +el.dataset.my, d = 6.4;
+    el.setAttribute("points", mx + "," + (my - d) + " " + (mx + d) + "," + my + " " + mx + "," + (my + d) + " " + (mx - d) + "," + my);
+    if (linkDotEls[ek]) linkDotEls[ek].style.display = "none";
+  });
+}
 /* The share card's logo is the current app icon — the same
    data-URI PNG the header brand mark carries — so the card
    always matches the shipped icon and can never drift back
@@ -4897,16 +4932,23 @@ function shareLogoSrc() {
 }
 function buildShareImageFile() {
   return new Promise(function (resolve) {
-    var boardUrl = null, settled = false;
+    var boardUrl = null, settled = false, scrubbed = false;
+    function restore() {
+      if (scrubbed) { scrubbed = false; try { refresh(); } catch (e) { /* board repaints on next refresh */ } }
+    }
     function cleanup() {
       if (boardUrl) { try { URL.revokeObjectURL(boardUrl); } catch (e) {} boardUrl = null; }
     }
-    function fail() { if (!settled) { settled = true; cleanup(); resolve(null); } }
+    function fail() { restore(); if (!settled) { settled = true; cleanup(); resolve(null); } }
     try {
       var board = document.getElementById("board");
       if (!board) return resolve(null);
       var vb = (board.getAttribute("viewBox") || "").split(/\s+/).map(Number);
       if (vb.length !== 4 || !vb[2] || !vb[3]) return resolve(null);
+      // Initial state only (see scrubBoardForShare): scrub the live
+      // board, bake + serialize from it, then repaint at once.
+      scrubBoardForShare();
+      scrubbed = true;
       var clone = board.cloneNode(true);
       var srcEls = [board].concat(Array.prototype.slice.call(board.querySelectorAll("*")));
       var dstEls = [clone].concat(Array.prototype.slice.call(clone.querySelectorAll("*")));
@@ -4935,6 +4977,7 @@ function buildShareImageFile() {
       clone.setAttribute("width", String(boardW));
       clone.setAttribute("height", String(boardH));
       var svgStr = new XMLSerializer().serializeToString(clone);
+      restore(); // serialization done — the live board repaints now
       var rootStyle = window.getComputedStyle(document.documentElement);
       var canvasBg = rootStyle.getPropertyValue("--canvas").trim() || "#F3EEE4";
       var ink = rootStyle.getPropertyValue("--ink").trim() || "#0B2E33";

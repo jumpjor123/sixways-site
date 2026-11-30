@@ -37,10 +37,10 @@ for (const v of vectors.encoding) {
     (v.mode === "daily" ? dec.day === v.day : dec.seed32 === v.seed32) && dec.code === v.code);
 }
 // The spec's four worked examples, pinned literally.
-check("worked example 1", core.encodeBoardCode({ mode: "free", side: 4, diffKey: "medium", seed32: 987654321 }) === "44xdwt5hx");
-check("worked example 2", core.encodeBoardCode({ mode: "free", side: 6, diffKey: "expert", seed32: 4294967294 }) === "5fzzzzzyv");
-check("worked example 3", core.encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: 30 }) === "6400040yy");
-check("worked example 4", core.encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: -1 }) === "640003zz1");
+check("worked example 1", core.encodeBoardCode({ mode: "free", side: 4, diffKey: "medium", seed32: 987654321 }) === "44xdwt5hm");
+check("worked example 2", core.encodeBoardCode({ mode: "free", side: 6, diffKey: "expert", seed32: 4294967294 }) === "5fzzzzzyn");
+check("worked example 3", core.encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: 30 }) === "6400040yk");
+check("worked example 4", core.encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: -1 }) === "640003zzr");
 check("worked example 1 stream seed", core.freeStreamSeed(987654321) === 0xBBDC8FE064D2F3E6n);
 
 // ---- Round-trip property test (deterministic PRNG in the test) ----
@@ -65,17 +65,17 @@ for (let i = 0; i < 200; i++) {
 }
 
 // ---- Liberal decode: case, hyphens, spaces, O/I/L aliases ----
-check("liberal: uppercase grouped", core.decodeBoardCode("44X-DWT-5HX").seed32 === 987654321);
-check("liberal: spaces", core.decodeBoardCode(" 44x dwt 5hx ").seed32 === 987654321);
-check("liberal: O for 0", core.decodeBoardCode("64OOO4OYY").day === 30);
-check("liberal: L for 1 (check char)", core.decodeBoardCode("640003ZZL").day === -1);
-check("liberal: I for 1 (check char)", core.decodeBoardCode("640003ZZI").day === -1);
-check("liberal: mixed case", core.decodeBoardCode("44xDwT5hX").seed32 === 987654321);
+check("liberal: uppercase grouped", core.decodeBoardCode("44X-DWT-5HM").seed32 === 987654321);
+check("liberal: spaces", core.decodeBoardCode(" 44x dwt 5hm ").seed32 === 987654321);
+check("liberal: O for 0", core.decodeBoardCode("64OOO4OYK").day === 30);
+check("liberal: L for 1", core.decodeBoardCode("6400040LW").day === 1);
+check("liberal: I for 1", core.decodeBoardCode("6400040IW").day === 1);
+check("liberal: mixed case", core.decodeBoardCode("44xDwT5hM").seed32 === 987654321);
 
 // ---- Rejections ----
 check("reject: bad checksum", !core.decodeBoardCode("44xdwt5h9").ok);
 check("reject: wrong length short", !core.decodeBoardCode("44xdwt5h").ok);
-check("reject: wrong length long", !core.decodeBoardCode("44xdwt5hxx").ok);
+check("reject: wrong length long", !core.decodeBoardCode("44xdwt5hmx").ok);
 check("reject: out-of-alphabet U", !core.decodeBoardCode("44xdwt5hu").ok);
 check("reject: empty", !core.decodeBoardCode("").ok);
 check("reject: non-string", !core.decodeBoardCode(null).ok);
@@ -84,8 +84,7 @@ check("reject: daily field 8192 (non-canonical)", (() => {
   const P = (((1 * 2 + 1) * 4 + 0) * 4 + 1) * 4294967296 + 8192;
   let x = P; const digits = [];
   for (let i = 7; i >= 0; i--) { digits[i] = x % 32; x = Math.floor(x / 32); }
-  let sum = 0; digits.forEach((d, i) => { sum += d * (i + 1); });
-  const code = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") + core.BOARD_CODE_ALPHABET[sum % 31];
+  const code = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") + core.BOARD_CODE_ALPHABET[core.boardCodeChecksum(digits)];
   const dec = core.decodeBoardCode(code);
   return !dec.ok && dec.reason === "invalid";
 })());
@@ -93,8 +92,7 @@ check("future version: valid v2 code reports future-version", (() => {
   const P = (((2 * 2 + 0) * 4 + 0) * 4 + 1) * 4294967296 + 42;
   let x = P; const digits = [];
   for (let i = 7; i >= 0; i--) { digits[i] = x % 32; x = Math.floor(x / 32); }
-  let sum = 0; digits.forEach((d, i) => { sum += d * (i + 1); });
-  const code = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") + core.BOARD_CODE_ALPHABET[sum % 31];
+  const code = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") + core.BOARD_CODE_ALPHABET[core.boardCodeChecksum(digits)];
   const dec = core.decodeBoardCode(code);
   return !dec.ok && dec.reason === "future-version";
 })());
@@ -107,49 +105,66 @@ check("daily alias (side/diff bits set) decodes to the canonical code", (() => {
   const P = (((1 * 2 + 1) * 4 + 1) * 4 + 3) * 4294967296 + (30 + 4096);
   let x = P; const digits = [];
   for (let i = 7; i >= 0; i--) { digits[i] = x % 32; x = Math.floor(x / 32); }
-  let sum = 0; digits.forEach((d, i) => { sum += d * (i + 1); });
-  const code = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") + core.BOARD_CODE_ALPHABET[sum % 31];
+  const code = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") + core.BOARD_CODE_ALPHABET[core.boardCodeChecksum(digits)];
   const dec = core.decodeBoardCode(code);
   return dec.ok && dec.mode === "daily" && dec.day === 30 && dec.side === 4
-    && dec.diffKey === "medium" && dec.code === "6400040yy";
+    && dec.diffKey === "medium" && dec.code === "6400040yk";
 })());
 
 // ---- Exhaustive single-error mutations (SPEC §7.1: 279 per code) ----
-// The §2.3 proof covers every substitution with |delta| <= 30 and
-// every transposition of digits differing by < 31. The one class
-// outside the proof is a 0<->Z swap in a PAYLOAD digit (delta = 31,
-// and 31*w === 0 mod 31): the checksum cannot see it. This test
-// pins the exact truth: every mutation is rejected EXCEPT that
-// documented class, which is enumerated and counted — see the
-// build report's spec-conflict note (§2.3 vs §7.1).
+// The corrected §2.3 checksum (GF(32) weighted sum, weights x^1..x^8)
+// provably rejects EVERY single-character substitution: a payload
+// substitution shifts the check by delta*w_i (nonzero in GF(32)) and
+// a check-character substitution mismatches directly. These sweeps
+// assert the full 279/279 on the three pinned codes. (The original
+// mod-31 sum accepted the 0<->Z payload class — delta 31 === 0 mod
+// 31 — which is why the checksum was replaced in place 2026-11-30.)
 function mutationSweep(code, label) {
   const ALPHA = core.BOARD_CODE_ALPHABET;
   const upper = code.toUpperCase();
-  let total = 0, rejected = 0, acceptedBlind = [];
+  let total = 0, rejected = 0;
   for (let pos = 0; pos < 9; pos++) {
     for (let a = 0; a < 32; a++) {
       const ch = ALPHA[a];
       if (ch === upper[pos]) continue;
       total++;
       const mutated = upper.slice(0, pos) + ch + upper.slice(pos + 1);
-      const dec = core.decodeBoardCode(mutated);
-      if (!dec.ok) { rejected++; continue; }
-      // Accepted: must be exactly the 0<->Z payload class.
-      const pair = [upper[pos], ch].sort().join("");
-      if (pos < 8 && pair === "0Z") acceptedBlind.push(mutated);
+      if (!core.decodeBoardCode(mutated).ok) rejected++;
       else check(`mutation ${label} pos${pos} ${upper[pos]}->${ch} unexpectedly accepted`, false, mutated);
     }
   }
   check(`mutation sweep ${label}: 279 mutations`, total === 279, `got ${total}`);
-  console.log(`  mutation sweep ${label}: ${rejected} rejected, ${acceptedBlind.length} accepted (0<->Z payload class only)`);
-  return acceptedBlind;
+  check(`mutation sweep ${label}: all 279 rejected`, rejected === 279, `${rejected} rejected`);
+  console.log(`  mutation sweep ${label}: ${rejected}/279 rejected`);
 }
-const blind1 = mutationSweep("44xdwt5hx", "ex1-free");   // no 0/Z payload digits
-check("mutation sweep ex1: zero blind spots (no 0/Z payload digits)", blind1.length === 0);
-const blind3 = mutationSweep("6400040yy", "ex3-daily"); // 0s in payload; field guard rejects most
-console.log(`  ex3 blind spots accepted: ${blind3.join(", ") || "none"} (each still decodes to a DIFFERENT day — the §2.3 wart)`);
-const blind2 = mutationSweep("5fzzzzzyv", "ex2-free");  // Z-heavy payload
-console.log(`  ex2 blind spots accepted: ${blind2.length} (Z->0 payload swaps)`);
+mutationSweep("44xdwt5hm", "ex1-free");
+mutationSweep("6400040yk", "ex3-daily");
+mutationSweep("5fzzzzzyn", "ex2-free");
+
+// ---- Exhaustive transpositions (SPEC §2.3: every pair, every code) ----
+// Swapping any two different characters must also fail: a payload
+// pair shifts the check by delta*(w_i XOR w_j) != 0 (distinct
+// weights), and a payload<->check swap could only survive if some
+// weight were 1 — none is (weights are x^1..x^8).
+function transpositionSweep(code, label) {
+  const upper = code.toUpperCase();
+  let total = 0, rejected = 0;
+  for (let i = 0; i < 9; i++) {
+    for (let j = i + 1; j < 9; j++) {
+      if (upper[i] === upper[j]) continue;
+      total++;
+      const arr = upper.split("");
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      if (!core.decodeBoardCode(arr.join("")).ok) rejected++;
+      else check(`transposition ${label} pos${i}<->${j} unexpectedly accepted`, false, arr.join(""));
+    }
+  }
+  check(`transposition sweep ${label}: all rejected`, rejected === total, `${rejected}/${total}`);
+  console.log(`  transposition sweep ${label}: ${rejected}/${total} rejected`);
+}
+transpositionSweep("44xdwt5hm", "ex1-free");
+transpositionSweep("6400040yk", "ex3-daily");
+transpositionSweep("5fzzzzzyn", "ex2-free");
 
 // ---- Board vectors: code -> board fingerprint + sha256 ----
 for (const v of vectors.boards) {
