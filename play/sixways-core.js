@@ -39,8 +39,16 @@ function buildGrid(side) {
 // never accepted as a proof.
 function makeBudget(seconds) {
   var deadline = performance.now() + seconds * 1000;
+  var stopped = false;
   return {
-    isStopped: function () { return performance.now() >= deadline; }
+    // Latched: once stopped, always stopped (performance.now is
+    // monotonic, so this is belt-and-braces — a budget that could
+    // un-fire would let a truncated search be accepted as proven).
+    isStopped: function () {
+      if (stopped) return true;
+      if (performance.now() >= deadline) { stopped = true; return true; }
+      return false;
+    }
   };
 }
 function unlimitedBudget() {
@@ -514,24 +522,29 @@ function detShuffled(arr, rng) {
 // is drawn from the outer stream, the search runs on a copy, and the
 // copy's state is written back after each attempt — one continuous
 // stream across attempts, exactly as in Swift.
-function seededHamiltonianPath(cells, rng) {
+function seededHamiltonianPath(cells, rng, budget) {
+  budget = budget || unlimitedBudget();
   var N = cells.length;
   for (var attempt = 0; attempt < 300; attempt++) {
+    if (budget.isStopped()) return null;
     var start = detNextBelow(rng, N);
     var searchRng = makeSeededRNG(rng.getState());
     var search = { visited: new Uint8Array(N), path: [start], nodes: 0 };
     search.visited[start] = 1;
-    var found = seededDfs(cells, search, searchRng, start);
+    var found = seededDfs(cells, search, searchRng, start, budget);
     rng.setState(searchRng.getState());
     if (found && search.path.length === N) return search.path.slice();
+    if (budget.isStopped()) return null;
   }
   return null;
 }
-function seededDfs(cells, search, rng, cell) {
+function seededDfs(cells, search, rng, cell, budget) {
+  budget = budget || unlimitedBudget();
   var N = cells.length;
   if (search.path.length === N) return true;
   search.nodes++;
   if (search.nodes > 60000) return false;
+  if (search.nodes % 512 === 0 && budget.isStopped()) return false;
   var cands = [];
   var nbrs = cells[cell].nbrs;
   for (var i = 0; i < nbrs.length; i++) {
@@ -546,9 +559,10 @@ function seededDfs(cells, search, rng, cell) {
   for (var k = 0; k < cands.length; k++) {
     var c = cands[k].cell;
     search.visited[c] = 1; search.path.push(c);
-    if (seededDfs(cells, search, rng, c)) return true;
+    if (seededDfs(cells, search, rng, c, budget)) return true;
     search.path.pop(); search.visited[c] = 0;
     if (search.nodes > 60000) return false;
+    if (budget.isStopped()) return false;
   }
   return false;
 }
@@ -559,11 +573,11 @@ function seededDfs(cells, search, rng, cell) {
 // from the day's RNG instead of Math.random, and an unlimited
 // budget — the daily board may depend only on deterministic node
 // caps, never on wall-clock time.
-function carveAndProveSeeded(cells, path, side, diffKey, rng, isFallback) {
+function carveAndProveSeeded(cells, path, side, diffKey, rng, isFallback, budget) {
   var spec = DIFFS[diffKey];
   var N = cells.length;
   var cap = Math.max(150000, spec.cap - (side - 4) * 125000);
-  var budget = unlimitedBudget();
+  budget = budget || unlimitedBudget();
   var solution = new Map(), solByNum = new Array(N + 1);
   path.forEach(function (cell, i) { solution.set(cell, i + 1); solByNum[i + 1] = cell; });
   var givens = new Map(), givenByNum = new Map();
@@ -586,10 +600,15 @@ function carveAndProveSeeded(cells, path, side, diffKey, rng, isFallback) {
   var proven = false;
   var repairs = 0;
   repairLoop: while (true) {
+    if (budget.isStopped()) return null;
     var solver = makeSolver(cells, givens, givenByNum, links);
     var res = solver.count(2, cap, budget);
-    if (res.count === 1 && !res.capped && !res.aborted) { proven = true; break; }
-    if (res.aborted) break;
+    if (res.count === 1 && !res.capped && !res.aborted) {
+      if (budget.isStopped()) return null;
+      proven = true;
+      break;
+    }
+    if (res.aborted) return null;
     if (res.capped) {
       if (repairs >= 120) break;
       repairs++;
@@ -648,26 +667,156 @@ function dailySeed(day) {
   var rng = makeSeededRNG(BigInt.asUintN(64, BigInt(day)) ^ SEED_SALT);
   return rng.next();
 }
-// PuzzleGenerator.generateDaily: seeded pipeline, unlimited budget,
-// seeded bundled-path carve, then the by-construction floor.
-function generateDaily(day) {
-  var rng = makeSeededRNG(dailySeed(day));
-  var cells = buildGrid(DAILY_SIDE);
+// The one seeded chain behind both the Daily Race and share-link
+// free play. streamSeed is the 64-bit SplitMix64 stream seed; the
+// chain itself is identical for every caller, with an optional
+// budget used ONLY by the deal path (§3.2: a budget may reject a
+// seed, never alter its board — every run that finishes inside its
+// budget produces exactly the unlimited chain's board, because the
+// budget polls consume no randomness). seed32, when given, is
+// stamped onto the resulting puzzle as its share-link identity;
+// daily boards carry no seed32 (their identity is the day number).
+function generateSeededChain(side, diffKey, streamSeed, budget, seed32) {
+  budget = budget || unlimitedBudget();
+  var rng = makeSeededRNG(streamSeed);
+  var cells = buildGrid(side);
   for (var attempt = 0; attempt < 6; attempt++) {
-    var path = seededHamiltonianPath(cells, rng);
-    if (!path) continue;
-    var p = carveAndProveSeeded(cells, path, DAILY_SIDE, DAILY_DIFF, rng, false);
-    if (p) return p;
+    if (budget.isStopped()) return null;
+    var path = seededHamiltonianPath(cells, rng, budget);
+    if (!path) { if (budget.isStopped()) return null; continue; }
+    var p = carveAndProveSeeded(cells, path, side, diffKey, rng, false, budget);
+    if (p) { if (seed32 != null) p.seed32 = seed32; return p; }
+    if (budget.isStopped()) return null;
   }
-  var bundled = bundledPath(DAILY_SIDE, cells);
+  var bundled = bundledPath(side, cells);
   if (bundled) {
-    var carved = carveAndProveSeeded(cells, bundled, DAILY_SIDE, DAILY_DIFF, rng, true);
-    if (carved) return carved;
-    var floor = fallbackFromPath(cells, bundled, DAILY_SIDE, DAILY_DIFF);
-    floor.unranked = true; // the app's floor is unranked in every mode
+    var carved = carveAndProveSeeded(cells, bundled, side, diffKey, rng, true, budget);
+    if (carved) {
+      // A bundled-path CARVE is a fully solver-proven puzzle, not
+      // the by-construction floor: on the daily path it keeps its
+      // historical fallback flag (the daily's recording gate reads
+      // unranked, not fallback); a free board must not be marked
+      // fallback, or the free-play win gate would unrank a proven
+      // board. Only the floor below is fallback + unranked.
+      if (seed32 != null) { carved.fallback = false; carved.seed32 = seed32; }
+      return carved;
+    }
+    if (budget.isStopped()) return null; // a fired budget rejects the seed — no floor for it
+    var floor = fallbackFromPath(cells, bundled, side, diffKey);
+    floor.unranked = true; // the floor is unranked in every mode
+    if (seed32 != null) floor.seed32 = seed32;
     return floor;
   }
   return null;
+}
+// PuzzleGenerator.generateDaily: seeded pipeline, unlimited budget,
+// seeded bundled-path carve, then the by-construction floor.
+function generateDaily(day) {
+  return generateSeededChain(DAILY_SIDE, DAILY_DIFF, dailySeed(day), null, null);
+}
+
+/* ============ Share-link board codes (format v1) ============ */
+// 40-bit payload: version 3 | mode 1 | side 2 | difficulty 2 |
+// seed/day 32, as 8 Crockford Base32 digits + a mod-31 positional
+// check character (SPEC §2). Encoding is strict (one canonical
+// lowercase form for URLs); decoding is liberal (case, hyphens,
+// whitespace, O/I/L aliases). FREE_SALT domain-separates free-play
+// stream seeds from the daily's seed space.
+var BOARD_CODE_VERSION = 1;
+var BOARD_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+var FREE_SALT = 0x5369787761797342n; // "SixwaysB"
+var BOARD_DIFF_KEYS = ["easy", "medium", "hard", "expert"];
+function freeStreamSeed(seed32) {
+  var rng = makeSeededRNG(BigInt(seed32 >>> 0) ^ FREE_SALT);
+  return rng.next();
+}
+// generateSeeded(side, diffKey, seed32): the unlimited chain for a
+// free-play seed — a code's board is a pure function of the code.
+function generateSeeded(side, diffKey, seed32) {
+  return generateSeededChain(side, diffKey, freeStreamSeed(seed32), null, seed32 >>> 0);
+}
+// One budgeted attempt at a seed: returns the seed's board if the
+// whole chain proved inside the budget, else null (seed rejected).
+function generateSeededAttempt(side, diffKey, seed32, budgetSeconds) {
+  return generateSeededChain(side, diffKey, freeStreamSeed(seed32), makeBudget(budgetSeconds || 20), seed32 >>> 0);
+}
+// Dealing a NEW board (§3.2): draw seeds from drawSeed() (a CSPRNG
+// source supplied by the caller) and run each under the budget
+// discipline; a seed whose budget fires is discarded entirely. If
+// all 3 budgeted seeds are rejected, the last seed is dealt anyway
+// through the unlimited chain — correctness over speed, once,
+// rather than a board whose code lies.
+function dealSeeded(side, diffKey, drawSeed) {
+  var seed = 0;
+  for (var i = 0; i < 3; i++) {
+    seed = drawSeed() >>> 0;
+    var p = generateSeededAttempt(side, diffKey, seed, 20);
+    if (p) return p;
+  }
+  return generateSeeded(side, diffKey, seed);
+}
+function boardCodeChecksum(digits) {
+  var sum = 0;
+  for (var i = 0; i < 8; i++) sum += digits[i] * (i + 1);
+  return sum % 31;
+}
+function encodeBoardCode(fields) {
+  var modeBit = fields.mode === "daily" ? 1 : 0;
+  var sideCode = fields.side - 4;
+  var diffCode = BOARD_DIFF_KEYS.indexOf(fields.diffKey);
+  if (sideCode < 0 || sideCode > 2 || diffCode < 0) return null;
+  var field = modeBit ? (fields.day + 4096) : (fields.seed32 >>> 0);
+  if (modeBit && (!Number.isInteger(fields.day) || field < 0 || field > 8191)) return null;
+  var P = (((BOARD_CODE_VERSION * 2 + modeBit) * 4 + sideCode) * 4 + diffCode) * 4294967296 + field;
+  var digits = [];
+  for (var i = 7; i >= 0; i--) { digits[i] = P % 32; P = Math.floor(P / 32); }
+  var out = "";
+  for (var j = 0; j < 8; j++) out += BOARD_CODE_ALPHABET[digits[j]];
+  out += BOARD_CODE_ALPHABET[boardCodeChecksum(digits)];
+  return out.toLowerCase();
+}
+function formatBoardCode(code) {
+  var c = String(code).toUpperCase();
+  return c.slice(0, 3) + "-" + c.slice(3, 6) + "-" + c.slice(6, 9);
+}
+function decodeBoardCode(input) {
+  if (typeof input !== "string") return { ok: false, reason: "invalid" };
+  var norm = input.replace(/[\s-]/g, "").toUpperCase()
+    .replace(/O/g, "0").replace(/[IL]/g, "1");
+  if (norm.length !== 9) return { ok: false, reason: "invalid" };
+  var values = [];
+  for (var i = 0; i < 9; i++) {
+    var v = BOARD_CODE_ALPHABET.indexOf(norm[i]);
+    if (v < 0) return { ok: false, reason: "invalid" };
+    values.push(v);
+  }
+  if (boardCodeChecksum(values.slice(0, 8)) !== values[8]) return { ok: false, reason: "invalid" };
+  var P = 0;
+  for (var j = 0; j < 8; j++) P = P * 32 + values[j];
+  var field = P % 4294967296;
+  var rest = Math.floor(P / 4294967296);
+  var diffCode = rest % 4; rest = Math.floor(rest / 4);
+  var sideCode = rest % 4; rest = Math.floor(rest / 4);
+  var modeBit = rest % 2;
+  var version = Math.floor(rest / 2);
+  if (version === 0) return { ok: false, reason: "invalid" };
+  if (version > BOARD_CODE_VERSION) return { ok: false, reason: "future-version" };
+  if (sideCode === 3) return { ok: false, reason: "invalid" };
+  if (modeBit === 1) {
+    if (field >= 8192) return { ok: false, reason: "invalid" };
+    // A daily's side/difficulty bits are carried but fixed
+    // (4/medium, §2.1): the returned code is the CANONICAL
+    // re-encode with those parameters, so a hand-crafted alias
+    // carrying other bits still names — and rewrites to — the
+    // one canonical code for the day.
+    var day = field - 4096;
+    return { ok: true, version: version, mode: "daily", side: 4,
+      diffKey: "medium", day: day,
+      code: encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: day }) };
+  }
+  return { ok: true, version: version, mode: "free", side: sideCode + 4,
+    diffKey: BOARD_DIFF_KEYS[diffCode], seed32: field,
+    code: encodeBoardCode({ mode: "free", side: sideCode + 4, diffKey: BOARD_DIFF_KEYS[diffCode], seed32: field }) };
 }
 
 /* ============ Phase 2: daily history (DailyRacePolicy) ============ */
@@ -787,6 +936,17 @@ var SixwaysCore = {
   dailySeed: dailySeed,
   dayNumberFor: dayNumberFor,
   generateDaily: generateDaily,
+  generateSeededChain: generateSeededChain,
+  freeStreamSeed: freeStreamSeed,
+  generateSeeded: generateSeeded,
+  generateSeededAttempt: generateSeededAttempt,
+  dealSeeded: dealSeeded,
+  BOARD_CODE_VERSION: BOARD_CODE_VERSION,
+  BOARD_CODE_ALPHABET: BOARD_CODE_ALPHABET,
+  FREE_SALT: FREE_SALT,
+  encodeBoardCode: encodeBoardCode,
+  formatBoardCode: formatBoardCode,
+  decodeBoardCode: decodeBoardCode,
   emptyDailyHistory: emptyDailyHistory,
   streakEndingAt: streakEndingAt,
   recordingDaily: recordingDaily,

@@ -271,6 +271,10 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
 .menu .toggle input { width: 17px; height: 17px; accent-color: var(--orange); margin: 0; }
 .menu-info { padding: 8px 10px 6px; font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
 .menu-info[hidden] { display: none; }
+/* The Share This Puzzle row hides via the hidden attribute, but
+   .menu-row's display:flex would override it — same explicit
+   [hidden] rule the other toggleable chrome uses. */
+#btn-share-puzzle[hidden] { display: none; }
 .menu-info p { margin: 0; }
 
 /* HUD */
@@ -1123,6 +1127,7 @@ text.cellnum.bad { fill: var(--error); }
           <label class="menu-row toggle"><input type="checkbox" id="chk-errors" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span> <span id="lbl-show-mistakes">Show Mistakes</span></label>
           <label class="menu-row toggle"><input type="checkbox" id="chk-sound" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg></span> <span id="lbl-sound">Sound</span></label>
           <button type="button" class="menu-row" id="btn-new" role="menuitem"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span> <span id="lbl-new-puzzle">New Puzzle…</span></button>
+          <button type="button" class="menu-row" id="btn-share-puzzle" role="menuitem" hidden><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m6.5 8.5 5.5-5.5 5.5 5.5"/><path d="M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/></svg></span> <span id="lbl-share-puzzle">Share This Puzzle</span></button>
           <button type="button" class="menu-row" id="btn-info" role="menuitem" aria-expanded="false"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5M12 8h.01"/></svg></span> <span id="lbl-puzzle-info">Puzzle Info</span></button>
           <div class="menu-info" id="puzzle-info" hidden><p id="gen-note"></p></div>
           <button type="button" class="menu-row" id="btn-tutorial" role="menuitem"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span> <span id="lbl-tutorial">Tutorial</span></button>
@@ -1370,18 +1375,39 @@ function buildWorkerSource() {
   parts.push(carveAndProveSeeded.toString());
   parts.push(dailySeed.toString());
   parts.push(generateDaily.toString());
+  // Share-link batch (2026-11-30): the seeded chain, the board-code
+  // codec and the budgeted deal loop run in the worker too. The
+  // deal path draws seeds from the worker's own CSPRNG.
+  parts.push("var FREE_SALT = " + FREE_SALT.toString() + "n;");
+  parts.push("var BOARD_CODE_VERSION = " + BOARD_CODE_VERSION + ";");
+  parts.push("var BOARD_CODE_ALPHABET = " + JSON.stringify(BOARD_CODE_ALPHABET) + ";");
+  parts.push("var BOARD_DIFF_KEYS = " + JSON.stringify(BOARD_DIFF_KEYS) + ";");
+  parts.push(freeStreamSeed.toString());
+  parts.push(generateSeededChain.toString());
+  parts.push(generateSeeded.toString());
+  parts.push(generateSeededAttempt.toString());
+  parts.push(dealSeeded.toString());
+  parts.push(boardCodeChecksum.toString());
+  parts.push(encodeBoardCode.toString());
+  parts.push(formatBoardCode.toString());
+  parts.push(decodeBoardCode.toString());
+  parts.push(
+    "function workerDrawSeed() { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0]; }"
+  );
   parts.push(
     "self.onmessage = function (e) {" +
     "  var d = e.data;" +
     "  try {" +
-    "    var p = d.mode === 'daily' ? generateDaily(d.day) : generate(d.side, d.diffKey);" +
-    "    if (!p) { self.postMessage({ requestId: d.requestId, ok: false, mode: d.mode || 'free', day: d.day }); return; }" +
+    "    var p = d.mode === 'daily' ? generateDaily(d.day)" +
+    "      : d.mode === 'open' ? generateSeeded(d.side, d.diffKey, d.seed32)" +
+    "      : dealSeeded(d.side, d.diffKey, workerDrawSeed);" +
+    "    if (!p) { self.postMessage({ requestId: d.requestId, ok: false, mode: d.mode || 'free', day: d.day, side: d.side, diffKey: d.diffKey, seed32: d.seed32 }); return; }" +
     "    self.postMessage({ requestId: d.requestId, ok: true, mode: d.mode || 'free', day: d.day, side: p.side, diffKey: p.diff," +
-    "      fallback: !!p.fallback, unranked: !!p.unranked, cells: p.cells, N: p.N," +
+    "      fallback: !!p.fallback, unranked: !!p.unranked, seed32: p.seed32 != null ? p.seed32 : null, cells: p.cells, N: p.N," +
     "      solution: Array.from(p.solution.entries()), solByNum: p.solByNum," +
     "      givens: Array.from(p.givens.entries()), givenByNum: Array.from(p.givenByNum.entries())," +
     "      links: Array.from(p.links) });" +
-    "  } catch (err) { self.postMessage({ requestId: d.requestId, ok: false, mode: d.mode || 'free', day: d.day, error: String(err) }); }" +
+    "  } catch (err) { self.postMessage({ requestId: d.requestId, ok: false, mode: d.mode || 'free', day: d.day, side: d.side, diffKey: d.diffKey, seed32: d.seed32, error: String(err) }); }" +
     "};"
   );
   return parts.join("\n");
@@ -1739,6 +1765,9 @@ var STR = {
     "winStreak100": "One hundred days in a row! 🔥",
     "soundLabel": "Sound",
     "shareCopied": "Copied!",
+    "sharePuzzle": "Share This Puzzle",
+    "linkBadCode": "That board code doesn't check out — it may have been copied incompletely. Your game is unchanged.",
+    "linkFutureVersion": "This board was made by a newer Sixways. Update the app — or play today's puzzle here — and the link will work.",
     "shareAppLine": "Sixways — the hex number-path puzzle",
     "shareDaily": "🏁 Sixways Daily · {label} — ⏱ {time} · Score {score} · 🔥 {streakPhrase}",
     "shareFreeplay": "Sixways — {cells}-cell {diff} completed in {time} · Score {score}",
@@ -1965,6 +1994,12 @@ var STR = {
     "winStreak100": "Cent jours d'affilée ! 🔥",
     "soundLabel": "Son",
     "shareCopied": "Copié !",
+    /* DRAFT FR (2026-11-30, share-link batch) — the sharePuzzle /
+       linkBadCode / linkFutureVersion strings are drafts pending
+       Alexandre's QA; do not treat as final FR copy. */
+    "sharePuzzle": "Partager ce puzzle",
+    "linkBadCode": "Ce code de plateau est invalide — il a peut-être été copié incomplètement. Votre partie est inchangée.",
+    "linkFutureVersion": "Ce plateau provient d'une version plus récente de Sixways. Mettez l'application à jour — ou jouez le puzzle du jour ici — et le lien fonctionnera.",
     "shareAppLine": "Sixways — le puzzle de nombres en hexagones",
     "shareDaily": "🏁 Sixways · Défi du jour · {label} — ⏱ {time} · Score {score} · 🔥 {streakPhrase}",
     "shareFreeplay": "Sixways — plateau de {cells} cases · {diff} · terminé en {time} · Score {score}",
@@ -2028,6 +2063,7 @@ function applyLanguage() {
   document.getElementById("lbl-show-mistakes").textContent = t("showMistakes");
   document.getElementById("lbl-sound").textContent = t("soundLabel");
   document.getElementById("lbl-new-puzzle").textContent = t("newPuzzleMenu");
+  document.getElementById("lbl-share-puzzle").textContent = t("sharePuzzle");
   document.getElementById("lbl-puzzle-info").textContent = t("puzzleInfo");
   document.getElementById("lbl-tutorial").textContent = t("tutorial");
   document.getElementById("lbl-restart-puzzle").textContent = t("restartPuzzle");
@@ -2219,9 +2255,38 @@ function saveDailyProgress() {
    change, so a refresh or a closed tab never costs the player their
    game. A won board clears the store — the next visit starts fresh. */
 var FREE_SESSION_KEY = "sixways.free.session";
+/* Share-link batch (2026-11-30, SPEC §5.4): a link-opened free
+   board's progress lives under its OWN key, storing code +
+   progress only (the board itself is regenerated from the code),
+   so it never overwrites sixways.free.session. linkSessionActive
+   is true while the committed free board is a link board;
+   activeLinkCode is its canonical lowercase code. */
+var LINK_SESSION_KEY = "sixways.link.session";
+var linkSessionActive = false;
+var activeLinkCode = null;
 function saveFreeProgress() {
   if (mode !== "free" || !G) return;
-  if (won) { clearFreeSession(); return; }
+  // While a link board is generating, the committed board is
+  // still the outgoing one (already banked at intake) or, at the
+  // commit's own refresh, the incoming one with its saved
+  // progress not yet re-applied. Saving in either moment would
+  // clobber sixways.link.session with empty progress — the
+  // restore in finishLinkOpen must read it intact.
+  if (pendingLinkOpen) return;
+  if (won) { if (linkSessionActive) clearLinkSession(); else clearFreeSession(); return; }
+  if (linkSessionActive && activeLinkCode) {
+    lsSet(LINK_SESSION_KEY, JSON.stringify({
+      v: 1,
+      code: activeLinkCode,
+      entries: Array.from(placed.entries()),
+      hintsUsed: hintsUsed,
+      mistakesCharged: mistakesCharged,
+      elapsedMs: currentElapsedMs(),
+      undoStack: undoStack.slice(),
+      backward: workBackward
+    }));
+    return;
+  }
   lsSet(FREE_SESSION_KEY, JSON.stringify({
     v: 1,
     puzzle: {
@@ -2229,7 +2294,8 @@ function saveFreeProgress() {
       solution: Array.from(G.solution.entries()), solByNum: G.solByNum,
       givens: Array.from(G.givens.entries()), givenByNum: Array.from(G.givenByNum.entries()),
       links: Array.from(G.links), side: G.side, diffKey: G.diff,
-      fallback: !!G.fallback, unranked: !!G.unranked
+      fallback: !!G.fallback, unranked: !!G.unranked,
+      seed32: G.seed32 != null ? G.seed32 : null
     },
     entries: Array.from(placed.entries()),
     hintsUsed: hintsUsed,
@@ -2239,6 +2305,16 @@ function saveFreeProgress() {
     backward: workBackward
   }));
 }
+function loadLinkSession() {
+  try {
+    var raw = lsGet(LINK_SESSION_KEY);
+    if (!raw) return null;
+    var s = JSON.parse(raw);
+    if (!s || typeof s.code !== "string") return null;
+    return s;
+  } catch (e) { return null; }
+}
+function clearLinkSession() { try { localStorage.removeItem(LINK_SESSION_KEY); } catch (e) { /* storage unavailable */ } }
 function loadFreeSession() {
   try {
     var raw = lsGet(FREE_SESSION_KEY);
@@ -2256,6 +2332,15 @@ function restoreFreeSession() {
   // temporarily unlocked must not resurrect a locked size. Leave the
   // stored value untouched; just skip the restore.
   if (!s.puzzle || s.puzzle.side > 4) return false;
+  // A restored free/banked board is never a link board: its
+  // progress belongs to sixways.free.session from here on. Any
+  // link generation it supersedes must not leave pending state
+  // behind (a stuck pendingLinkOpen suppresses free saves).
+  linkSessionActive = false;
+  activeLinkCode = null;
+  pendingLinkOpen = null;
+  pendingDailyLinkDay = null;
+  linkIntakeBanked = false;
   desiredSide = s.puzzle.side; desiredDiff = s.puzzle.diffKey;
   // Supersede any in-flight generation (timer/race fix,
   // 2026-11-29): a Daily generation still running when the
@@ -2821,6 +2906,7 @@ function candidateCellsFor(n) {
 
 function refresh() {
   if (!G) return;
+  syncSharePuzzleRow();
   // Replace-arming backstop: the armed cell must still hold the
   // selected number in an unwon game. Any path that moved the
   // selection or the cell's contents without explicitly disarming
@@ -3532,6 +3618,23 @@ function renderWinText() {
    replay's numbers. A daily with no recorded result has nothing
    shareable (the app returns nil there too), so the button
    hides. No path, grid or givens ever appear in the text. */
+/* Share-link batch (2026-11-30, SPEC §5.1/§5.2): the current
+   board's code and link, or null when the board has none (legacy
+   unseeded boards and the starter carry no seed32; a daily's code
+   is derived from its day number). */
+function currentBoardCode() {
+  if (!G) return null;
+  if (mode === "daily") {
+    if (dailyDay === null) return null;
+    return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay });
+  }
+  if (G.seed32 == null || isStarterPuzzle(G)) return null;
+  return encodeBoardCode({ mode: "free", side: G.side, diffKey: G.diff, seed32: G.seed32 });
+}
+function currentBoardLink() {
+  var c = currentBoardCode();
+  return c ? "https://sixways.app/play/?b=" + c : null;
+}
 function buildShareText() {
   if (!G || !won) return null;
   if (mode === "daily") {
@@ -3541,13 +3644,13 @@ function buildShareText() {
       time: fmtTime(winRecord.elapsed * 1000),
       score: winRecord.score,
       streakPhrase: t("shareStreak", { streak: winRecord.streak })
-    }) + "\n" + t("shareAppLine") + "\nhttps://sixways.app/play";
+    }) + "\n" + t("shareAppLine") + "\n" + (currentBoardLink() || "https://sixways.app/play");
   }
   return t("shareFreeplay", {
     cells: G.N, diff: t("diff." + G.diff),
     time: fmtTime(elapsedAccum),
     score: winRecord ? winRecord.score : winScore
-  }) + "\n" + t("shareAppLine") + "\nhttps://sixways.app/play";
+  }) + "\n" + t("shareAppLine") + "\n" + (currentBoardLink() || "https://sixways.app/play");
 }
 var shareFlashTimer = null;
 function renderShareButton() {
@@ -3588,8 +3691,9 @@ function copyShareText(str, done) {
 function showWin() {
   won = true;
   armedCell = -1;
+  stripLinkParam(); // the game is over: a reload boots the normal flow
   if (guideActive) completeGuide();
-  if (mode === "free") clearFreeSession(); // a finished free game leaves nothing to restore
+  if (mode === "free") { clearFreeSession(); if (linkSessionActive) clearLinkSession(); } // a finished free game leaves nothing to restore
   freezeTimer(); // victory-screen time never enters the clock
   // Scoring (Phase 2, the app's rules exactly): par by size x
   // difficulty, hint -150, charged mistake -25, +2 per second under
@@ -3690,7 +3794,8 @@ function materializePuzzle(d) {
     cells: d.cells, N: d.N,
     solution: new Map(d.solution), solByNum: d.solByNum,
     givens: new Map(d.givens), givenByNum: new Map(d.givenByNum),
-    links: new Set(d.links), side: d.side, diff: d.diffKey, fallback: !!d.fallback, unranked: !!d.unranked
+    links: new Set(d.links), side: d.side, diff: d.diffKey, fallback: !!d.fallback, unranked: !!d.unranked,
+    seed32: d.seed32 != null ? d.seed32 : null
   };
 }
 
@@ -3767,6 +3872,7 @@ function onWorkerMessage(e) {
   if (d.ok) {
     commitPuzzle(materializePuzzle(d));
     if (d.mode === "daily") restoreDailyProgress(d.day);
+    else if (d.mode === "open") finishLinkOpen();
   } else if (d.mode === "daily") {
     // The seeded daily generator also runs on the main thread (it
     // is fast and deterministic) — a worker failure never costs
@@ -3779,7 +3885,21 @@ function onWorkerMessage(e) {
       genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
       setBoardStatus("error", "statusErrorDaily");
     }
+  } else if (d.mode === "open") {
+    // A link open must deal THE board the code names (SPEC §6.7):
+    // a worker failure retries the same seeded generation on the
+    // main thread — never the fallback, never a different board.
+    var op = null;
+    try { op = generateSeeded(d.side, d.diffKey, d.seed32); } catch (e) { op = null; }
+    if (op) { commitPuzzle(op); finishLinkOpen(); }
+    else failLinkOpen();
   } else {
+    // A failed DEAL retries on the main thread (the same seeded
+    // deal loop); the preverified fallback remains only for the
+    // catastrophic case where even that produces nothing.
+    var dealt = null;
+    try { dealt = dealSeeded(desiredSide, desiredDiff, drawSeed32); } catch (e) { dealt = null; }
+    if (dealt) { commitPuzzle(dealt); return; }
     var fb = buildFallbackPuzzle(desiredSide, desiredDiff);
     if (fb) commitPuzzle(fb);
     else {
@@ -3790,9 +3910,25 @@ function onWorkerMessage(e) {
   }
 }
 
+/* CSPRNG seed source for deals (SPEC §3.6): one 32-bit draw from
+   crypto.getRandomValues. Never Math.random, never time. */
+function drawSeed32() {
+  var a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return a[0];
+}
 function newGame() {
   var requestId = ++genSeq;
   var side = desiredSide, diff = desiredDiff;
+  // A self-dealt board is not a link board, whatever came before.
+  linkSessionActive = false;
+  activeLinkCode = null;
+  pendingLinkOpen = null;
+  pendingDailyLinkDay = null;
+  linkIntakeBanked = false;
+  // Deliberately leaving any link board: the address bar must not
+  // keep ?b=, or a reload would yank the player back onto it.
+  stripLinkParam();
   // A new request supersedes any in-flight one: terminate the old
   // worker so its search actually stops (mirroring the native
   // app's task cancellation), instead of only discarding its
@@ -3807,12 +3943,22 @@ function newGame() {
   hideToast();
   document.getElementById("btn-new").disabled = true;
   if (genTimeoutId) clearTimeout(genTimeoutId);
-  // Wall-clock deadline: if the worker hasn't answered in 25s, kill
-  // it and commit the preverified fallback for this exact request.
+  // Watchdog: a deal runs up to 3 budgeted seeds (20 s each) plus,
+  // if all are rejected, one unlimited run of the last seed — the
+  // unlimited tail must never be cut off by a wall clock, or the
+  // watchdog would itself become a fourth seed rejection (panel
+  // round 1). Worst composed case on the §3.3 benchmarks is
+  // ~60 s + ~24 s; 240 s leaves ~3x headroom for slow devices
+  // while still catching a truly dead worker. On firing, retry
+  // the deal on the main thread, and only if even that yields
+  // nothing commit the preverified fallback for this request.
   genTimeoutId = setTimeout(function () {
     if (requestId !== genSeq || !isGenerating) return;
     isGenerating = false;
     if (genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    var dealt = null;
+    try { dealt = dealSeeded(side, diff, drawSeed32); } catch (e) { dealt = null; }
+    if (dealt) { commitPuzzle(dealt); return; }
     var fb = buildFallbackPuzzle(side, diff);
     if (fb) commitPuzzle(fb);
     else {
@@ -3820,17 +3966,18 @@ function newGame() {
       genNoteState = { kind: "genHiccupFree" }; renderGenNote();
       setBoardStatus("error", "statusErrorFree");
     }
-  }, 25000);
+  }, 240000);
 
   var w = ensureWorker();
   if (!w) {
-    // No Worker support: run the same strict generator in a deferred
+    // No Worker support: run the same seeded deal in a deferred
     // task so the "Generating…" indicator still paints first.
     setTimeout(function () {
       if (requestId !== genSeq) return;
       if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
       isGenerating = false;
-      var puzzle = generate(side, diff);
+      var puzzle = null;
+      try { puzzle = dealSeeded(side, diff, drawSeed32); } catch (e) { puzzle = null; }
       if (puzzle) commitPuzzle(puzzle);
       else {
         document.getElementById("btn-new").disabled = false;
@@ -3840,11 +3987,239 @@ function newGame() {
     }, 40);
     return;
   }
-  // Contract: the worker reads { requestId, side, diffKey } and
-  // replies { requestId, ok, side, diffKey, ... } — the field is
-  // "side", matching the worker's handler exactly.
-  w.postMessage({ requestId: requestId, side: side, diffKey: diff });
+  // Contract: the worker reads { requestId, mode: "deal", side,
+  // diffKey } and replies { requestId, ok, side, diffKey, seed32,
+  // ... } — it runs the core's budgeted deal loop (§3.2).
+  w.postMessage({ requestId: requestId, mode: "deal", side: side, diffKey: diff });
 }
+
+/* ============ Share-link intake (SPEC §5.4) ============ */
+var pendingLinkOpen = null;   // { requestId, code, prevActive, prevCode, banked } while a link board generates
+var linkIntakeBanked = false; // courier: intake -> openLinkBoard snapshot (see pendingLinkOpen.banked)
+var pendingDailyLinkDay = null; // day whose daily commit came from a link
+var viewedDailyFromLink = false; // the viewed non-today daily arrived by link
+
+function setModeChrome(next) {
+  document.getElementById("mode-free").setAttribute("aria-pressed", next === "free" ? "true" : "false");
+  document.getElementById("mode-daily").setAttribute("aria-pressed", next === "daily" ? "true" : "false");
+  hideWin();
+  closeDateMenu();
+  syncPillPopup();
+}
+/* Move (not copy) any stored free session into the bank: a link
+   board's own progress goes to sixways.link.session, so the free
+   key must not still hold the displaced game — otherwise a later
+   plain visit would restore it from the session slot AND again
+   from the bank after a win cleared the slot. */
+function bankStoredFreeSession() {
+  var raw = lsGet(FREE_SESSION_KEY);
+  if (!raw) return false;
+  // The bank is a single slot: never overwrite an occupant. If a
+  // game is already banked (e.g. a link landing mid-starter), the
+  // stored session stays in its own slot instead — the normal
+  // restore order (session → bank) still returns both games in
+  // turn, and nothing is destroyed (panel round 1).
+  if (lsGet("sixways.free.banked")) return false;
+  lsSet("sixways.free.banked", raw);
+  try { localStorage.removeItem(FREE_SESSION_KEY); } catch (e) { /* storage unavailable */ }
+  return true;
+}
+function restoreLinkProgress() {
+  var s = loadLinkSession();
+  // A stored session for THIS code is a resume even with zero
+  // entries (the board was dealt, no move made yet): identity is
+  // the code match, not the entry count (panel round 1).
+  if (!s || s.code !== activeLinkCode) return false;
+  placed = new Map(s.entries || []);
+  placedByNum = new Map();
+  placed.forEach(function (num, cell) { placedByNum.set(num, cell); });
+  hintsUsed = s.hintsUsed || 0;
+  mistakesCharged = s.mistakesCharged || 0;
+  workBackward = !!s.backward;
+  undoStack = saneUndoStack(s.undoStack, 300);
+  selectedNum = firstUnplacedNum();
+  selectedCell = -1;
+  resumeTimerFrom(s.elapsedMs || 0);
+  conflictBaseline = true;
+  refresh();
+  setMsg("msgRestored");
+  return true;
+}
+function finishLinkOpen() {
+  var wasPending = !!pendingLinkOpen;
+  pendingLinkOpen = null;
+  linkIntakeBanked = false;
+  var resumed = restoreLinkProgress();
+  // Persist immediately: the commit's own refresh could not save
+  // (pendingLinkOpen guard), so without this a zero-move refresh
+  // would find no link session and re-deal — re-firing the beacon
+  // for what was really a resume (panel round 1).
+  saveFreeProgress();
+  // D10: exactly one `shared` beacon per landing that deals a
+  // shared board — fired here, at successful intake. Resuming an
+  // already-dealt board from sixways.link.session does NOT
+  // re-fire (SPEC §6.6), and a rejected code never reaches here.
+  if (wasPending && !resumed && window.SixwaysCount) window.SixwaysCount("shared");
+}
+/* A link open that fails on every lane (generateSeeded returned
+   null — the catastrophic case): the player keeps a coherent
+   state. If intake banked a game, it comes back; if the board on
+   screen was itself a link board, its link identity is restored
+   so its saves keep going to the link key. Without this, the
+   outgoing board left in G would be written into the vacated
+   sixways.free.session by the next render's save, duplicating
+   the banked copy (panel round 1). */
+function failLinkOpen() {
+  // Restore the OUTGOING board's identity, snapshotted on the
+  // request at openLinkBoard entry — by the time a failure lands,
+  // linkSessionActive/activeLinkCode hold the INCOMING link's
+  // identity, and restoring that would file the outgoing board's
+  // later saves under the wrong code (panel round 2).
+  var snap = pendingLinkOpen || {};
+  linkSessionActive = false; activeLinkCode = null; pendingLinkOpen = null;
+  document.getElementById("btn-new").disabled = false;
+  genNoteState = { kind: "genHiccupFree" }; renderGenNote();
+  setBoardStatus("error", "statusErrorFree");
+  // Only a game THIS intake banked comes back from the bank; an
+  // older occupant is not this failure's to spend.
+  if (snap.banked) {
+    linkIntakeBanked = false;
+    if (restoreBankedGame()) return;
+  }
+  if (snap.prevActive && G) { linkSessionActive = true; activeLinkCode = snap.prevCode; }
+}
+/* Open a decoded free-play link board. The generation runs the
+   UNLIMITED seeded chain: the 25 s fallback watchdog must never
+   fire on a link open (SPEC §6.7) — the only timer here is a
+   120 s lane change that retries the SAME board on the main
+   thread if the worker dies, mirroring the daily's discipline. */
+function openLinkBoard(dec) {
+  // Snapshot the OUTGOING board's link identity (and whether this
+  // intake banked a game) on the request BEFORE overwriting the
+  // globals with the incoming link's identity — failure recovery
+  // restores the snapshot, never the incoming code. If a previous
+  // link open is still pending, the board on screen is still THAT
+  // request's outgoing board: inherit its snapshot (identity and
+  // banked ownership) instead of snapshotting this request's
+  // provisional incoming identity (panel round 3).
+  var prevActive, prevCode, prevBanked;
+  if (pendingLinkOpen) {
+    prevActive = pendingLinkOpen.prevActive;
+    prevCode = pendingLinkOpen.prevCode;
+    prevBanked = pendingLinkOpen.banked || linkIntakeBanked;
+  } else {
+    prevActive = linkSessionActive;
+    prevCode = activeLinkCode;
+    prevBanked = linkIntakeBanked;
+  }
+  linkSessionActive = true;
+  activeLinkCode = dec.code;
+  // desiredSide/desiredDiff are NOT touched: they are the
+  // player's own deal settings. The D6 exemption is per-board via
+  // the link only — if the link's size leaked into desired, Play
+  // Again would self-deal a locked size (panel round 1).
+  var requestId = ++genSeq;
+  pendingLinkOpen = { requestId: requestId, code: dec.code,
+    prevActive: prevActive, prevCode: prevCode, banked: prevBanked };
+  linkIntakeBanked = false;
+  if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+  isGenerating = true;
+  genNoteState = { kind: "genGeneratingFree" }; renderGenNote();
+  setBoardStatus("busy", "statusCreating");
+  hideToast();
+  document.getElementById("btn-new").disabled = true;
+  if (genTimeoutId) clearTimeout(genTimeoutId);
+  genTimeoutId = setTimeout(function () {
+    if (requestId !== genSeq || !isGenerating) return;
+    isGenerating = false;
+    if (genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    var p = null;
+    try { p = generateSeeded(dec.side, dec.diffKey, dec.seed32); } catch (e) { p = null; }
+    if (p) { commitPuzzle(p); finishLinkOpen(); }
+    else failLinkOpen();
+  }, 120000);
+  var w = ensureWorker();
+  if (!w) {
+    setTimeout(function () {
+      if (requestId !== genSeq) return;
+      if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+      isGenerating = false;
+      var p = null;
+      try { p = generateSeeded(dec.side, dec.diffKey, dec.seed32); } catch (e) { p = null; }
+      if (p) { commitPuzzle(p); finishLinkOpen(); }
+      else failLinkOpen();
+    }, 40);
+    return;
+  }
+  w.postMessage({ requestId: requestId, mode: "open", side: dec.side, diffKey: dec.diffKey, seed32: dec.seed32 });
+}
+function stripLinkParam() {
+  try { history.replaceState(null, "", location.pathname); } catch (e) { /* file:// etc. */ }
+}
+function canonicalLinkUrl(code) {
+  return location.pathname + "?b=" + code;
+}
+/* The one intake used at boot and (on Android, via the bridge) at
+   runtime. Returns true when a link was present and handled. */
+function intakeLink(rawParam, atBoot) {
+  var dec = decodeBoardCode(rawParam == null ? "" : rawParam);
+  if (!dec.ok) {
+    // Deferred one macrotask: at boot the normal flow continues
+    // synchronously after this returns, and newGame()'s hideToast
+    // would kill the message before it ever paints (panel
+    // round 1). The toast's own 3 s timer starts when it shows.
+    var toastKey = dec.reason === "future-version" ? "linkFutureVersion" : "linkBadCode";
+    setTimeout(function () { showToast(toastKey); }, 0);
+    stripLinkParam();
+    return false;
+  }
+  try { history.replaceState(null, "", canonicalLinkUrl(dec.code)); } catch (e) { /* keep the given URL */ }
+  if (!atBoot && G) {
+    // Runtime intake (a link tapped while the app runs): bank the
+    // outgoing game's clock and progress first, exactly as a mode
+    // switch does, before anything is displaced.
+    freezeTimer();
+    if (mode === "daily") { if (genNoteState.daily) saveDailyProgress(); }
+    else saveFreeProgress();
+  }
+  if (dec.mode === "daily") {
+    if (mode !== "daily") { mode = "daily"; setModeChrome("daily"); }
+    dailyDay = dec.day;
+    newDailyGame(dec.day);
+    // Set AFTER newDailyGame: it clears stale link state at entry,
+    // and restoreDailyProgress consumes this when the board commits.
+    pendingDailyLinkDay = dec.day;
+    return true;
+  }
+  // Free link: never clobber the game in progress — bank it. At
+  // boot nothing is committed yet, so the stored session moves;
+  // at runtime the just-saved session moves the same way. A link
+  // board already on screen has its progress in the link key and
+  // leaves the free key (and the bank) untouched.
+  var outgoingWasLink = linkSessionActive;
+  if (mode !== "free") { mode = "free"; dailyDay = null; setModeChrome("free"); }
+  linkIntakeBanked = !outgoingWasLink && bankStoredFreeSession();
+  openLinkBoard(dec);
+  return true;
+}
+function bootFromLink() {
+  var m = /[?&]b=([^&]*)/.exec(location.search || "");
+  if (!m) return false;
+  var raw = m[1];
+  try { raw = decodeURIComponent(raw); } catch (e) { /* keep raw */ }
+  return intakeLink(raw, true);
+}
+/* Android bridge entry (appUrlOpen): the app delivers the tapped
+   URL; the page runs the same intake as a boot landing. */
+window.SixwaysOpenLink = function (url) {
+  try {
+    var m = /[?&]b=([^&]*)/.exec(String(url));
+    if (!m) return false;
+    var raw = m[1];
+    try { raw = decodeURIComponent(raw); } catch (e) { /* keep raw */ }
+    return intakeLink(raw, false);
+  } catch (e) { return false; }
+};
 
 /* ============ Daily Race requests (Phase 2) ============ */
 /* Display only: the day number is the seed ingredient and stays internal;
@@ -3858,11 +4233,21 @@ function dailyDateLabel(day) {
   return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 function startDaily() {
+  viewedDailyFromLink = false;
+  pendingDailyLinkDay = null;
   dailyDay = dayNumberFor(new Date());
   newDailyGame(dailyDay);
 }
 function newDailyGame(day) {
   var requestId = ++genSeq;
+  // A daily generation supersedes any link state: a link board
+  // still generating must not leave pendingLinkOpen set (it would
+  // suppress every later free save), and a stale pending daily
+  // link day must not be consumed by this ordinary deal. The
+  // link intake sets its own pending day AFTER this call.
+  linkSessionActive = false; activeLinkCode = null;
+  pendingLinkOpen = null; pendingDailyLinkDay = null;
+  linkIntakeBanked = false;
   if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
   isGenerating = true;
   var note = document.getElementById("gen-note");
@@ -3913,9 +4298,23 @@ function newDailyGame(day) {
 // board, or a fresh race with the streak on the line.
 function restoreDailyProgress(day) {
   if (!G) return;
-  if (genNoteState.kind === "puzzle") { genNoteState.daily = true; renderGenNote(); }
   var boards = loadDailyBoards();
   var saved = boards[day];
+  // A daily that arrived by link counts one `shared` landing
+  // (D10) and is exempt from the midnight snap below: the player
+  // is viewing THAT day, by invitation. A day whose progress is
+  // already stored is a resume/no-op (§6.7) and does not count.
+  if (pendingDailyLinkDay === day) {
+    pendingDailyLinkDay = null;
+    // The midnight-snap exemption is for viewing ANOTHER day by
+    // invitation; today's own race still rolls at midnight.
+    viewedDailyFromLink = day !== dayNumberFor(new Date());
+    // A stored record for the day — even one with zero entries
+    // (played, then undone) — makes this a resume, not a landing.
+    var hadProgress = !!saved;
+    if (!hadProgress && window.SixwaysCount) window.SixwaysCount("shared");
+  }
+  if (genNoteState.kind === "puzzle") { genNoteState.daily = true; renderGenNote(); }
   // The day's working direction rides the same save (2026-11-29):
   // a relaunch mid-race restores it, exactly as in free play.
   // commitPuzzle reset it to forward; a fresh day has no save
@@ -3957,6 +4356,9 @@ function restoreDailyProgress(day) {
 /* ---------- Mode switch ---------- */
 function setMode(next) {
   if (mode === next) return;
+  // A deliberate mode switch leaves any link board behind: the
+  // address bar must not keep ?b= (a reload would re-open it).
+  stripLinkParam();
   // Bank the outgoing game's clock first (timer fix, 2026-11-29):
   // saves otherwise happen only at moves and page-hide, so the
   // time since the last move was dropped on every switch and the
@@ -4009,9 +4411,12 @@ document.getElementById("mode-daily").addEventListener("click", function (e) {
   }
   setMode("daily");
 });
-// A page left open across local midnight rolls to the new race.
+// A page left open across local midnight rolls to the new race —
+// except a non-today daily the player opened by link: that board
+// is theirs to finish, and the snap would destroy the visit.
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible") return;
+  if (viewedDailyFromLink) return;
   if (mode === "daily" && dailyDay !== null && dayNumberFor(new Date()) !== dailyDay) startDaily();
 });
 
@@ -4079,6 +4484,12 @@ function restoreBankedGame() {
   return restoreFreeSession();
 }
 function startGuidedStarter() {
+  // A link board's progress already lives under the link key; the
+  // starter must not inherit its session identity (its own saves
+  // belong to the free session, like any self-dealt board).
+  if (linkSessionActive) { linkSessionActive = false; activeLinkCode = null; }
+  pendingLinkOpen = null;
+  stripLinkParam(); // deliberately leaving any link board behind
   bankCurrentFreeGame();
   if (mode !== "free") {
     mode = "free"; dailyDay = null;
@@ -4407,6 +4818,7 @@ try {
 /* ---------- More menu ---------- */
 function openMenu() {
   menuOpen = true;
+  syncSharePuzzleRow();
   document.getElementById("menu").hidden = false;
   document.getElementById("btn-menu").setAttribute("aria-expanded", "true");
 }
@@ -4434,6 +4846,36 @@ document.getElementById("btn-new").addEventListener("click", function () {
   closeMenu();
   if (mode === "daily") setMode("free");
   openSettings();
+});
+/* Share This Puzzle (SPEC §5.2): shares the current board's link
+   alone — available mid-game, hidden whenever the board has no
+   code (legacy board, starter, or generation in flight). */
+function syncSharePuzzleRow() {
+  var row = document.getElementById("btn-share-puzzle");
+  if (row) row.hidden = !(G && !isGenerating && currentBoardCode() !== null);
+}
+var sharePuzzleFlashTimer = null;
+function flashSharePuzzleCopied() {
+  var lbl = document.getElementById("lbl-share-puzzle");
+  lbl.textContent = t("shareCopied");
+  if (sharePuzzleFlashTimer) clearTimeout(sharePuzzleFlashTimer);
+  sharePuzzleFlashTimer = setTimeout(function () {
+    sharePuzzleFlashTimer = null;
+    lbl.textContent = t("sharePuzzle");
+  }, 1600);
+}
+document.getElementById("btn-share-puzzle").addEventListener("click", function () {
+  var url = currentBoardLink();
+  if (!url) { syncSharePuzzleRow(); return; }
+  if (navigator.share) {
+    closeMenu();
+    try {
+      var p = navigator.share({ title: "Sixways", url: url });
+      if (p && p.catch) p.catch(function () { /* sheet dismissed */ });
+    } catch (e) { /* share sheet unavailable */ }
+  } else {
+    copyShareText(url, flashSharePuzzleCopied);
+  }
 });
 document.getElementById("btn-again").addEventListener("click", function () {
   if (mode === "daily") { hideWin(); doRestart(); return; }
@@ -5680,7 +6122,11 @@ if (window.MutationObserver) {
 
 applyLanguage();
 applyZoom();
-if (!restoreFreeSession() && !restoreBankedGame()) newGame();
+/* Share-link intake runs BEFORE any session restore (SPEC §5.4):
+   the link is checked before any session writes, an invalid code
+   leaves the player's game untouched, and a valid free link banks
+   the stored session rather than being overwritten by it. */
+if (!bootFromLink() && !restoreFreeSession() && !restoreBankedGame()) newGame();
 
 </script>
 <script src="web-landscape.js"></script>

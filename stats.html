@@ -22,19 +22,20 @@
 <body>
 <h1>Sixways — funnel counts (last 30 days)</h1>
 <p class="note">Daily aggregate counts only: landing views, game starts on
-/play, store link clicks, and tester funnel events (/test views and signup
-form clicks). No cookies, no identifiers, nothing
+/play, store link clicks, tester funnel events (/test views and signup
+form clicks), and shared-board openings (a count of landings that dealt
+a shared board — never which board). No cookies, no identifiers, nothing
 per-visitor is stored. Days are UTC.</p>
 <div id="status">Loading…</div>
 <table id="tbl" hidden>
   <thead>
     <tr><th>Date</th><th>Visits</th><th>Plays</th><th>Store clicks</th>
-        <th>Test</th><th>Visit → play</th><th>Play → store</th></tr>
+        <th>Test</th><th>Shared</th><th>Visit → play</th><th>Play → store</th></tr>
   </thead>
   <tbody id="rows"></tbody>
   <tfoot>
     <tr><td>Total</td><td id="t-visit"></td><td id="t-play"></td>
-        <td id="t-store"></td><td id="t-test"></td><td id="t-vp"></td>
+        <td id="t-store"></td><td id="t-test"></td><td id="t-shared"></td><td id="t-vp"></td>
         <td id="t-ps"></td></tr>
   </tfoot>
 </table>
@@ -61,7 +62,7 @@ per-visitor is stored. Days are UTC.</p>
       var tbody = document.getElementById("rows");
       data.days.slice().reverse().forEach(function (d) {
         var tr = document.createElement("tr");
-        [d.date, d.visit, d.play, d.store, d.test || 0,
+        [d.date, d.visit, d.play, d.store, d.test || 0, d.shared || 0,
          pct(d.play, d.visit), pct(d.store, d.play)].forEach(function (v) {
           var td = document.createElement("td");
           td.textContent = v;
@@ -73,6 +74,7 @@ per-visitor is stored. Days are UTC.</p>
       document.getElementById("t-play").textContent = data.totals.play;
       document.getElementById("t-store").textContent = data.totals.store;
       document.getElementById("t-test").textContent = data.totals.test || 0;
+      document.getElementById("t-shared").textContent = data.totals.shared || 0;
       document.getElementById("t-vp").textContent = pct(data.totals.play, data.totals.visit);
       document.getElementById("t-ps").textContent = pct(data.totals.store, data.totals.play);
       document.getElementById("tbl").hidden = false;
