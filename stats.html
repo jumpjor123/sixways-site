@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sixways — funnel counts</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         margin: 2rem auto; max-width: 44rem; padding: 0 1rem; color: #1c2b2a; }
+  h1 { font-size: 1.3rem; margin-bottom: .25rem; }
+  p.note { color: #5a6b69; font-size: .9rem; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border-bottom: 1px solid #d8e0de; padding: .35rem .5rem; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  tfoot td { font-weight: 700; border-top: 2px solid #1c2b2a; }
+  #status { margin-top: 1rem; }
+  .err { color: #9c2b2b; }
+</style>
+</head>
+<body>
+<h1>Sixways — funnel counts (last 30 days)</h1>
+<p class="note">Daily aggregate counts only: landing views, game starts on
+/play, and store/tester link clicks. No cookies, no identifiers, nothing
+per-visitor is stored. Days are UTC.</p>
+<div id="status">Loading…</div>
+<table id="tbl" hidden>
+  <thead>
+    <tr><th>Date</th><th>Visits</th><th>Plays</th><th>Store clicks</th>
+        <th>Visit → play</th><th>Play → store</th></tr>
+  </thead>
+  <tbody id="rows"></tbody>
+  <tfoot>
+    <tr><td>Total</td><td id="t-visit"></td><td id="t-play"></td>
+        <td id="t-store"></td><td id="t-vp"></td><td id="t-ps"></td></tr>
+  </tfoot>
+</table>
+<script>
+(function () {
+  "use strict";
+  var base = window.SIXWAYS_COUNT_ENDPOINT || "/api/count";
+  var countsUrl = base.replace(/\/count(\?.*)?$/, "/counts");
+  var status = document.getElementById("status");
+
+  function pct(a, b) {
+    if (!b) return "—";
+    return Math.round((a / b) * 100) + "%";
+  }
+
+  fetch(countsUrl, { cache: "no-store" })
+    .then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(function (data) {
+      var tbody = document.getElementById("rows");
+      data.days.slice().reverse().forEach(function (d) {
+        var tr = document.createElement("tr");
+        [d.date, d.visit, d.play, d.store,
+         pct(d.play, d.visit), pct(d.store, d.play)].forEach(function (v) {
+          var td = document.createElement("td");
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      document.getElementById("t-visit").textContent = data.totals.visit;
+      document.getElementById("t-play").textContent = data.totals.play;
+      document.getElementById("t-store").textContent = data.totals.store;
+      document.getElementById("t-vp").textContent = pct(data.totals.play, data.totals.visit);
+      document.getElementById("t-ps").textContent = pct(data.totals.store, data.totals.play);
+      document.getElementById("tbl").hidden = false;
+      status.textContent = "";
+    })
+    .catch(function (e) {
+      status.innerHTML = "<span class=\"err\">Counter endpoint not reachable " +
+        "(" + e.message + ").</span> The counter service in <code>counter/</code> " +
+        "is not deployed yet, so no counts are being recorded.";
+    });
+})();
+</script>
+</body>
+</html>

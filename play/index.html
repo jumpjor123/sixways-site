@@ -2726,6 +2726,12 @@ function snapshot(undoneNum) {
 }
 function placeNum(num, cell, isHint) {
   if (!G || won || G.givens.has(cell)) return;
+  // Funnel counting: the first move a player makes on a board counts
+  // one game start. Aggregate-only beacon; see assets/count.js.
+  if (!isHint && !window.__swPlayFired) {
+    window.__swPlayFired = true;
+    if (window.SixwaysCount) window.SixwaysCount("play");
+  }
   snapshot(num); // captures hintsUsed BEFORE a hint increments it
   if (isHint) hintsUsed++;
   var old = placedByNum.get(num);
@@ -3323,6 +3329,7 @@ function materializePuzzle(d) {
 function commitPuzzle(puzzle) {
   // Board + settings commit together, here and nowhere else.
   G = puzzle;
+  window.__swPlayFired = false; // funnel counting: a fresh board may count one game start (see placeNum)
   // Guidance belongs to the starter board only: a guide left
   // active by an abandoned starter must not follow the player
   // onto a generated board (its beats are starter-specific).
@@ -5068,5 +5075,6 @@ if (!restoreFreeSession() && !restoreBankedGame()) newGame();
 
 </script>
 <script src="web-landscape.js"></script>
+<script src="../assets/count.js"></script>
 </body>
 </html>

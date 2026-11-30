@@ -1,0 +1,68 @@
+# Sixways funnel counter
+
+The server half of the site's funnel counting (`assets/count.js`).
+Three events, daily aggregate buckets, nothing else:
+
+| Event   | Meaning                                             |
+|---------|-----------------------------------------------------|
+| `visit` | a landing page view (`/` or `/fr/`)                 |
+| `play`  | a game start on `/play` (first move of a new board) |
+| `store` | a click to the App Store, Google Play or `/test/`   |
+
+## Privacy contract
+
+- The beacon request carries **only the event name**. No cookies, no web
+  storage, no identifiers, no fingerprinting, nothing cross-site.
+- The counter stores **only** `{ "YYYY-MM-DD": {visit, play, store} }`
+  (UTC days). It never reads, logs or stores IP addresses, user agents
+  or referrers — the code literally never looks at them.
+- Aggregate daily counts cannot identify or profile anyone.
+
+## Why this exists as a separate service
+
+sixways.app is hosted on **GitHub Pages, which is static-only and
+cannot persist anything**. There is no same-origin endpoint to count
+into until one of the two variants below is deployed on infrastructure
+the owner controls. Until then the site's beacons fire at `/api/count`
+and are dropped by GitHub Pages — harmless, and no counts accumulate.
+Deploying either variant turns counting on with no site changes
+(the Node variant must be reachable at the site's `/api/` path, e.g.
+via a reverse proxy; the Worker variant can serve `sixways.app/api/*`
+directly once the zone is on Cloudflare, or live on a subdomain — in
+that case set `window.SIXWAYS_COUNT_ENDPOINT` before `assets/count.js`
+loads).
+
+## Variant A — Node server (any VPS / home server)
+
+```sh
+node server.js            # listens on $PORT (default 8787)
+```
+
+- Counts live in `counts.json` next to `server.js`
+  (override with `COUNTS_FILE`).
+- Put it behind your reverse proxy so `https://sixways.app/api/`
+  reaches it, or on a subdomain (see the endpoint note above).
+
+## Variant B — Cloudflare Worker + KV
+
+1. Create a KV namespace and bind it to the worker as `COUNTS`.
+2. Deploy `worker.js`.
+3. Add the route `sixways.app/api/*` (requires the sixways.app zone to
+   be on Cloudflare with the site proxied), or use a workers.dev /
+   subdomain URL plus `SIXWAYS_COUNT_ENDPOINT`.
+
+Counts live in KV, one key per UTC day.
+
+## Reading the counts
+
+- Human view: **https://sixways.app/stats.html** (unlinked, not in the
+  sitemap) renders the last 30 days.
+- Machine view: `GET /api/counts` returns
+  `{ "days": [{date, visit, play, store} …30], "totals": {…} }`.
+
+## API
+
+- `POST /api/count?e=visit|play|store` → `204` (GET also accepted).
+  Any other event name → `400`.
+- `GET /api/counts` → the JSON above, `Cache-Control: no-store`,
+  readable cross-origin only from `https://sixways.app`.
