@@ -642,6 +642,25 @@ text.cellnum.bad { fill: var(--error); }
 .chip.selected { background: var(--orange); border-color: var(--orange); color: var(--accent-ink); }
 .chip.selected::after { content: none; }
 .chip:disabled { cursor: default; }
+/* Candidate-count badge (Step 3b): how many cells would glow for
+   this number. Absolutely positioned, so the chip layout never
+   shifts as badges come and go. Rendered only for unplaced,
+   non-given numbers with count >= 1 on Easy/Medium — never on
+   Hard/Expert, where the count itself is guide information. */
+.chip-badge {
+  position: absolute; top: 2px; right: 3px;
+  font-size: 9px; font-weight: 800; line-height: 1;
+  color: var(--ink-soft); pointer-events: none;
+}
+.chip-badge[hidden] { display: none; }
+.chip-badge.one { color: var(--teal); }
+.chip.selected .chip-badge { color: var(--accent-ink); }
+/* Selected-number readout in the pad head (Step 3b): the textual
+   twin of the board glow — "{n} · {k} cells glow". */
+#pad-status {
+  font-size: 12px; font-weight: 600; color: var(--ink-soft);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 
 /* Modals */
 .backdrop {
@@ -1219,6 +1238,7 @@ text.cellnum.bad { fill: var(--error); }
     <button type="button" class="stepper" id="btn-prev-num" aria-label="Previous number">‹</button>
     <button type="button" class="stepper" id="btn-next-num" aria-label="Next unplaced number">›</button>
     <button type="button" class="dir-toggle" id="btn-dir" aria-label="Working forward from 1 — tap to work backwards">⇄ 1 → 36</button>
+    <span id="pad-status" aria-live="off"></span>
     <span class="spacer"></span>
     <span id="range-pills" style="display:flex;gap:6px"></span>
   </div>
@@ -1565,7 +1585,7 @@ var STR = {
     "howtoC2T": "Follow the links.",
     "howtoC2P": "An orange ◆ on a border means those two cells must be consecutive.",
     "howtoC3T": "Place & edit.",
-    "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number to replace it, or tap the cell again to clear it. Fixed numbers can't move.",
+    "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number to replace it, or tap the cell again to clear it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
     "howtoC4T": "Difficulty.",
     "howtoC4P": "Easy and Medium highlight valid moves — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert remove the guides.",
     "howtoC5T": "Undo, Erase, Clear All.",
@@ -1604,10 +1624,19 @@ var STR = {
     "padMove": "{n} · Tap cell to move",
     "padPlace": "{n} · Tap cell to place",
     "padReplace": "Tap a number to replace {n} in this cell",
+    "chipCands": ", {k} highlighted cells",
+    "chipCand1": ", 1 highlighted cell",
+    "padStatusGlow": "{n} · {k} cells glow",
+    "padStatusGlow1": "{n} · 1 cell glows",
+    "padStatusPlaced": "{n} is on the board",
+    "padStatusPlain": "{n} selected",
     "rangeAria": "Jump to numbers {s} to {e}",
     "coachMove": "Tap a highlighted cell to move {n}, or pick another number.",
     "coachPick": "One rule: consecutive numbers must touch. Pick a number below, then tap a cell.",
-    "guideIntro": "Consecutive numbers must touch. {lo} and {hi} are printed, and only one hex touches both — so {n} goes there. Tap {n} below.",
+    "coachLink": "See the ◆ diamond? Linked hexes hold numbers 1 apart. The hex linked to {known} must be {a} or {b} — {a} is already down, so {target} goes there. Pick {target} and tap the glowing hex.",
+    "coachLinkWrong": "Not there — the hex linked ◆ to {known} has to be {target}. Undo is free.",
+    "coachLinkRule": "See the ◆ diamonds? Linked hexes hold numbers 1 apart — each diamond promises its two hexes are consecutive on the chain.",
+    "guideIntro": "Consecutive numbers must touch. {lo} and {hi} are printed, and only one hex touches both — so {n} goes there. Tap {n} below. The ◆ diamonds are next.",
     "guideTap": "Consecutive numbers must touch — so {n} belongs in the one empty hex touching both {lo} and {hi}. Tap that hex.",
     "guideWrong": "Not there — {n} has to touch both {lo} and {hi}. Undo is free: take it back and look for the one hex that touches both.",
     "guideWrongBlocked": "Not there — the hex for {n} is taken, and {n} has to touch both {lo} and {hi}. Clear it (Undo is free) and look for the one hex that touches both.",
@@ -1758,7 +1787,7 @@ var STR = {
     "howtoC2T": "Suis les liens.",
     "howtoC2P": "Un ◆ orange entre deux cases signifie qu'elles doivent contenir des nombres consécutifs.",
     "howtoC3T": "Place et modifie.",
-    "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre pour le remplacer, ou touche la case de nouveau pour la vider. Les nombres fixes ne bougent pas.",
+    "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre pour le remplacer, ou touche la case de nouveau pour la vider. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
     "howtoC4T": "Difficulté.",
     "howtoC4P": "Facile et Moyen mettent les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile et Expert retirent ces guides.",
     "howtoC5T": "Annuler, Effacer, Tout effacer.",
@@ -1797,10 +1826,22 @@ var STR = {
     "padMove": "{n} · Touche une case pour déplacer",
     "padPlace": "{n} · Touche une case pour placer",
     "padReplace": "Touche un nombre pour remplacer {n} dans cette case",
+    /* DRAFT FR (2026-11-30, Step 3) — the chipCands/padStatus/coachLink
+       strings below and the appended clauses in howtoC3P/guideIntro are
+       drafts pending Alexandre's QA; do not treat as final FR copy. */
+    "chipCands": ", {k} cases en surbrillance",
+    "chipCand1": ", 1 case en surbrillance",
+    "padStatusGlow": "{n} · {k} cases s'illuminent",
+    "padStatusGlow1": "{n} · 1 case s'illumine",
+    "padStatusPlaced": "{n} est déjà placé",
+    "padStatusPlain": "{n} sélectionné",
     "rangeAria": "Aller aux nombres {s} à {e}",
     "coachMove": "Touche une case en surbrillance pour déplacer le {n}, ou choisis un autre nombre.",
     "coachPick": "Une seule règle : les nombres consécutifs doivent se toucher. Choisis un nombre en bas, puis touche une case.",
-    "guideIntro": "Les nombres consécutifs doivent se toucher. {lo} et {hi} sont imprimés, et un seul hexagone touche les deux — {n} va donc là. Touche {n} en bas.",
+    "coachLink": "Tu vois le losange ◆ ? Les hexagones liés contiennent des nombres à 1 d'écart. L'hexagone lié au {known} vaut {a} ou {b} — le {a} est déjà là, donc le {target} va là. Choisis le {target} et touche l'hexagone qui s'illumine.",
+    "coachLinkWrong": "Pas là — l'hexagone lié ◆ au {known} doit contenir le {target}. Annuler est gratuit.",
+    "coachLinkRule": "Tu vois les losanges ◆ ? Les hexagones liés contiennent des nombres à 1 d'écart — chaque losange promet que ses deux hexagones se suivent dans la chaîne.",
+    "guideIntro": "Les nombres consécutifs doivent se toucher. {lo} et {hi} sont imprimés, et un seul hexagone touche les deux — {n} va donc là. Touche {n} en bas. Les losanges ◆ arrivent ensuite.",
     "guideTap": "Les nombres consécutifs doivent se toucher — {n} va donc dans le seul hexagone vide qui touche à la fois {lo} et {hi}. Touche cet hexagone.",
     "guideWrong": "Pas là — le {n} doit toucher à la fois le {lo} et le {hi}. Annuler est gratuit : reprends-le et cherche l'unique hexagone qui touche les deux.",
     "guideWrongBlocked": "Pas là — la case du {n} est prise, et le {n} doit toucher à la fois le {lo} et le {hi}. Vide-la (Annuler est gratuit) et cherche l'unique hexagone qui touche les deux.",
@@ -2523,6 +2564,13 @@ function buildPad() {
     b.type = "button";
     b.className = "chip" + (G.givenByNum.has(n) ? " given" : "");
     b.textContent = n;
+    // Candidate-count badge (Step 3b): refresh() fills and shows
+    // it; it starts hidden and never affects the chip's layout.
+    var badge = document.createElement("span");
+    badge.className = "chip-badge";
+    badge.hidden = true;
+    badge.setAttribute("aria-hidden", "true");
+    b.appendChild(badge);
     b.dataset.num = n;
     b.setAttribute("aria-label", t("chipSelect", { n: n }) + (G.givenByNum.has(n) ? t("chipFixedSuffix") : ""));
     (function (num) { b.addEventListener("click", function () { onChipTap(num); }); })(n);
@@ -2546,15 +2594,22 @@ function conflicts() {
 }
 
 function neighbourHints() {
-  // Cells where the selected number could legally extend the chain.
+  return candidateCellsFor(selectedNum);
+}
+
+function candidateCellsFor(n) {
+  // Cells where number n could legally extend the chain — the
+  // generalisation of the old neighbourHints() (Step 3b): the pad
+  // badges count this set for every unplaced number, the board
+  // glow paints it for the selected one. Same rules either way.
   // Uses the COMMITTED board's difficulty (G.diff), never the pending
   // UI selection, so the glow can't desync during generation.
   var set = new Set();
   if (!G || won) return set;
   if (G.diff === "hard" || G.diff === "expert") return set;
-  if (cellOfNum(selectedNum) >= 0) return set;
-  var prevCell = selectedNum > 1 ? cellOfNum(selectedNum - 1) : -1;
-  var nextCell = selectedNum < G.N ? cellOfNum(selectedNum + 1) : -1;
+  if (cellOfNum(n) >= 0) return set;
+  var prevCell = n > 1 ? cellOfNum(n - 1) : -1;
+  var nextCell = n < G.N ? cellOfNum(n + 1) : -1;
   var cands;
   if (prevCell >= 0 && nextCell >= 0) {
     // Both neighbours placed: a legal cell must touch BOTH of them
@@ -2570,12 +2625,12 @@ function neighbourHints() {
   }
   // Filled diamond (link) neighbours constrain the cell: if a
   // candidate is linked to a filled cell, that cell's number must be
-  // consecutive to the selected number.
+  // consecutive to n.
   cands.forEach(function (cell) {
     var ln = (G.linkNbrs && G.linkNbrs[cell]) || [];
     for (var i = 0; i < ln.length; i++) {
       var v = valueAt(ln[i]);
-      if (v !== 0 && Math.abs(v - selectedNum) !== 1) return;
+      if (v !== 0 && Math.abs(v - n) !== 1) return;
     }
     set.add(cell);
   });
@@ -2593,6 +2648,23 @@ function refresh() {
   syncPadRange();
   var bad = showErrors ? conflicts() : new Set();
   var hints = neighbourHints();
+  // Candidate counts for the pad badges (Step 3b): computed once
+  // per refresh for every unplaced number, from the same function
+  // that paints the glow, so a badge can never disagree with the
+  // board. Null whenever the guides are off (Hard/Expert) or the
+  // game is won — no badge may leak guide information.
+  var guidesOn = G.diff !== "hard" && G.diff !== "expert";
+  var candCounts = null;
+  if (guidesOn && !won) {
+    candCounts = {};
+    for (var cn = 1; cn <= G.N; cn++) {
+      if (cellOfNum(cn) === -1) {
+        // The selected number's set is the glow set just computed
+        // above — reuse its size, never compute a number twice.
+        candCounts[cn] = cn === selectedNum ? hints.size : candidateCellsFor(cn).size;
+      }
+    }
+  }
   G.cells.forEach(function (c) {
     var v = valueAt(c.id);
     numEls[c.id].textContent = v ? v : "";
@@ -2660,7 +2732,37 @@ function refresh() {
     if (num === selectedNum) cls += " selected";
     chips[i].className = cls;
     chips[i].disabled = won;
-    chips[i].setAttribute("aria-label", num + ", " + (isGivenChip ? t("chipFixed") : isPlacedChip ? t("chipPlaced") : t("chipUnplaced")));
+    var aria = num + ", " + (isGivenChip ? t("chipFixed") : isPlacedChip ? t("chipPlaced") : t("chipUnplaced"));
+    // Candidate badge (Step 3b): unplaced, non-given numbers with
+    // at least one candidate cell, guides on only. Count 0 shows
+    // nothing (Ruling 2) — a stranded number is not an error flag.
+    var badge = chips[i].querySelector(".chip-badge");
+    var candK = candCounts ? (candCounts[num] || 0) : 0;
+    var showBadge = !!candCounts && !isGivenChip && !isPlacedChip && candK >= 1;
+    if (badge) {
+      badge.hidden = !showBadge;
+      if (showBadge) {
+        badge.textContent = candK;
+        badge.classList.toggle("one", candK === 1);
+      }
+    }
+    if (showBadge) aria += t(candK === 1 ? "chipCand1" : "chipCands", { k: candK });
+    chips[i].setAttribute("aria-label", aria);
+  }
+  // Selected-number readout (Step 3b): the textual twin of the
+  // glow, in the pad head. On Hard/Expert it names the selection
+  // only — a count there would leak the guides those difficulties
+  // remove.
+  var padStatus = document.getElementById("pad-status");
+  if (padStatus) {
+    if (!guidesOn) {
+      padStatus.textContent = t("padStatusPlain", { n: selectedNum });
+    } else if (cellOfNum(selectedNum) >= 0) {
+      padStatus.textContent = t("padStatusPlaced", { n: selectedNum });
+    } else {
+      var selK = candCounts ? (candCounts[selectedNum] || 0) : 0;
+      padStatus.textContent = t(selK === 1 ? "padStatusGlow1" : "padStatusGlow", { n: selectedNum, k: selK });
+    }
   }
   var filled = 0;
   G.cells.forEach(function (c) { if (valueAt(c.id)) filled++; });
@@ -4204,6 +4306,7 @@ document.getElementById("mistakes-pill").addEventListener("click", function () {
   refresh();
 });
 document.getElementById("btn-coach-close").addEventListener("click", function () {
+  if (linkCoach) endLinkCoach(); // dismissing mid-moment ends it (Step 3a, completion iii)
   coachDismissed = true;
   lsSet("sixways.coach.dismissed", "1"); // a dismissal is permanent, not per-visit
   document.getElementById("coach").classList.remove("show");
@@ -4336,6 +4439,142 @@ function showHintPulse(cell) {
   requestAnimationFrame(stepFn);
 }
 
+/* ---------- First-link coach moment (Step 3a) ----------
+   One moment in ordinary play that teaches the ◆ diamonds the
+   way the guided starter's second beat does — brought out from
+   behind the once-ever invite. Full version (Easy/Medium): when
+   a link leaves an empty hex exactly one possible number, the
+   coach names the move and pulses the hex. Rule-only version
+   (Hard/Expert, Ruling 1): the first time a link board appears
+   the coach explains what a diamond is and never names a move.
+   Either version fires at most once per player profile, ever:
+   sixways.coach.linkseen is spent the moment a moment starts
+   (is presented), so no abandonment, board swap or reload can
+   ever retrigger it. Links are givens, so nothing here places
+   or moves anything — it only talks. */
+var linkCoach = null; // { game, mode, phase, cell, knownCell, known, other, target, snap, cellsSnap, linkCellsSnap }
+
+function placedSignature() {
+  var parts = [];
+  placed.forEach(function (num, cell) { parts.push(cell + ":" + num); });
+  return parts.sort().join(",");
+}
+function endLinkCoach() {
+  linkCoach = null; // the once-ever flag was already spent at start
+}
+/* A link whose filled side leaves the empty side exactly one
+   possible number: the empty hex must hold filled±1, and the
+   other option is already on the board. Returns the situation
+   or null. (The boundary case — the filled number is 1 or N,
+   so only one option exists at all — has no "already down"
+   story to tell and never fires.) */
+function linkForcedSituation() {
+  var found = null;
+  G.links.forEach(function (ek) {
+    if (found) return;
+    var parts = ek.split("-"), a = +parts[0], b = +parts[1];
+    var sides = [[a, b], [b, a]];
+    for (var s = 0; s < 2 && !found; s++) {
+      var filledCell = sides[s][0], emptyCell = sides[s][1];
+      var v = valueAt(filledCell);
+      if (!v || valueAt(emptyCell) !== 0) continue;
+      var opts = [];
+      if (v - 1 >= 1) opts.push(v - 1);
+      if (v + 1 <= G.N) opts.push(v + 1);
+      if (opts.length !== 2) continue;
+      var live = opts.filter(function (c) { return cellOfNum(c) === -1; });
+      if (live.length === 1) {
+        found = { cell: emptyCell, knownCell: filledCell, known: v,
+          target: live[0], other: live[0] === opts[0] ? opts[1] : opts[0] };
+      }
+    }
+  });
+  return found;
+}
+function cellTouchesFilledLink(cell) {
+  var ln = (G.linkNbrs && G.linkNbrs[cell]) || [];
+  for (var i = 0; i < ln.length; i++) if (valueAt(ln[i]) !== 0) return true;
+  return false;
+}
+/* Drives the moment from syncChrome() (which refresh() calls on
+   every board change). Starts it when the trigger first holds,
+   ends it on the spec's completion conditions, and lets the
+   coach block in syncChrome() render its text while it is live. */
+function updateLinkCoach() {
+  if (!G) { linkCoach = null; return; }
+  if (linkCoach && linkCoach.game !== G) linkCoach = null; // board swapped mid-moment
+  if (!linkCoach) {
+    // Starting is the only flag-gated step, and the flag is
+    // spent at start: a presented moment can never fire again,
+    // however it ends. Never start behind a modal (the moment
+    // must not interrupt one, and its one pulse would be lost).
+    if (guideActive || !coachOn || coachDismissed || won || hasCompletedPuzzle()) return;
+    if (lsGet("sixways.coach.linkseen") === "1") return;
+    if (modalStack.length) return;
+    var hard = G.diff === "hard" || G.diff === "expert";
+    if (hard) {
+      // Rule-only: the first link board this player ever meets.
+      if (G.links.size) {
+        lsSet("sixways.coach.linkseen", "1");
+        linkCoach = { game: G, mode: "rule", phase: "show", snap: placedSignature() };
+      }
+      return;
+    }
+    var sit = linkForcedSituation();
+    if (sit) {
+      var cellsSnap = new Set(), linkCellsSnap = new Set();
+      placed.forEach(function (num, cell) { cellsSnap.add(cell); });
+      // The empty cells that are link-constrained RIGHT NOW:
+      // completion (ii) is judged against this snapshot, not the
+      // post-move board — moving the filled linked number itself
+      // into its linked cell still counts as landing in one.
+      G.cells.forEach(function (c) {
+        if (valueAt(c.id) === 0 && cellTouchesFilledLink(c.id)) linkCellsSnap.add(c.id);
+      });
+      lsSet("sixways.coach.linkseen", "1");
+      linkCoach = { game: G, mode: "full", phase: "show", cell: sit.cell,
+        knownCell: sit.knownCell, known: sit.known, other: sit.other,
+        target: sit.target, snap: placedSignature(), cellsSnap: cellsSnap,
+        linkCellsSnap: linkCellsSnap };
+      showHintPulse(sit.cell);
+    }
+    return;
+  }
+  // A live moment ends when its world does: the guide takes
+  // over, the game is won, or the coach is retired/dismissed.
+  if (guideActive || won || coachDismissed || !coachOn) { linkCoach = null; return; }
+  if (linkCoach.mode === "rule") {
+    // Seen once the player makes any move under it.
+    if (placedSignature() !== linkCoach.snap) endLinkCoach();
+    return;
+  }
+  if (linkCoach.phase === "wrong") {
+    // The correction copy shows until the board changes again.
+    if (placedSignature() !== linkCoach.snap) endLinkCoach();
+    return;
+  }
+  var tCell = cellOfNum(linkCoach.target);
+  if (tCell === linkCoach.cell) { endLinkCoach(); return; } // placed right (i)
+  // Any new placement into a cell that was link-constrained
+  // when the moment started ends it (ii) — including the target
+  // itself landing in a different link-constrained cell; the
+  // correction phase below is only for a target placed outside
+  // every link-constrained cell.
+  var landed = false;
+  placed.forEach(function (num, cell) {
+    if (!landed && !linkCoach.cellsSnap.has(cell) && linkCoach.linkCellsSnap.has(cell)) landed = true;
+  });
+  if (landed) { endLinkCoach(); return; }
+  if (tCell >= 0) {                                          // placed somewhere else
+    linkCoach.phase = "wrong";
+    linkCoach.snap = placedSignature();
+    return;
+  }
+  // Nothing landed and the known number left the board (undo,
+  // restart): the situation the copy describes is gone.
+  if (valueAt(linkCoach.knownCell) !== linkCoach.known) linkCoach = null;
+}
+
 // Called from refresh(): keeps the pill, mistakes pill, steppers,
 // range pills, coach and zoom pill in step with the board state.
 function syncChrome() {
@@ -4393,10 +4632,22 @@ function syncChrome() {
     pillEls[pi].setAttribute("aria-pressed", pActive ? "true" : "false");
   }
   var coach = document.getElementById("coach");
+  updateLinkCoach();
   if (!guideActive && coachOn && !coachDismissed && !won && !hasCompletedPuzzle()) {
-    document.getElementById("coach-text").textContent = cellOfNum(selectedNum) >= 0
-      ? t("coachMove", { n: selectedNum })
-      : t("coachPick");
+    // A live first-link moment (Step 3a) outranks the stock tips.
+    var coachText;
+    if (linkCoach && linkCoach.mode === "rule") {
+      coachText = t("coachLinkRule");
+    } else if (linkCoach && linkCoach.phase === "wrong") {
+      coachText = t("coachLinkWrong", { known: linkCoach.known, target: linkCoach.target });
+    } else if (linkCoach) {
+      coachText = t("coachLink", { known: linkCoach.known, a: linkCoach.other, b: linkCoach.target, target: linkCoach.target });
+    } else {
+      coachText = cellOfNum(selectedNum) >= 0
+        ? t("coachMove", { n: selectedNum })
+        : t("coachPick");
+    }
+    document.getElementById("coach-text").textContent = coachText;
     coach.classList.add("show");
   } else {
     coach.classList.remove("show");
@@ -4867,6 +5118,23 @@ document.addEventListener("keydown", function (ev) {
     } else if (ev.key === "-" || ev.key === "−" || ev.key === "_") {
       ev.preventDefault();
       document.getElementById("btn-zoom-out").click();
+    }
+  }
+  // [ and ] cycle the selected number (Step 3c) by clicking the
+  // pad steppers themselves — selection, chip scrolling and the
+  // focus-the-placed-cell behaviour stay identical to the pointer
+  // path, ends included (a disabled stepper swallows its click).
+  // Same guards as the zoom keys, plus: a modal owns the keyboard
+  // while it is open. Unmodified [ / ] have no default action in
+  // Chrome, Safari or Firefox (unlike / and ', Firefox quick-find
+  // — rejected in the spec for exactly that reason).
+  if (G && !inField && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !modalStack.length) {
+    if (ev.key === "[") {
+      ev.preventDefault();
+      document.getElementById("btn-prev-num").click();
+    } else if (ev.key === "]") {
+      ev.preventDefault();
+      document.getElementById("btn-next-num").click();
     }
   }
 });
