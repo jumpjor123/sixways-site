@@ -275,6 +275,21 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
    .menu-row's display:flex would override it — same explicit
    [hidden] rule the other toggleable chrome uses. */
 #btn-share-puzzle[hidden] { display: none; }
+/* Open-in-app link (share-package batch, 2026-11-30): a slim,
+   understated anchor under the game column, in normal flow —
+   never sticky, never over the board. Hidden (via [hidden])
+   whenever the current board has no code, mirroring the
+   Share This Puzzle row. */
+.open-in-app-row {
+  flex: none; width: 100%; max-width: 760px; margin: 0 auto;
+  display: flex; justify-content: center; padding: 0 22px;
+}
+a.open-in-app {
+  color: var(--accent-text); font-size: 14px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+  padding: 4px 0 2px;
+}
+a.open-in-app[hidden] { display: none; }
 .menu-info p { margin: 0; }
 
 /* HUD */
@@ -1260,6 +1275,9 @@ text.cellnum.bad { fill: var(--error); }
   </div>
 </div>
 </main>
+<div class="open-in-app-row">
+  <a class="open-in-app" id="btn-open-in-app" href="https://sixways.app/play" hidden>Open this board in the app</a>
+</div>
 <div class="store-handoff" id="store-handoff">
   <a class="badge-link" id="handoff-store" href="https://apps.apple.com/app/id6838450390" aria-label="Download on the App Store"><img id="handoff-badge" src="../assets/app-store-badge-en.svg" alt="Download on the App Store" height="36"></a>
   <a class="android-test" id="handoff-android" href="../test/">On Android? Join the free founding tester team</a>
@@ -2085,6 +2103,7 @@ function applyLanguage() {
   document.getElementById("lbl-sound").textContent = t("soundLabel");
   document.getElementById("lbl-new-puzzle").textContent = t("newPuzzleMenu");
   document.getElementById("lbl-share-puzzle").textContent = t("sharePuzzle");
+  document.getElementById("btn-open-in-app").textContent = t("openInApp");
   document.getElementById("lbl-puzzle-info").textContent = t("puzzleInfo");
   document.getElementById("lbl-tutorial").textContent = t("tutorial");
   document.getElementById("lbl-restart-puzzle").textContent = t("restartPuzzle");
@@ -4904,8 +4923,14 @@ document.getElementById("btn-new").addEventListener("click", function () {
    alone — available mid-game, hidden whenever the board has no
    code (legacy board, starter, or generation in flight). */
 function syncSharePuzzleRow() {
+  var show = !!(G && !isGenerating && currentBoardCode() !== null);
   var row = document.getElementById("btn-share-puzzle");
-  if (row) row.hidden = !(G && !isGenerating && currentBoardCode() !== null);
+  if (row) row.hidden = !show;
+  var appLink = document.getElementById("btn-open-in-app");
+  if (appLink) {
+    appLink.hidden = !show;
+    if (show) appLink.setAttribute("href", currentBoardLink());
+  }
 }
 var sharePuzzleFlashTimer = null;
 function flashSharePuzzleCopied() {
