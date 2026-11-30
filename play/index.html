@@ -1630,6 +1630,26 @@ var STR = {
     "padStatusGlow1": "{n} · 1 cell glows",
     "padStatusPlaced": "{n} is on the board",
     "padStatusPlain": "{n} selected",
+    /* A11y (2026-11-30): screen-reader announcement strings —
+       positions, neighbours, moves, conflicts, lifecycle. Kept
+       short on purpose: an SR user hears every word of these. */
+    "cellPos": "row {r}, column {c}",
+    "cellNbrs": "Neighbours: {list}",
+    "nbrNum": "number {n}",
+    "nbrEmpty": "empty at {pos}",
+    "cellCanHold": "Can hold {n}",
+    "cellCantHold": "Cannot hold {n}",
+    "cellConflict": "Conflicts with {list}",
+    "msgPlacedAt": "Placed {n} at {pos}.",
+    "msgErasedAt": "Erased {n} from {pos}.",
+    "msgUndidNum": "Undid {n}.",
+    "msgUndid": "Undid.",
+    "msgConflictNbr": "Conflict: {a} at {pa} and {b} at {pb} are not neighbours.",
+    "msgConflictLink": "Conflict: linked {a} at {pa} and {b} at {pb} are not consecutive.",
+    "msgConflictResolved": "Conflict resolved: {a} at {pa} and {b} at {pb}.",
+    "msgConflictsChanged": "Conflicts changed.",
+    "msgNewPuzzle": "New puzzle ready.",
+    "hintDest": "It goes at {pos}, next to {nbrs}.",
     "rangeAria": "Jump to numbers {s} to {e}",
     "coachMove": "Tap a highlighted cell to move {n}, or pick another number.",
     "coachPick": "One rule: consecutive numbers must touch. Pick a number below, then tap a cell.",
@@ -1644,10 +1664,10 @@ var STR = {
     "guideLinkTap": "Tap the hex linked ◆ to {known}.",
     "guideLinkError": "Not there — clear the wrong hex (Undo is free), pick {n} again, and tap the hex linked ◆ to {known}.",
     "guideLinkBlocked": "Not there — the hex linked ◆ to {known} is already taken. Clear it first (Undo is free); if {n} is down somewhere wrong, clear that too. Then pick {n} and tap the linked hex.",
-    "guideGlowIntro": "Last tool: the glow. Pick {n} — only one hex glows for it, so that's the move.",
-    "guideGlowTap": "Only one hex glows for {n} — tap it.",
-    "guideGlowError": "Not there — clear the wrong hex first (Undo is free), then pick {n} again and tap the one hex that glows for it.",
-    "guideGlowBlocked": "Not there — the hex for {n} is already taken. Clear it first (Undo is free); if {n} is down somewhere wrong, clear that too. Then pick {n} — only one hex will glow for it.",
+    "guideGlowIntro": "Last tool: the glow. Pick {n} — only one hex glows for it, at {pos}, next to {nbrs} — so that's the move.",
+    "guideGlowTap": "Only one hex glows for {n} — the one at {pos}, next to {nbrs}. Tap it.",
+    "guideGlowError": "Not there — clear the wrong hex first (Undo is free), then pick {n} again and tap the hex at {pos}, next to {nbrs}.",
+    "guideGlowBlocked": "Not there — the hex for {n} is already taken. Clear it first (Undo is free); if {n} is down somewhere wrong, clear that too. Then pick {n} — only one hex will glow for it, at {pos}, next to {nbrs}.",
     "guideDone": "Exactly — every move is a deduction like that. The rest of this puzzle is yours.",
     "guideGotIt": "Got it",
     "guideSkip": "Skip the guide",
@@ -1668,7 +1688,7 @@ var STR = {
     "msgRestartQueued": "Restart queued — it will apply when the new puzzle arrives.",
     "msgDailySettings": "The Daily Race is the same 36-cell Medium board for everyone — switch to Free Play for other sizes and difficulties.",
     "msgHintNone": "Nothing left to hint — the board matches the solution.",
-    "msgHintPlaced": "Hint placed: {n}.",
+    "msgHintPlaced": "Hint placed: {n} at {pos}, next to {nbrs}.",
     "statusCreating": "Creating puzzle…",
     "statusCreatingToday": "Creating today's puzzle…",
     "statusErrorFree": "Couldn't create a puzzle.",
@@ -1835,6 +1855,27 @@ var STR = {
     "padStatusGlow1": "{n} · 1 case s'illumine",
     "padStatusPlaced": "{n} est déjà placé",
     "padStatusPlain": "{n} sélectionné",
+    /* DRAFT FR (2026-11-30, a11y) — the announcement strings below
+       (positions, neighbours, moves, conflicts, lifecycle) and the
+       reworded guide-glow and hint-placed strings are drafts
+       pending Alexandre's QA; do not treat as final FR copy. */
+    "cellPos": "rangée {r}, colonne {c}",
+    "cellNbrs": "Voisines : {list}",
+    "nbrNum": "nombre {n}",
+    "nbrEmpty": "vide ({pos})",
+    "cellCanHold": "Peut recevoir le {n}",
+    "cellCantHold": "Ne peut pas recevoir le {n}",
+    "cellConflict": "En conflit avec {list}",
+    "msgPlacedAt": "{n} placé en {pos}.",
+    "msgErasedAt": "Retiré le {n} en {pos}.",
+    "msgUndidNum": "Annulé : le {n}.",
+    "msgUndid": "Annulé.",
+    "msgConflictNbr": "Conflit : le {a} en {pa} et le {b} en {pb} ne sont pas voisins.",
+    "msgConflictLink": "Conflit : le {a} en {pa} et le {b} en {pb}, liés, ne sont pas consécutifs.",
+    "msgConflictResolved": "Conflit résolu : le {a} en {pa} et le {b} en {pb}.",
+    "msgConflictsChanged": "Les conflits ont changé.",
+    "msgNewPuzzle": "Nouveau puzzle prêt.",
+    "hintDest": "Il va en {pos}, à côté de {nbrs}.",
     "rangeAria": "Aller aux nombres {s} à {e}",
     "coachMove": "Touche une case en surbrillance pour déplacer le {n}, ou choisis un autre nombre.",
     "coachPick": "Une seule règle : les nombres consécutifs doivent se toucher. Choisis un nombre en bas, puis touche une case.",
@@ -1849,10 +1890,10 @@ var STR = {
     "guideLinkTap": "Touche l'hexagone lié ◆ au {known}.",
     "guideLinkError": "Pas là — vide la mauvaise case (Annuler est gratuit), choisis le {n} à nouveau, et touche l'hexagone lié ◆ au {known}.",
     "guideLinkBlocked": "Pas là — l'hexagone lié ◆ au {known} est déjà pris. Vide-le d'abord (Annuler est gratuit) ; si le {n} est placé au mauvais endroit, retire-le aussi. Puis choisis le {n} et touche l'hexagone lié.",
-    "guideGlowIntro": "Dernier outil : la lueur. Choisis le {n} — un seul hexagone s'illumine pour lui, donc c'est le coup à jouer.",
-    "guideGlowTap": "Un seul hexagone s'illumine pour le {n} — touche-le.",
-    "guideGlowError": "Pas là — vide d'abord la mauvaise case (Annuler est gratuit), puis choisis le {n} à nouveau et touche l'unique hexagone qui s'illumine pour lui.",
-    "guideGlowBlocked": "Pas là — la case du {n} est déjà prise. Vide-la d'abord (Annuler est gratuit) ; si le {n} est placé au mauvais endroit, retire-le aussi. Puis choisis le {n} — un seul hexagone s'illuminera pour lui.",
+    "guideGlowIntro": "Dernier outil : la lueur. Choisis le {n} — un seul hexagone s'illumine pour lui, en {pos}, à côté de {nbrs} — c'est donc le coup à jouer.",
+    "guideGlowTap": "Un seul hexagone s'illumine pour le {n} — celui en {pos}, à côté de {nbrs}. Touche-le.",
+    "guideGlowError": "Pas là — vide d'abord la mauvaise case (Annuler est gratuit), puis choisis le {n} à nouveau et touche l'hexagone en {pos}, à côté de {nbrs}.",
+    "guideGlowBlocked": "Pas là — la case du {n} est déjà prise. Vide-la d'abord (Annuler est gratuit) ; si le {n} est placé au mauvais endroit, retire-le aussi. Puis choisis le {n} — un seul hexagone s'illuminera pour lui, en {pos}, à côté de {nbrs}.",
     "guideDone": "Exactement — chaque coup est une déduction comme celle-là. Le reste du puzzle est à toi.",
     "guideGotIt": "Compris",
     "guideSkip": "Passer le guide",
@@ -1873,7 +1914,7 @@ var STR = {
     "msgRestartQueued": "Recommencement en attente — il s'appliquera à l'arrivée du nouveau puzzle.",
     "msgDailySettings": "Le Défi du jour est le même plateau Moyen de 36 cases pour tout le monde — passe en Partie libre pour d'autres tailles et difficultés.",
     "msgHintNone": "Plus rien à indiquer — le plateau correspond à la solution.",
-    "msgHintPlaced": "Indice placé : le {n}.",
+    "msgHintPlaced": "Indice placé : le {n} en {pos}, à côté de {nbrs}.",
     "statusCreating": "Création du puzzle…",
     "statusCreatingToday": "Création du puzzle du jour…",
     "statusErrorFree": "Impossible de créer un puzzle.",
@@ -2245,6 +2286,7 @@ function restoreFreeSession() {
   selectedNum = firstUnplacedNum();
   selectedCell = -1;
   resumeTimerFrom(s.elapsedMs || 0);
+  conflictBaseline = true; // a restored board's conflicts are state, not news
   refresh();
   // The welcome-back note is a moment, not a fixture: it fades after a
   // few seconds, and only if nothing newer has replaced it.
@@ -2360,9 +2402,68 @@ function hexPoints(cx, cy, size) {
   return pts.join(" ");
 }
 
+/* Position language (a11y, 2026-11-30): every cell has a spoken
+   "row R, column C" in display orientation — rows are the board's
+   horizontal lines (constant r, since y = 1.5·size·r), counted
+   from the top; columns count left to right within the row
+   (ascending q). Computed in buildBoard before any label is
+   composed. The SAME language is used by cell labels, move
+   announcements, hints and the guide, so a position heard once
+   can be found again by Tab/arrow exploration. */
+var cellPosMap = [];
+function computeCellPos() {
+  cellPosMap = [];
+  if (!G) return;
+  var rows = {};
+  G.cells.forEach(function (c) { (rows[c.r] = rows[c.r] || []).push(c); });
+  Object.keys(rows).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r, ri) {
+    rows[r].sort(function (a, b) { return a.q - b.q; }).forEach(function (c, ci) {
+      cellPosMap[c.id] = { row: ri + 1, col: ci + 1 };
+    });
+  });
+}
+function cellPosText(cell) {
+  var p = cellPosMap[cell];
+  return t("cellPos", { r: p ? p.row : 0, c: p ? p.col : 0 });
+}
+/* A cell's neighbours, spoken: placed neighbours by their number
+   (the identifying fact), empty ones by position. */
+function nbrsDesc(cell) {
+  if (!G || !G.cells[cell]) return "";
+  return G.cells[cell].nbrs.map(function (nb) {
+    var v = valueAt(nb);
+    return v ? t("nbrNum", { n: v }) : t("nbrEmpty", { pos: cellPosText(nb) });
+  }).join(", ");
+}
+function joinList(items) {
+  if (items.length <= 1) return items.join("");
+  return items.slice(0, -1).join(", ") + t("destJoin") + items[items.length - 1];
+}
+/* The numbers a filled cell is in conflict with (chain neighbours
+   placed non-adjacently, link partners not consecutive). Mirrors
+   conflicts()'s two rules for one cell. */
+function conflictPartners(cell) {
+  var parts = [], v = valueAt(cell);
+  if (!v || !G) return parts;
+  if (v > 1) { var pc = cellOfNum(v - 1); if (pc >= 0 && G.cells[cell].nbrs.indexOf(pc) === -1) parts.push(v - 1); }
+  if (v < G.N) { var nc = cellOfNum(v + 1); if (nc >= 0 && G.cells[cell].nbrs.indexOf(nc) === -1) parts.push(v + 1); }
+  ((G.linkNbrs && G.linkNbrs[cell]) || []).forEach(function (nb) {
+    var nv = valueAt(nb);
+    if (nv && Math.abs(nv - v) !== 1 && parts.indexOf(nv) === -1) parts.push(nv);
+  });
+  return parts;
+}
+/* The candidate/conflict sets refresh() computed for the CURRENT
+   board, exposed for cellLabel. labelSetsLive is false between
+   buildBoard and the first refresh of a new board, when the
+   selection these sets describe doesn't exist yet — labels
+   composed in that window carry no candidacy/conflict clause
+   rather than a stale one. */
+var curHints = new Set(), curBad = new Set(), labelSetsLive = false;
+
 function cellLabel(cell) {
   var v = valueAt(cell);
-  var label = t("cellPrefix", { n: cell + 1 });
+  var label = t("cellPrefix", { n: cell + 1 }) + cellPosText(cell) + ". ";
   if (v === 0) label += t("cellEmpty");
   else if (G.givens.has(cell)) label += t("cellFixed", { n: v });
   else label += t("cellPlaced", { n: v });
@@ -2373,7 +2474,25 @@ function cellLabel(cell) {
     });
     label += ". " + t("cellLink", { dests: dests.join(t("destJoin")) });
   }
-  if (v === 0) label += t("cellPress", { n: selectedNum });
+  label += ". " + t("cellNbrs", { list: nbrsDesc(cell) });
+  if (v === 0) {
+    // Candidacy, Easy/Medium glow parity: curHints IS the set the
+    // glow paints, so the spoken clause can never disagree with
+    // the board. On Hard/Expert the set is empty by design and
+    // the clause is suppressed entirely — no guide leak.
+    if (labelSetsLive && !won && cellOfNum(selectedNum) < 0) {
+      if (curHints.has(cell)) label += ". " + t("cellCanHold", { n: selectedNum });
+      else if (G.diff !== "hard" && G.diff !== "expert") label += ". " + t("cellCantHold", { n: selectedNum });
+    }
+    label += t("cellPress", { n: selectedNum });
+  } else if (labelSetsLive && curBad.has(cell)) {
+    // Conflict state (Show Mistakes gate already applied: curBad
+    // is empty whenever mistakes are hidden).
+    var partners = conflictPartners(cell);
+    if (partners.length) {
+      label += ". " + t("cellConflict", { list: joinList(partners.map(function (n) { return t("nbrNum", { n: n }); })) });
+    }
+  }
   return label;
 }
 
@@ -2396,6 +2515,8 @@ function focusNeighbour(cell, dx, dy) {
 function buildBoard() {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   hexEls = []; numEls = []; linkEls = {}; linkDotEls = {};
+  computeCellPos();
+  labelSetsLive = false; curHints = new Set(); curBad = new Set();
   var size = 30, w = Math.sqrt(3) * size;
   var coords = G.cells.map(function (c) {
     return { x: w * (c.q + c.r / 2), y: 1.5 * size * c.r };
@@ -2593,6 +2714,67 @@ function conflicts() {
   return bad;
 }
 
+/* Conflict announcements (a11y fix 2): conflicts() already feeds
+   the visual error styling; this tracks conflict PAIRS across
+   refreshes and speaks appearances and resolutions, so a blind
+   player can find a mistake without filling the board. Gated on
+   Show Mistakes exactly like the visuals and the mistake charge:
+   with mistakes hidden the game does not point conflicts out to
+   anyone. A board commit or a session restore re-baselines
+   silently (conflictBaseline) — a loaded board's conflicts are
+   state, not news. One action can create or clear at most
+   three pairs (the placed number's two chain neighbours plus
+   its link), so up to three per direction are named; a bigger
+   churn collapses to one summary line rather than a list. */
+var announcedConflicts = {}, conflictBaseline = true, hiddenResolved = {};
+function conflictPairsNow() {
+  var pairs = {};
+  if (!G) return pairs;
+  for (var n = 1; n < G.N; n++) {
+    var a = cellOfNum(n), b = cellOfNum(n + 1);
+    if (a >= 0 && b >= 0 && G.cells[a].nbrs.indexOf(b) === -1) pairs["c" + n] = { a: n, b: n + 1, pa: cellPosText(a), pb: cellPosText(b), kind: "nbr" };
+  }
+  G.links.forEach(function (ek) {
+    var parts = ek.split("-"), ca = +parts[0], cb = +parts[1];
+    var va = valueAt(ca), vb = valueAt(cb);
+    // The values ride in the key: swapping one endpoint for a
+    // different wrong number is a NEW conflict, not the same one.
+    if (va && vb && Math.abs(va - vb) !== 1) pairs["l" + ek + ":" + va + "-" + vb] = { a: va, b: vb, pa: cellPosText(ca), pb: cellPosText(cb), kind: "link" };
+  });
+  return pairs;
+}
+function syncConflictAnnouncements() {
+  if (!G) { announcedConflicts = {}; return; }
+  var now = conflictPairsNow();
+  // The baseline is consumed even while Show Mistakes is off —
+  // a board that arrives WITH conflicts (a restore) treats them
+  // as state, not news, whatever the setting.
+  if (conflictBaseline) { announcedConflicts = now; conflictBaseline = false; hiddenResolved = {}; return; }
+  // While the setting is off the announced set stays frozen:
+  // pairs that form in the dark are announced when the setting
+  // turns on and they become visible (that is what the Expert
+  // Check tap is for), pairs the player already heard about are
+  // not re-announced, and pairs that formed AND resolved in the
+  // dark stay silent. One refinement: a pair the player HAS
+  // heard about that resolves in the dark is remembered
+  // (hiddenResolved) — if it exists again when the setting
+  // turns on, it is announced as the new conflict it now is,
+  // and if it stayed resolved, its resolution is announced.
+  if (!showErrors) {
+    Object.keys(announcedConflicts).forEach(function (k) { if (!now[k]) hiddenResolved[k] = true; });
+    return;
+  }
+  var news = [], resolved = [];
+  Object.keys(now).forEach(function (k) { if (!announcedConflicts[k] || hiddenResolved[k]) news.push(now[k]); });
+  Object.keys(announcedConflicts).forEach(function (k) { if (!now[k]) resolved.push(announcedConflicts[k]); });
+  hiddenResolved = {};
+  announcedConflicts = now;
+  if (!news.length && !resolved.length) return;
+  if (news.length > 3 || resolved.length > 3) { announceText(t("msgConflictsChanged")); return; }
+  news.forEach(function (p) { announceText(t(p.kind === "link" ? "msgConflictLink" : "msgConflictNbr", { a: p.a, b: p.b, pa: p.pa, pb: p.pb })); });
+  resolved.forEach(function (p) { announceText(t("msgConflictResolved", { a: p.a, b: p.b, pa: p.pa, pb: p.pb })); });
+}
+
 function neighbourHints() {
   return candidateCellsFor(selectedNum);
 }
@@ -2648,6 +2830,7 @@ function refresh() {
   syncPadRange();
   var bad = showErrors ? conflicts() : new Set();
   var hints = neighbourHints();
+  curHints = hints; curBad = bad; labelSetsLive = true;
   // Candidate counts for the pad badges (Step 3b): computed once
   // per refresh for every unplaced number, from the same function
   // that paints the glow, so a badge can never disagree with the
@@ -2748,6 +2931,8 @@ function refresh() {
     }
     if (showBadge) aria += t(candK === 1 ? "chipCand1" : "chipCands", { k: candK });
     chips[i].setAttribute("aria-label", aria);
+    // Selected state as state, not just a class (a11y fix 6).
+    chips[i].setAttribute("aria-pressed", num === selectedNum ? "true" : "false");
   }
   // Selected-number readout (Step 3b): the textual twin of the
   // glow, in the pad head. On Hard/Expert it names the selection
@@ -2772,34 +2957,101 @@ function refresh() {
   document.getElementById("btn-erase").disabled = !(selectedCell >= 0 && placed.has(selectedCell) && !won);
   document.getElementById("btn-clearall").disabled = won || placed.size === 0;
   document.getElementById("btn-hint").disabled = won;
+  syncConflictAnnouncements();
   syncChrome();
   syncLandscapeLayout();
   saveFreeProgress();
 }
 
 var lastMsg = null, msgToken = 0;
-function setMsg(key, vars, warn) {
+function setMsg(key, vars, warn, suffixKey, suffixVars) {
   msgToken++;
-  lastMsg = key ? { key: key, vars: vars, warn: !!warn } : null;
+  lastMsg = key ? { key: key, vars: vars, warn: !!warn, suffixKey: suffixKey || null, suffixVars: suffixVars || null } : null;
   renderMsg();
 }
-function renderMsg() {
-  var el = document.getElementById("st-msg");
-  var text = lastMsg ? t(lastMsg.key, lastMsg.vars) : "";
-  el.textContent = text;
-  el.className = "hud-msg" + (lastMsg && lastMsg.warn ? " warn" : "");
+/* Live-region writes (a11y, 2026-11-30): everything spoken in
+   one user action is accumulated as ordered segments and written
+   ONCE, when the action's synchronous work ends — a screen
+   reader never hears a half-composed prefix, and no writer can
+   clobber another's text mid-action (a setMsg followed by a
+   refresh keeps its message; the refresh's announcements compose
+   after it). renderMsg contributes the visible message line's
+   text as a message segment — a second setMsg in the same action
+   replaces the first's segment, as setMsg always replaced the
+   line — and announceText appends SR-only segments (moves,
+   conflicts, selection, coach/guide, lifecycle). The composed
+   order is the action's real order: move, then its conflict
+   news, then the win or hint text. liveStamp guards the
+   re-announce trick's delayed re-set against newer writes. */
+var liveStamp = 0;
+function pushLiveRegion(text) {
+  var lr = document.getElementById("live-region");
+  if (!lr) return;
   // Only messages reach the live region — never the ticking clock.
   // A repeated identical message must still announce: assigning
   // the same string twice is not a change event, so clear first
-  // and re-set on a tick, token-guarded against a newer message.
-  var lr = document.getElementById("live-region");
+  // and re-set on a tick, stamp-guarded against a newer message.
   if (text && lr.textContent === text) {
-    var token = msgToken;
+    var stamp = liveStamp;
     lr.textContent = "";
-    setTimeout(function () { if (msgToken === token) lr.textContent = text; }, 40);
+    setTimeout(function () { if (liveStamp === stamp) lr.textContent = text; }, 40);
   } else {
     lr.textContent = text;
   }
+}
+var liveSegs = null, liveFlushQueued = false;
+function liveQueue(text, isMsg) {
+  if (!text) return;
+  if (!liveSegs) liveSegs = [];
+  if (isMsg) {
+    var replaced = false;
+    for (var i = 0; i < liveSegs.length; i++) {
+      if (liveSegs[i].msg) { liveSegs[i].text = text; replaced = true; }
+    }
+    if (!replaced) liveSegs.push({ msg: true, text: text });
+  } else {
+    liveSegs.push({ msg: false, text: text });
+  }
+  if (!liveFlushQueued) {
+    liveFlushQueued = true;
+    setTimeout(flushLiveRegion, 0);
+  }
+}
+function flushLiveRegion() {
+  liveFlushQueued = false;
+  if (!liveSegs) return;
+  var text = liveSegs.map(function (s) { return s.text; }).join(" ");
+  liveSegs = null;
+  liveStamp++;
+  pushLiveRegion(text);
+}
+function announceText(text) { liveQueue(text, false); }
+function renderMsg() {
+  var el = document.getElementById("st-msg");
+  var text = lastMsg ? t(lastMsg.key, lastMsg.vars) : "";
+  if (lastMsg && lastMsg.suffixKey) text += " " + t(lastMsg.suffixKey, lastMsg.suffixVars);
+  el.textContent = text;
+  el.className = "hud-msg" + (lastMsg && lastMsg.warn ? " warn" : "");
+  liveQueue(text, true);
+}
+/* Selection announcements (a11y fix 4): the pad-status string —
+   the textual twin of the glow — is pushed to the live region
+   when the SELECTION changes (steppers, [ / ], chip tap, range
+   pill). Per the audit, #pad-status itself stays aria-live="off":
+   making the element live would chatter on every refresh; the
+   announcement fires only from the selection-change sites, after
+   refresh() has written the current string into the element. */
+/* The caller passes the selection from BEFORE its handler ran:
+   only an actual change is news. A stepper at the end of the
+   range or a tap on the already-selected chip leaves the number
+   unchanged and stays silent — including when gameplay (a
+   placement's auto-advance, an undo) moved the selection since
+   the player last heard it, because the comparison is made
+   inside this one action, not against stale spoken state. */
+function announceSelection(prevNum) {
+  if (prevNum === selectedNum) return;
+  var el = document.getElementById("pad-status");
+  if (el && el.textContent) announceText(el.textContent);
 }
 
 /* ============ Moves ============ */
@@ -2849,6 +3101,14 @@ function placeNum(num, cell, isHint) {
   ensureTimerRunning();
   setMsg("");
   advanceSelection(num);
+  // Speak the move (a11y fix 1): SR users otherwise hear nothing —
+  // focus stays on the cell and a changed label is not re-spoken.
+  // Queued before refresh() so any conflict news the placement
+  // created composes after it in the same action, ahead of
+  // checkWin's win/error text. Hint placements skip the generic
+  // line: the hint's own message follows and names the same
+  // destination (fix 8), so speaking both would duplicate it.
+  if (!isHint) announceText(t("msgPlacedAt", { n: num, pos: cellPosText(cell) }));
   refresh();
   checkWin();
   saveDailyProgress();
@@ -2880,9 +3140,13 @@ function eraseCell(cell) {
   armedCell = -1;
   snapshot(placed.get(cell));
   var num = placed.get(cell);
+  var posText = cellPosText(cell);
   placed.delete(cell); placedByNum.delete(num);
   selectedNum = num; selectedCell = cell;
   setMsg("");
+  // Speak the erase (a11y fix 1), before refresh() so a conflict
+  // resolution it caused composes after it in the same batch.
+  announceText(t("msgErasedAt", { n: num, pos: posText }));
   refresh();
   saveDailyProgress();
 }
@@ -2960,11 +3224,13 @@ function onChipTap(num) {
     if (hexEls[armed]) hexEls[armed].focus();
     return;
   }
+  var prevSel = selectedNum;
   selectedNum = num;
   var c = cellOfNum(num);
   selectedCell = c;
   setMsg("");
   refresh();
+  announceSelection(prevSel);
   scrollChipIntoView(num, "center");
   if (c >= 0 && hexEls[c]) hexEls[c].focus();
 }
@@ -3470,6 +3736,11 @@ function commitPuzzle(puzzle) {
   selectedNum = firstUnplacedNum();
   selectedCell = -1;
   setMsg("");
+  // Speak the commit (a11y fix 7): a new board's arrival was
+  // silent — an SR user got no signal the board had changed. The
+  // fresh board also re-baselines conflict announcements.
+  announceText(t("msgNewPuzzle"));
+  conflictBaseline = true;
   genNoteState = { kind: "puzzle", fixed: G.givens.size, links: G.links.size, fallback: !!G.fallback, daily: false };
   renderGenNote();
   refresh();
@@ -3668,8 +3939,9 @@ function restoreDailyProgress(day) {
     selectedCell = -1;
     won = !!saved.won;
     resumeTimerFrom(saved.elapsedMs || 0);
+    conflictBaseline = true; // a restored board's conflicts are state, not news
     refresh();
-    if (won) { showWin(); return; }
+      if (won) { showWin(); return; }
     setMsg(official ? "dailyInBooks" : "dailyRestored", { label: dailyDateLabel(day) });
     return;
   }
@@ -3851,6 +4123,14 @@ function guideBeat() {
   }
   return "done";
 }
+/* The glow beats' target cell, named (a11y fix 5): "the one hex
+   that glows" is an instruction a blind player cannot act on, so
+   the beats name the cell by position and neighbours — findable
+   with the position language every label now speaks. */
+function glowVars(n) {
+  var cell = G && G.solByNum ? G.solByNum[n] : -1;
+  return { n: n, pos: cell >= 0 ? cellPosText(cell) : "", nbrs: cell >= 0 ? nbrsDesc(cell) : "" };
+}
 function guideText(beat) {
   switch (beat) {
     case "intro": return t("guideIntro", { lo: 1, hi: 3, n: 2 });
@@ -3861,10 +4141,10 @@ function guideText(beat) {
     case "linkTap": return t("guideLinkTap", { known: 19 });
     case "linkError": return t("guideLinkError", { n: 20, known: 19 });
     case "linkBlocked": return t("guideLinkBlocked", { known: 19, n: 20 });
-    case "glowIntro": return t("guideGlowIntro", { n: 17 });
-    case "glowTap": return t("guideGlowTap", { n: 17 });
-    case "glowError": return t("guideGlowError", { n: 17 });
-    case "glowBlocked": return t("guideGlowBlocked", { n: 17 });
+    case "glowIntro": return t("guideGlowIntro", glowVars(17));
+    case "glowTap": return t("guideGlowTap", glowVars(17));
+    case "glowError": return t("guideGlowError", glowVars(17));
+    case "glowBlocked": return t("guideGlowBlocked", glowVars(17));
     case "done": return t("guideDone");
   }
   return "";
@@ -3911,8 +4191,18 @@ document.getElementById("toast").addEventListener("click", hideToast);
 
 var lastBoardStatus = null;
 function setBoardStatus(mode, key, vars) {
+  var prev = lastBoardStatus;
   lastBoardStatus = mode ? { mode: mode, key: key, vars: vars } : null;
   renderBoardStatus();
+  // Speak generation state (a11y fix 7): "Creating puzzle…" and
+  // generation errors were a visual bar only. Clearing the status
+  // (null) stays silent — commitPuzzle announces the new board.
+  // An unchanged status is not re-spoken.
+  if ((mode === "busy" || mode === "error") && key) {
+    var same = prev && prev.mode === mode && prev.key === key &&
+      JSON.stringify(prev.vars || null) === JSON.stringify(vars || null);
+    if (!same) announceText(t(key, vars));
+  }
 }
 function renderBoardStatus() {
   var el = document.getElementById("board-status");
@@ -3950,6 +4240,28 @@ document.addEventListener("keydown", function (e) {
   if (e.key === "Escape") {
     if (modalStack.length) closeModal();
     else { closeMenu(); closeDateMenu(); }
+  }
+});
+/* Focus trap (a11y fix 9): while a modal is open, Tab cycles
+   inside it — the dialogs declare aria-modal="true", so focus
+   must not wander into the page behind them. openModal already
+   moves focus in and closeModal returns it to the invoking
+   control; this closes the loop in between. */
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Tab" || !modalStack.length) return;
+  var modal = document.getElementById(modalStack[modalStack.length - 1]);
+  if (!modal) return;
+  var focusables = Array.prototype.filter.call(
+    modal.querySelectorAll("button, [href], input, select, textarea, [tabindex]:not([tabindex=\"-1\"])"),
+    function (el) { return !el.disabled && el.getClientRects().length > 0; });
+  if (!focusables.length) { e.preventDefault(); return; }
+  var first = focusables[0], last = focusables[focusables.length - 1];
+  if (e.shiftKey) {
+    if (document.activeElement === first || !modal.contains(document.activeElement)) {
+      e.preventDefault(); last.focus();
+    }
+  } else if (document.activeElement === last || !modal.contains(document.activeElement)) {
+    e.preventDefault(); first.focus();
   }
 });
 
@@ -4380,10 +4692,12 @@ function focusSelectedCellIfPlaced() {
 document.getElementById("btn-prev-num").addEventListener("click", function () {
   var prev = prevUnplacedNum(selectedNum);
   if (!G || prev < 0) return;
+  var beforeNum = selectedNum;
   selectedNum = prev;
   selectedCell = cellOfNum(selectedNum);
   setMsg("");
   refresh();
+  announceSelection(beforeNum);
   scrollChipIntoView(selectedNum, "center");
   focusSelectedCellIfPlaced();
 });
@@ -4411,10 +4725,12 @@ document.getElementById("btn-dir").addEventListener("click", function () {
 document.getElementById("btn-next-num").addEventListener("click", function () {
   var next = nextUnplacedNum(selectedNum);
   if (next < 0) return;
+  var beforeNum = selectedNum;
   selectedNum = next;
   selectedCell = cellOfNum(next);
   setMsg("");
   refresh();
+  announceSelection(beforeNum);
   scrollChipIntoView(next, "center");
   focusSelectedCellIfPlaced();
 });
@@ -4577,6 +4893,10 @@ function updateLinkCoach() {
 
 // Called from refresh(): keeps the pill, mistakes pill, steppers,
 // range pills, coach and zoom pill in step with the board state.
+/* Last coach/guide strings mirrored to the live region (a11y
+   fix 5): syncChrome announces only on CHANGE, and resets when
+   the bar hides, so a re-shown tip speaks again. */
+var lastCoachSpoken = "", lastGuideSpoken = "";
 function syncChrome() {
   if (!G) return;
   if (guideActive && placed.size >= 6) completeGuide();
@@ -4608,10 +4928,12 @@ function syncChrome() {
           b.setAttribute("aria-label", t("rangeAria", { s: s, e: end }));
           b.addEventListener("click", function () {
             if (won) return;
+            var beforeNum = selectedNum;
             selectedNum = s;
             selectedCell = cellOfNum(s);
             setMsg("");
             refresh();
+            announceSelection(beforeNum);
             scrollChipIntoView(s, "start");
           });
           holder.appendChild(b);
@@ -4649,17 +4971,27 @@ function syncChrome() {
     }
     document.getElementById("coach-text").textContent = coachText;
     coach.classList.add("show");
+    // Mirror to the live region on change (a11y fix 5): the coach
+    // bar is not a live region, so without this an SR user never
+    // hears the game's most SR-friendly teaching text.
+    if (coachText !== lastCoachSpoken) { lastCoachSpoken = coachText; announceText(coachText); }
   } else {
     coach.classList.remove("show");
+    lastCoachSpoken = "";
   }
   var guide = document.getElementById("guide");
   var beat = guideBeat();
   if (beat) {
-    document.getElementById("guide-text").textContent = guideText(beat);
+    var gt = guideText(beat);
+    document.getElementById("guide-text").textContent = gt;
     document.getElementById("btn-guide-done").style.display = beat === "done" ? "" : "none";
     guide.classList.add("show");
+    // Mirror to the live region on change (a11y fix 5), same as
+    // the coach: guide beats were visible-only text.
+    if (gt !== lastGuideSpoken) { lastGuideSpoken = gt; announceText(gt); }
   } else {
     guide.classList.remove("show");
+    lastGuideSpoken = "";
   }
   document.getElementById("zoom-pill").classList.toggle("show", zoomLevel > 1);
   positionZoomPill();
@@ -4784,6 +5116,11 @@ document.getElementById("btn-undo").addEventListener("click", function () {
       renderTime();
     }
     setMsg("");
+    // Speak the undo (a11y fix 1): the number it un-placed (or
+    // un-erased) is named; a bulk snapshot (Clear All / Restart)
+    // has no single number and gets the plain form.
+    announceText(undoneNum !== null && undoneNum !== undefined
+      ? t("msgUndidNum", { n: undoneNum }) : t("msgUndid"));
   }
   refresh();
   saveDailyProgress();
@@ -4893,7 +5230,10 @@ document.getElementById("btn-hint").addEventListener("click", function () {
     placeNum(taught.num, taught.cell, true);
     showHintPulse(taught.cell);
     // A winning hint keeps the "Solved!" message — never overwrite it.
-    if (!won) setMsg(taught.key, taught.vars);
+    // The explanation gains the destination cell (a11y fix 8): the
+    // pulse that shows it is visual-only.
+    if (!won) setMsg(taught.key, taught.vars, false, "hintDest",
+      { pos: cellPosText(taught.cell), nbrs: nbrsDesc(taught.cell) });
     return;
   }
   var wrong = [], empty = [];
@@ -4910,7 +5250,8 @@ document.getElementById("btn-hint").addEventListener("click", function () {
   placeNum(hintNum, cell, true);
   showHintPulse(cell);
   // A winning hint keeps the "Solved!" message — never overwrite it.
-  if (!won) setMsg("msgHintPlaced", { n: hintNum });
+  // The message names the destination cell (a11y fix 8).
+  if (!won) setMsg("msgHintPlaced", { n: hintNum, pos: cellPosText(cell), nbrs: nbrsDesc(cell) });
 });
 document.getElementById("chk-errors").addEventListener("change", function (ev) {
   showErrors = ev.target.checked;
