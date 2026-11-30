@@ -1,11 +1,12 @@
 /* Sixways funnel counter — Cloudflare Worker variant.
  *
  * Same API and privacy contract as server.js:
- *   POST /api/count?e=visit|play|store   -> 204, increments today's bucket
- *   GET  /api/counts                     -> JSON, last 30 days + totals
+ *   POST /api/count?e=visit|play|store|test   -> 204, increments today's bucket
+ *   GET  /api/counts?k=<key>             -> JSON, last 30 days + totals
+ *        (requires the COUNTS_KEY secret; without it the route is 404)
  *
  * Storage: a Workers KV namespace bound as COUNTS, one key per UTC day
- * ("2026-11-30") holding { "visit": n, "play": n, "store": n }.
+ * ("2026-11-30") holding { "visit": n, "play": n, "store": n, "test": n }.
  * The worker never reads or stores IPs, user agents or referrers.
  *
  * Deploy sketch (see README.md): create a KV namespace, bind it as
@@ -14,7 +15,7 @@
  * window.SIXWAYS_COUNT_ENDPOINT before assets/count.js loads.
  */
 
-const EVENTS = ["visit", "play", "store"];
+const EVENTS = ["visit", "play", "store", "test"];
 const READ_ORIGIN = "https://sixways.app";
 
 function today() {
@@ -22,7 +23,7 @@ function today() {
 }
 
 function blank() {
-  return { visit: 0, play: 0, store: 0 };
+  return { visit: 0, play: 0, store: 0, test: 0 };
 }
 
 export default {
@@ -40,14 +41,15 @@ export default {
       return new Response(null, { status: 204 });
     }
 
-    if (url.pathname === "/api/counts" && request.method === "GET") {
+    if (url.pathname === "/api/counts" && request.method === "GET" &&
+        env.COUNTS_KEY && url.searchParams.get("k") === env.COUNTS_KEY) {
       const days = [];
       const now = new Date();
       for (let i = 29; i >= 0; i--) {
         const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
         const key = d.toISOString().slice(0, 10);
         const c = (await env.COUNTS.get(key, "json")) || blank();
-        days.push({ date: key, visit: c.visit || 0, play: c.play || 0, store: c.store || 0 });
+        days.push({ date: key, visit: c.visit || 0, play: c.play || 0, store: c.store || 0, test: c.test || 0 });
       }
       const totals = blank();
       days.forEach((d) => EVENTS.forEach((e) => { totals[e] += d[e]; }));

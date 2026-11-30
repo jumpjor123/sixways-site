@@ -5,6 +5,8 @@
  *   "play"  — a game start on /play (fired by the game on first move)
  *   "store" — a click on an App Store / Google Play / tester link
  *             (detected here for every page that loads this script)
+ *   "test"  — a /test page view (data-event="test") or a click on the
+ *             tester signup form link
  *
  * Privacy contract (this is a brand promise, not a detail):
  *   - the request carries the event name and NOTHING else;
@@ -53,6 +55,10 @@
     try { url = new URL(a.getAttribute("href"), window.location.href); }
     catch (e) { return; }
     var host = url.hostname;
+    if (host === "forms.gle" || host === "docs.google.com") {
+      send("test");
+      return;
+    }
     if (host === "apps.apple.com" ||
         host === "play.google.com" ||
         host === "testflight.apple.com" ||
