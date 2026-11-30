@@ -407,7 +407,15 @@ text.cellnum.bad { fill: var(--error); }
   position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6;
   display: none; background: color-mix(in srgb, var(--surface) 95%, transparent);
   border: 1px solid var(--border); border-radius: 10px;
-  padding: 7px 12px; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap;
+  padding: 7px 12px; font-size: 13px; font-weight: 600; color: var(--ink);
+  /* Long copy (the link-error toasts) wraps inside the board wrap
+     with a margin on both sides — nowrap pushed it off both edges
+     of a phone screen, leaving only the middle of the sentence
+     readable (Jordan, 2026-11-30). width: max-content keeps short
+     toasts snug while long ones take the full margined width
+     instead of the ~50% shrink-to-fit cap left:50% would impose. */
+  width: max-content; max-width: calc(100% - 24px); box-sizing: border-box;
+  text-align: center; overflow-wrap: break-word;
 }
 .toast.show { display: block; }
 
@@ -2382,12 +2390,15 @@ function restoreFreeSession() {
   conflictBaseline = true; // a restored board's conflicts are state, not news
   refresh();
   // The welcome-back note is a moment, not a fixture: it fades after a
-  // few seconds, and only if nothing newer has replaced it.
-  setMsg("msgRestored");
-  var restoreToken = msgToken;
-  setTimeout(function () {
-    if (msgToken === restoreToken) setMsg("");
-  }, 4000);
+  // few seconds, and only if nothing newer has replaced it. A boot
+  // that carried a link shows the link outcome instead (bootLinkParam).
+  if (!bootLinkParam) {
+    setMsg("msgRestored");
+    var restoreToken = msgToken;
+    setTimeout(function () {
+      if (msgToken === restoreToken) setMsg("");
+    }, 4000);
+  }
   return true;
 }
 
@@ -3933,6 +3944,7 @@ function newGame() {
   activeLinkCode = null;
   pendingLinkOpen = null;
   pendingDailyLinkDay = null;
+  bootLinkParam = false; // a fresh deal ends any boot-link context
   linkIntakeBanked = false;
   // Deliberately leaving any link board: the address bar must not
   // keep ?b=, or a reload would yank the player back onto it.
@@ -4006,6 +4018,17 @@ var pendingLinkOpen = null;   // { requestId, code, prevActive, prevCode, banked
 var linkIntakeBanked = false; // courier: intake -> openLinkBoard snapshot (see pendingLinkOpen.banked)
 var pendingDailyLinkDay = null; // day whose daily commit came from a link
 var viewedDailyFromLink = false; // the viewed non-today daily arrived by link
+/* Boot toast discipline (2026-11-30): a boot that carried a ?b=
+   param shows exactly ONE boot message — the link outcome. Set by
+   bootFromLink when a param is present (success OR failure); while
+   set, the restore paths skip their "welcome back" note. The flag
+   is boot-scoped and clears as soon as the boot context ends:
+   synchronously after the boot chain when no link open is in
+   flight; in finish/failLinkOpen when a free link lands; at a
+   daily link's commit; whenever a fresh deal supersedes link
+   state (newGame / newDailyGame / startDaily); at any runtime
+   (bridge) intake; or at any deliberate mode switch. */
+var bootLinkParam = false;
 
 function setModeChrome(next) {
   document.getElementById("mode-free").setAttribute("aria-pressed", next === "free" ? "true" : "false");
@@ -4050,7 +4073,7 @@ function restoreLinkProgress() {
   resumeTimerFrom(s.elapsedMs || 0);
   conflictBaseline = true;
   refresh();
-  setMsg("msgRestored");
+  if (!bootLinkParam) setMsg("msgRestored");
   return true;
 }
 function finishLinkOpen() {
@@ -4058,6 +4081,7 @@ function finishLinkOpen() {
   pendingLinkOpen = null;
   linkIntakeBanked = false;
   var resumed = restoreLinkProgress();
+  bootLinkParam = false; // the boot link (if any) has settled
   // Persist immediately: the commit's own refresh could not save
   // (pendingLinkOpen guard), so without this a zero-move refresh
   // would find no link session and re-deal — re-firing the beacon
@@ -4092,8 +4116,9 @@ function failLinkOpen() {
   // older occupant is not this failure's to spend.
   if (snap.banked) {
     linkIntakeBanked = false;
-    if (restoreBankedGame()) return;
+    if (restoreBankedGame()) { bootLinkParam = false; return; }
   }
+  bootLinkParam = false; // the boot link (if any) has settled
   if (snap.prevActive && G) { linkSessionActive = true; activeLinkCode = snap.prevCode; }
 }
 /* Open a decoded free-play link board. The generation runs the
@@ -4170,6 +4195,9 @@ function canonicalLinkUrl(code) {
 /* The one intake used at boot and (on Android, via the bridge) at
    runtime. Returns true when a link was present and handled. */
 function intakeLink(rawParam, atBoot) {
+  // A runtime intake is a new context: the boot flag must never
+  // reach a bridge open's restore consults.
+  if (!atBoot) bootLinkParam = false;
   var dec = decodeBoardCode(rawParam == null ? "" : rawParam);
   if (!dec.ok) {
     // Deferred one macrotask: at boot the normal flow continues
@@ -4213,6 +4241,7 @@ function intakeLink(rawParam, atBoot) {
 function bootFromLink() {
   var m = /[?&]b=([^&]*)/.exec(location.search || "");
   if (!m) return false;
+  bootLinkParam = true; // this boot's one message is the link outcome
   var raw = m[1];
   try { raw = decodeURIComponent(raw); } catch (e) { /* keep raw */ }
   return intakeLink(raw, true);
@@ -4243,6 +4272,7 @@ function dailyDateLabel(day) {
 function startDaily() {
   viewedDailyFromLink = false;
   pendingDailyLinkDay = null;
+  bootLinkParam = false; // an ordinary Daily start ends any boot-link context
   dailyDay = dayNumberFor(new Date());
   newDailyGame(dailyDay);
 }
@@ -4255,6 +4285,7 @@ function newDailyGame(day) {
   // link intake sets its own pending day AFTER this call.
   linkSessionActive = false; activeLinkCode = null;
   pendingLinkOpen = null; pendingDailyLinkDay = null;
+  bootLinkParam = false; // superseding link state ends the boot-link context
   linkIntakeBanked = false;
   if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
   isGenerating = true;
@@ -4314,6 +4345,7 @@ function restoreDailyProgress(day) {
   // already stored is a resume/no-op (§6.7) and does not count.
   if (pendingDailyLinkDay === day) {
     pendingDailyLinkDay = null;
+    bootLinkParam = false; // the boot link (if any) has settled
     // The midnight-snap exemption is for viewing ANOTHER day by
     // invitation; today's own race still rolls at midnight.
     viewedDailyFromLink = day !== dayNumberFor(new Date());
@@ -4364,6 +4396,7 @@ function restoreDailyProgress(day) {
 /* ---------- Mode switch ---------- */
 function setMode(next) {
   if (mode === next) return;
+  bootLinkParam = false; // a deliberate switch ends the boot context
   // A deliberate mode switch leaves any link board behind: the
   // address bar must not keep ?b= (a reload would re-open it).
   stripLinkParam();
@@ -6170,6 +6203,10 @@ applyZoom();
    leaves the player's game untouched, and a valid free link banks
    the stored session rather than being overwritten by it. */
 if (!bootFromLink() && !restoreFreeSession() && !restoreBankedGame()) newGame();
+/* A rejected code (or a plain boot) settles synchronously: end the
+   boot-link context now. A link board still generating clears the
+   flag when it lands (finish/failLinkOpen, or the daily commit). */
+if (!pendingLinkOpen && pendingDailyLinkDay == null) bootLinkParam = false;
 
 </script>
 <script src="web-landscape.js"></script>
