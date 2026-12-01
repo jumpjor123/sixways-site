@@ -669,19 +669,6 @@ text.cellnum.bad { fill: var(--error); }
 .chip.selected { background: var(--orange); border-color: var(--orange); color: var(--accent-ink); }
 .chip.selected::after { content: none; }
 .chip:disabled { cursor: default; }
-/* Candidate-count badge (Step 3b): how many cells would glow for
-   this number. Absolutely positioned, so the chip layout never
-   shifts as badges come and go. Rendered only for unplaced,
-   non-given numbers with count >= 1 on Easy/Medium — never on
-   Hard/Expert, where the count itself is guide information. */
-.chip-badge {
-  position: absolute; top: 2px; right: 3px;
-  font-size: 9px; font-weight: 800; line-height: 1;
-  color: var(--ink-soft); pointer-events: none;
-}
-.chip-badge[hidden] { display: none; }
-.chip-badge.one { color: var(--teal); }
-.chip.selected .chip-badge { color: var(--accent-ink); }
 /* Selected-number readout in the pad head (Step 3b): the textual
    twin of the board glow — "{n} · {k} cells glow". */
 #pad-status {
@@ -2820,13 +2807,6 @@ function buildPad() {
     b.type = "button";
     b.className = "chip" + (G.givenByNum.has(n) ? " given" : "");
     b.textContent = n;
-    // Candidate-count badge (Step 3b): refresh() fills and shows
-    // it; it starts hidden and never affects the chip's layout.
-    var badge = document.createElement("span");
-    badge.className = "chip-badge";
-    badge.hidden = true;
-    badge.setAttribute("aria-hidden", "true");
-    b.appendChild(badge);
     b.dataset.num = n;
     b.setAttribute("aria-label", t("chipSelect", { n: n }) + (G.givenByNum.has(n) ? t("chipFixedSuffix") : ""));
     (function (num) { b.addEventListener("click", function () { onChipTap(num); }); })(n);
@@ -3052,20 +3032,16 @@ function refresh() {
     chips[i].className = cls;
     chips[i].disabled = won;
     var aria = num + ", " + (isGivenChip ? t("chipFixed") : isPlacedChip ? t("chipPlaced") : t("chipUnplaced"));
-    // Candidate badge (Step 3b): unplaced, non-given numbers with
-    // at least one candidate cell, guides on only. Count 0 shows
-    // nothing (Ruling 2) — a stranded number is not an error flag.
-    var badge = chips[i].querySelector(".chip-badge");
+    // Candidate count (Step 3b): the visual corner badge was
+    // removed 2026-12-01 (Jordan's ruling — the corner numbers
+    // cluttered the chips). The count survives only in this aria
+    // label and the pad-head readout: unplaced, non-given numbers
+    // with at least one candidate cell, guides on only. Count 0
+    // announces nothing (Ruling 2) — a stranded number is not an
+    // error flag.
     var candK = candCounts ? (candCounts[num] || 0) : 0;
-    var showBadge = !!candCounts && !isGivenChip && !isPlacedChip && candK >= 1;
-    if (badge) {
-      badge.hidden = !showBadge;
-      if (showBadge) {
-        badge.textContent = candK;
-        badge.classList.toggle("one", candK === 1);
-      }
-    }
-    if (showBadge) aria += t(candK === 1 ? "chipCand1" : "chipCands", { k: candK });
+    var announceCand = !!candCounts && !isGivenChip && !isPlacedChip && candK >= 1;
+    if (announceCand) aria += t(candK === 1 ? "chipCand1" : "chipCands", { k: candK });
     chips[i].setAttribute("aria-label", aria);
     // Selected state as state, not just a class (a11y fix 6).
     chips[i].setAttribute("aria-pressed", num === selectedNum ? "true" : "false");
