@@ -670,10 +670,17 @@ text.cellnum.bad { fill: var(--error); }
 .chip.selected::after { content: none; }
 .chip:disabled { cursor: default; }
 /* Selected-number readout in the pad head (Step 3b): the textual
-   twin of the board glow — "{n} · {k} cells glow". */
+   twin of the board glow — "{n} · {k} cells glow". Visually hidden
+   since 2026-12-01 (Jordan's ruling): for sighted players the line
+   duplicates the glow itself. The element stays in the
+   accessibility tree as static text and refresh() keeps writing
+   its textContent exactly as before; screen-reader announcements
+   flow through the separate live-region path (a11y fix 4,
+   announceSelection), never through this element (aria-live="off"
+   by design). Same visually-hidden pattern as .sr-only. */
 #pad-status {
-  font-size: 12px; font-weight: 600; color: var(--ink-soft);
-  font-variant-numeric: tabular-nums; white-space: nowrap;
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
 /* Modals */
@@ -1088,6 +1095,22 @@ text.cellnum.bad { fill: var(--error); }
   .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) { row-gap: 6px; }
   .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) .chip { height: 26px; min-height: 26px; }
   .pad-head { min-height: 24px; }
+  /* Wrap safety net (2026-12-01): every pad-head item is
+     non-shrinkable (flex:none steppers and toggle, flex:none
+     pills), so when their combined width passes the pad column
+     the range pills used to overflow the column's right edge and
+     slide under the actions rail — the 61–90 pill on a 90 board,
+     untappable (Jordan's report). With wrapping, the pills drop
+     to their own line inside the column instead, right-aligned
+     by the auto margin — the native app's narrow-column
+     arrangement. The tray absorbs the extra head height (the pad
+     scrolls in this layout; in the web-landscape sheet's flex
+     tray the keys share what remains), so nothing is pushed
+     off-screen. Since the pad-status readout was visually
+     hidden the row fits on one line at the common sizes; this
+     net catches the residual widths. */
+  .pad-head { flex-wrap: wrap; }
+  #range-pills { margin-left: auto; }
   .range-pill { padding: 3px 6px; font-size: 11.5px; }
   .stepper { width: 34px; }
 }
