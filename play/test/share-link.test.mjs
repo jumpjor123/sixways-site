@@ -33,8 +33,14 @@ for (const v of vectors.encoding) {
   check(`encode ${v.display}`, code === v.code, `got ${code}`);
   check(`display ${v.display}`, core.formatBoardCode(code) === v.display);
   const dec = core.decodeBoardCode(v.display);
+  // Daily canonical codes follow the generator cutover (v2 from
+  // day 5): a v1-stamped code for a post-cutover day canonicalizes
+  // to that day's v2 code. Free codes preserve their version.
+  const expectedCode = v.mode === "daily"
+    ? core.encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: v.day, version: v.day >= core.DAILY_V2_CUTOVER_DAY ? 2 : 1 })
+    : v.code;
   check(`decode ${v.display}`, dec.ok && dec.mode === v.mode && dec.side === v.side && dec.diffKey === v.diffKey &&
-    (v.mode === "daily" ? dec.day === v.day : dec.seed32 === v.seed32) && dec.code === v.code);
+    (v.mode === "daily" ? dec.day === v.day : dec.seed32 === v.seed32) && dec.code === expectedCode);
 }
 // The spec's four worked examples, pinned literally.
 check("worked example 1", core.encodeBoardCode({ mode: "free", side: 4, diffKey: "medium", seed32: 987654321 }) === "44xdwt5hm");
@@ -88,8 +94,8 @@ check("reject: daily field 8192 (non-canonical)", (() => {
   const dec = core.decodeBoardCode(code);
   return !dec.ok && dec.reason === "invalid";
 })());
-check("future version: valid v2 code reports future-version", (() => {
-  const P = (((2 * 2 + 0) * 4 + 0) * 4 + 1) * 4294967296 + 42;
+check("future version: valid v3 code reports future-version", (() => {
+  const P = (((3 * 2 + 0) * 4 + 0) * 4 + 1) * 4294967296 + 42;
   let x = P; const digits = [];
   for (let i = 7; i >= 0; i--) { digits[i] = x % 32; x = Math.floor(x / 32); }
   const code = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") + core.BOARD_CODE_ALPHABET[core.boardCodeChecksum(digits)];
@@ -108,7 +114,7 @@ check("daily alias (side/diff bits set) decodes to the canonical code", (() => {
   const code = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") + core.BOARD_CODE_ALPHABET[core.boardCodeChecksum(digits)];
   const dec = core.decodeBoardCode(code);
   return dec.ok && dec.mode === "daily" && dec.day === 30 && dec.side === 4
-    && dec.diffKey === "medium" && dec.code === "6400040yk";
+    && dec.diffKey === "medium" && dec.code === "a400040yb"; // day 30 is post-cutover: canonical code is the v2 code
 })());
 
 // ---- Exhaustive single-error mutations (SPEC §7.1: 279 per code) ----
@@ -190,11 +196,53 @@ for (const [side, diffKey, seed32] of [[4, "medium", 987654321], [5, "hard", 123
   const again = core.generateSeeded(v.side, v.diffKey, v.seed32);
   check("vector regeneration is stable", fpOf(again) === v.fingerprint);
 }
-// Daily goldens unchanged by the generateDaily refactor (days -1/0/1/365
-// are the pre-existing Swift-pinned days; the vectors above carry them).
+// Daily goldens: days -1/0/1 are pre-cutover and unchanged; day 365
+// is post-cutover and its vector above now carries the v2 board
+// (regenerated 2026-12-04 for the generator-v2 cutover).
 for (const day of [-1, 0, 1, 365]) {
   const v = vectors.boards.find((b) => b.mode === "daily" && b.day === day);
   check(`daily golden day ${day} present`, !!v);
+}
+
+// ---- Generator v2 (2026-12-04): codec, cutover, purity ----
+// v2 codes round-trip with their version preserved.
+{
+  const code = core.encodeBoardCode({ mode: "free", side: 4, diffKey: "medium", seed32: 987654321, version: 2 });
+  check("v2 code value", code === "84xdwt5hc", code);
+  const dec = core.decodeBoardCode(code);
+  check("v2 code decodes as v2", dec.ok && dec.version === 2 && dec.seed32 === 987654321 && dec.code === code);
+  const dcode = core.encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: 30, version: 2 });
+  const ddec = core.decodeBoardCode(dcode);
+  check("v2 daily code round-trips", ddec.ok && ddec.version === 2 && ddec.day === 30 && ddec.code === dcode);
+  const stale = core.decodeBoardCode("6400040yk"); // the v1 day-30 code
+  check("v1 code for a post-cutover day canonicalizes to v2", stale.ok && stale.version === 2 && stale.code === dcode);
+  const pre = core.decodeBoardCode("64000401w"); // day 1, pre-cutover
+  check("v1 code for a pre-cutover day stays v1", pre.ok && pre.version === 1 && pre.day === 1 && pre.code === "64000401w");
+}
+// Cutover: day 4 is the v1 chain's board; day 5 is a v2 board.
+{
+  const p4 = core.generateDaily(4);
+  const v1Day4 = core.generateSeededChain(4, "medium", core.dailySeed(4), null, null);
+  check("day 4 stays v1", p4.version === 1 && fingerprint(p4) === fingerprint(v1Day4));
+  const p5 = core.generateDaily(5);
+  check("day 5 is v2", p5.version === 2);
+  check("day 5 differs from the v1 board", fingerprint(p5) !== fingerprint(core.generateSeededChain(4, "medium", core.dailySeed(5), null, null)));
+}
+// v2 seeded generation is deterministic and pure: a v2 code's
+// board regenerates identically, and dealSeededV2 deals boards
+// that are exactly generateSeededV2(seed32).
+{
+  const a = core.generateSeededV2(4, "medium", 987654321);
+  const b = core.generateSeededV2(4, "medium", 987654321);
+  check("v2 determinism", fingerprint(a) === fingerprint(b) && a.version === 2);
+  const draws = [1958538367, 987654321, 424242];
+  let di = 0;
+  const dealt = core.dealSeededV2(4, "medium", () => draws[di++ % draws.length]);
+  check("v2 deal: returns a puzzle with a seed32", !!dealt && dealt.seed32 != null);
+  if (dealt) {
+    const regen = core.generateSeededV2(4, "medium", dealt.seed32);
+    check("v2 deal: dealt board == generateSeededV2(seed32)", fingerprint(regen) === fingerprint(dealt));
+  }
 }
 
 // ---- Deal loop: dealt boards carry their seed's board ----
