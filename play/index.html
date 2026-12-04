@@ -279,15 +279,13 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
    understated anchor under the game column, in normal flow —
    never sticky, never over the board. Hidden (via [hidden])
    whenever the current board has no code, mirroring the
-   Share This Puzzle row. */
-.open-in-app-row {
-  flex: none; width: 100%; max-width: 760px; margin: 0 auto;
-  display: flex; justify-content: center; padding: 0 22px;
-}
+   Share This Puzzle row. Design pass (2026-12-04): the link
+   rides in the one-line store-handoff strip below instead of
+   a row of its own. */
 a.open-in-app {
-  color: var(--accent-text); font-size: 14px; font-weight: 600;
+  color: var(--accent-text); font-size: 13.5px; font-weight: 600;
   text-decoration: underline; text-underline-offset: 3px;
-  padding: 4px 0 2px;
+  white-space: nowrap;
 }
 a.open-in-app[hidden] { display: none; }
 .menu-info p { margin: 0; }
@@ -436,12 +434,23 @@ text.cellnum.bad { fill: var(--error); }
 
 .win-card {
   position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 7;
-  display: none; padding: 16px; border-radius: 16px;
+  display: none; flex-direction: column; overflow: hidden;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--surface) 82%, transparent);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   border: 1px solid var(--border);
 }
-.win-card.show { display: block; animation: rise 0.25s ease-out; }
+.win-card.show { display: flex; animation: rise 0.25s ease-out; }
+/* Design pass (2026-12-04): the card is a column — a scrolling
+   body over a pinned footer. The old shape let fitWinCard cap the
+   whole card and scroll everything, which stranded the Share
+   Result button below the card's bottom edge with no scroll cue
+   (Jordan's screenshot). Now the body (head, detail, breakdown,
+   upsell) scrolls internally when the capped card is short, and
+   the footer — Share Result over the New Puzzle actions — stays
+   pinned, fully visible inside the card at every height. */
+.win-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 16px 2px; }
+.win-foot { flex: none; padding: 8px 16px 16px; border-top: 1px solid var(--border); }
 @keyframes rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 .win-head { display: flex; align-items: center; gap: 8px; }
 .win-head .seal { color: var(--orange); font-size: 19px; }
@@ -487,16 +496,18 @@ text.cellnum.bad { fill: var(--error); }
 /* Short viewports (small phones in landscape): the grown win
    card still fits its sheet — compact spacing, and the
    breakdown rows flow two-up with the total spanning the full
-   width. The max-height + scroll on .win-card stays as the
-   safety net for anything taller (two praise lines, five
-   rows, long FR labels). */
+   width. The max-height cap on .win-card stays as the safety
+   net for anything taller (two praise lines, five rows, long
+   FR labels); the .win-body scrolls under the pinned .win-foot. */
 @media (max-height: 480px) {
   /* In a short viewport the sheet's stage IS the screen, so an
      over-tall card would clip its own head off the top: cap it
-     at the stage and let it scroll internally instead. (In tall
-     viewports the uncapped card simply overlays the header zone,
-     fully visible — the long-standing behaviour.) */
-  .win-card { padding: 10px 14px; max-height: calc(100% - 20px); overflow-y: auto; }
+     at the stage and let the body scroll internally instead.
+     (In tall viewports the uncapped card simply overlays the
+     header zone, fully visible — the long-standing behaviour.) */
+  .win-card { max-height: calc(100% - 20px); }
+  .win-body { padding: 10px 14px 0; }
+  .win-foot { padding: 6px 14px 10px; }
   .win-head h2 { font-size: 17px; }
   .win-dismiss { width: 30px; height: 30px; min-height: 30px; }
   .win-detail { margin: 4px 0 8px; }
@@ -516,17 +527,30 @@ text.cellnum.bad { fill: var(--error); }
 .win-actions { display: flex; gap: 10px; }
 /* Store handoff (funnel, 2026-11-27): a slim bar under the game
    column plus a small upsell inside the win card. Presentation
-   only — no game logic lives here. */
+   only — no game logic lives here. Since the design pass
+   (2026-12-04) the bar is a single line at every width: the
+   open-in-app link, the store badge and the Android tester
+   link share it. */
 .store-handoff {
   flex: none; width: 100%; max-width: 760px; margin: 0 auto;
   display: flex; align-items: center; justify-content: center;
-  flex-wrap: wrap; gap: 6px 16px; padding: 6px 22px 10px;
+  flex-wrap: nowrap; gap: 12px; padding: 6px 12px 10px;
 }
-.store-handoff a.badge-link { display: inline-flex; line-height: 0; }
-.store-handoff img { height: 36px; width: auto; display: block; }
+.store-handoff a.badge-link { display: inline-flex; line-height: 0; flex: none; }
+.store-handoff img { height: 30px; width: auto; display: block; }
 .store-handoff a.android-test {
-  color: var(--accent-text); font-weight: 700; font-size: 0.95rem;
+  color: var(--accent-text); font-weight: 700; font-size: 13.5px;
   text-decoration: underline; text-underline-offset: 3px; white-space: nowrap;
+}
+/* One line at phone widths (design pass, 2026-12-04): the three
+   handoff items — open-in-app link, store badge, Android tester
+   link — share the strip on a single line at every width; at
+   ≤430px the strip compacts a step so all three still fit. */
+@media (max-width: 430px) {
+  .store-handoff { gap: 8px; padding-left: 6px; padding-right: 6px; }
+  .store-handoff img { height: 25px; }
+  .store-handoff a.android-test { font-size: 12px; }
+  a.open-in-app { font-size: 12px; }
 }
 .win-upsell {
   margin: 0 0 12px; padding-top: 10px; border-top: 1px solid var(--border);
@@ -915,6 +939,7 @@ text.cellnum.bad { fill: var(--error); }
   .hud-row { justify-content: center; gap: 10px; }
   .hud-row .spacer { display: none; }
   #mistakes-pill { pointer-events: auto; }
+  #draw-mode-row { pointer-events: auto; }
   /* Game messages become a small centred chip under the stats
      instead of a flow row that resizes the board. */
   .hud-msg {
@@ -931,9 +956,13 @@ text.cellnum.bad { fill: var(--error); }
      it leaves the overlay and takes its height in flow: the
      board flexes smaller by exactly the strip's height and
      every cell stays visible (the pill-reserve principle).
-     Empty, it keeps floating at zero height, as before. */
+     Empty, it keeps floating at zero height, as before. The
+     Tap/Draw toggle (design pass, 2026-12-04) is persistent
+     furniture in the same strip, so a visible toggle holds
+     the strip in flow the same way. */
   .game:has(.hud-msg:not(:empty)) .hud,
-  .game:has(#mistakes-pill.show) .hud {
+  .game:has(#mistakes-pill.show) .hud,
+  .game:has(#draw-mode-row:not([hidden])) .hud {
     position: static;
   }
   /* The generating / backup-puzzle overlays own the board's top
@@ -1141,10 +1170,34 @@ text.cellnum.bad { fill: var(--error); }
   .linkmark { fill: #A9744F; }
   .coach.invite .invite-yes:hover { background: #6FC3CB; }
 }
-#draw-mode-row { display: flex; gap: 6px; padding: 6px 2px 2px; }
+/* Input-mode segmented toggle (design pass, 2026-12-04): the
+   Tap/Draw control moved out of the pad tray — where it sat as
+   two giant full-width pills — into the HUD strip directly above
+   the board, the strip the game-message chip ("Solved!") rides.
+   A compact segmented pill: surface ground, hairline border, the
+   active segment filled with the primary-button orange. Its outer
+   height matches the action buttons (42px here; the step-down
+   tiers below mirror the .action-btn step-downs exactly). */
+#draw-mode-row {
+  display: flex; gap: 2px; padding: 2px; align-self: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+}
 #draw-mode-row[hidden] { display: none; }
-.segbtn { flex: 1; padding: 7px 0; border-radius: 999px; border: 1.5px solid var(--line, #7E7460); background: transparent; color: inherit; font: inherit; font-size: 0.92em; cursor: pointer; }
-.segbtn.active { background: var(--accent, #B44A0A); border-color: var(--accent, #B44A0A); color: #fff; font-weight: 600; }
+.segbtn {
+  flex: none; min-height: 36px; padding: 0 18px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--ink-soft);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.segbtn.active { background: var(--orange); color: var(--accent-ink); }
+@media (max-height: 920px) { .segbtn { min-height: 34px; } }
+@media (max-height: 760px) { .segbtn { min-height: 32px; } }
+@media (max-width: 767px) { .segbtn { min-height: 30px; } }
+@media (max-width: 767px) and (max-height: 700px) { .segbtn { min-height: 28px; } }
+/* Short landscape: the control column is budgeted to fit without
+   scrolling, so the toggle compacts a step there. */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1023px) {
+  .segbtn { min-height: 30px; padding: 0 12px; font-size: 12px; }
+}
 #draw-lens { position: fixed; z-index: 60; pointer-events: none; background: var(--card, #fff); color: var(--ink, #222); border: 1.5px solid var(--line, #7E7460); border-radius: 12px; padding: 6px 10px; font-size: 15px; line-height: 1.25; box-shadow: 0 4px 14px rgba(0,0,0,0.25); transform: translate(-50%, -100%); white-space: nowrap; }
 #draw-lens .lens-next { font-weight: 700; color: var(--accent, #B44A0A); }
 text.trailnum { fill: var(--accent, #B44A0A); font-weight: 700; pointer-events: none; }
@@ -1207,6 +1260,10 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
     <button type="button" class="mistakes-pill" id="mistakes-pill" aria-label="Mistakes hidden. Activate to show mistakes"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c7 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.6M6.6 6.6A16.9 16.9 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg> <span id="mistakes-pill-label">Mistakes hidden</span></button>
   </div>
   <div class="hud-msg" id="st-msg"></div>
+  <div id="draw-mode-row" hidden role="group" aria-label="Input mode">
+    <button type="button" class="segbtn" id="btn-input-tap">Tap</button>
+    <button type="button" class="segbtn" id="btn-input-draw">Draw</button>
+  </div>
 </div>
 <p class="sr-only" role="status" aria-live="polite" id="live-region"></p>
 
@@ -1227,28 +1284,32 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
     <div id="draw-lens" hidden aria-hidden="true"></div>
   </div>
   <div class="win-card" id="win" role="dialog" aria-labelledby="win-title">
-    <div class="win-head">
-      <span class="seal" aria-hidden="true">✓</span>
-      <h2 id="win-title">Path Complete</h2>
-      <span class="spacer"></span>
-      <button type="button" class="win-dismiss" id="btn-win-dismiss" aria-label="View board">⌄</button>
+    <div class="win-body">
+      <div class="win-head">
+        <span class="seal" aria-hidden="true">✓</span>
+        <h2 id="win-title">Path Complete</h2>
+        <span class="spacer"></span>
+        <button type="button" class="win-dismiss" id="btn-win-dismiss" aria-label="View board">⌄</button>
+      </div>
+      <p class="win-detail" id="win-detail"></p>
+      <div class="win-breakdown" id="win-breakdown" hidden>
+        <div class="wb-rows" id="win-breakdown-rows"></div>
+        <div class="win-praise" id="win-praise"></div>
+      </div>
+      <div class="win-upsell" id="win-upsell">
+        <span id="win-upsell-label">The full game is in the app</span>
+        <a class="badge-link" id="win-upsell-store" href="https://apps.apple.com/app/id6838450390" aria-label="Download on the App Store"><img id="win-upsell-badge" src="../assets/app-store-badge-en.svg" alt="Download on the App Store" height="32"></a>
+        <a class="android-test" id="win-upsell-android" href="../test/">Android? Join the free test</a>
+      </div>
     </div>
-    <p class="win-detail" id="win-detail"></p>
-    <div class="win-breakdown" id="win-breakdown" hidden>
-      <div class="wb-rows" id="win-breakdown-rows"></div>
-      <div class="win-praise" id="win-praise"></div>
-    </div>
-    <div class="win-share" id="win-share" hidden>
-      <button type="button" class="btn secondary" id="btn-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m6.5 8.5 5.5-5.5 5.5 5.5"/><path d="M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/></svg><span id="lbl-share">Share Result</span></button>
-    </div>
-    <div class="win-upsell" id="win-upsell">
-      <span id="win-upsell-label">The full game is in the app</span>
-      <a class="badge-link" id="win-upsell-store" href="https://apps.apple.com/app/id6838450390" aria-label="Download on the App Store"><img id="win-upsell-badge" src="../assets/app-store-badge-en.svg" alt="Download on the App Store" height="32"></a>
-      <a class="android-test" id="win-upsell-android" href="../test/">On Android? Join the free founding tester team</a>
-    </div>
-    <div class="win-actions">
-      <button type="button" class="btn primary" id="btn-again">New Puzzle</button>
-      <button type="button" class="btn secondary" id="btn-change-size">Change Size</button>
+    <div class="win-foot">
+      <div class="win-share" id="win-share" hidden>
+        <button type="button" class="btn secondary" id="btn-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m6.5 8.5 5.5-5.5 5.5 5.5"/><path d="M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/></svg><span id="lbl-share">Share Result</span></button>
+      </div>
+      <div class="win-actions">
+        <button type="button" class="btn primary" id="btn-again">New Puzzle</button>
+        <button type="button" class="btn secondary" id="btn-change-size">Change Size</button>
+      </div>
     </div>
   </div>
   <button type="button" class="win-reopen" id="btn-win-reopen" aria-label="Show win summary">✓</button>
@@ -1282,10 +1343,6 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
 </div>
 
 <div class="pad-tray">
-  <div id="draw-mode-row" hidden role="group" aria-label="Input mode">
-    <button type="button" class="segbtn" id="btn-input-tap">Tap</button>
-    <button type="button" class="segbtn" id="btn-input-draw">Draw</button>
-  </div>
   <div class="pad-head">
     <button type="button" class="stepper" id="btn-prev-num" aria-label="Previous number">‹</button>
     <button type="button" class="stepper" id="btn-next-num" aria-label="Next unplaced number">›</button>
@@ -1299,12 +1356,10 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
   </div>
 </div>
 </main>
-<div class="open-in-app-row">
-  <a class="open-in-app" id="btn-open-in-app" href="https://sixways.app/play" hidden>Open this board in the app</a>
-</div>
 <div class="store-handoff" id="store-handoff">
-  <a class="badge-link" id="handoff-store" href="https://apps.apple.com/app/id6838450390" aria-label="Download on the App Store"><img id="handoff-badge" src="../assets/app-store-badge-en.svg" alt="Download on the App Store" height="36"></a>
-  <a class="android-test" id="handoff-android" href="../test/">On Android? Join the free founding tester team</a>
+  <a class="open-in-app" id="btn-open-in-app" href="https://sixways.app/play" hidden>Open in the app</a>
+  <a class="badge-link" id="handoff-store" href="https://apps.apple.com/app/id6838450390" aria-label="Download on the App Store"><img id="handoff-badge" src="../assets/app-store-badge-en.svg" alt="Download on the App Store" height="30"></a>
+  <a class="android-test" id="handoff-android" href="../test/">Android? Join the free test</a>
 </div>
 <div class="backdrop" id="modal-settings">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -1710,7 +1765,7 @@ var STR = {
     "footerNote": "Free demo — no ads, no tracking. The full game is on the App Store.",
     "storeUpsell": "The full game is in the app",
     "storeBadgeAlt": "Download on the App Store",
-    "androidTestCta": "On Android? Join the free founding tester team",
+    "androidTestCta": "Android? Join the free test",
     "cellPrefix": "Cell {n}: ",
     "cellEmpty": "empty",
     "cellFixed": "number {n}, fixed number",
@@ -1856,7 +1911,7 @@ var STR = {
     "shareFreeplay": "Sixways — {cells}-cell {diff} completed in {time} · Score {score}",
     "shareInvite": "A Sixways board for you: {cells} cells, {diff}. Exactly one solution.",
     "shareWinTook": "This Sixways board took me {time}. Your turn:",
-    "openInApp": "Open this board in the app",
+    "openInApp": "Open in the app",
     "shareStreak": "{streak}-day streak"
   },
   fr: {
@@ -1944,7 +1999,7 @@ var STR = {
        Alexandre's QA; do not treat as final FR copy. */
     "storeUpsell": "Le jeu complet est dans l'application",
     "storeBadgeAlt": "Télécharger sur l'App Store",
-    "androidTestCta": "Sur Android ? Rejoins l'équipe gratuite des testeurs fondateurs",
+    "androidTestCta": "Android ? Test gratuit",
     "cellPrefix": "Case {n} : ",
     "cellEmpty": "vide",
     "cellFixed": "nombre {n}, nombre fixe",
@@ -2100,7 +2155,7 @@ var STR = {
        Alexandre's QA; do not treat as final FR copy. */
     "shareInvite": "Un plateau Sixways pour toi : {cells} cases, {diff}. Une solution unique.",
     "shareWinTook": "Ce plateau Sixways m'a pris {time}. À toi de jouer :",
-    "openInApp": "Ouvrir ce plateau dans l'application",
+    "openInApp": "Ouvrir dans l'app",
     "shareStreak": "série de {streak} jours"
   }
 };
@@ -3635,31 +3690,31 @@ function renderWinBreakdown(parts, cleanSolve, titleIsClean) {
     applyWinLit();
   }
   // Land at the top — the title is the celebration. showWin moves
-  // focus to the primary button when it returns; where this card
-  // can scroll, that focus would scroll its head out of view.
+  // focus to the primary button when it returns; where the card's
+  // body can scroll, that focus would scroll its head out of view.
   // Separately, the card is bottom-anchored to the stage and grows
   // upward: on portrait phone web the grown card (long FR strings)
   // can grow past the top of the screen, because the space above
   // the stage is only the header zone. Cap the card at the visible
-  // space (never looser than the short-viewport stage cap) and let
-  // it scroll internally — the same safety net the short-viewport
-  // mode uses. In the app shell the card already fits, so the cap
-  // never engages there.
+  // space (never looser than the short-viewport stage cap); the
+  // .win-body then scrolls internally under the pinned .win-foot,
+  // so Share Result and the actions stay fully visible — the same
+  // safety net the short-viewport mode uses. In the app shell the
+  // card already fits, so the cap never engages there.
   requestAnimationFrame(fitWinCard);
 }
 function fitWinCard() {
   var card = document.getElementById("win");
   if (!card || !card.classList.contains("show")) return;
+  var body = card.querySelector(".win-body");
   card.style.maxHeight = "";
-  card.style.overflowY = "";
-  card.scrollTop = 0;
+  if (body) body.scrollTop = 0;
   var rect = card.getBoundingClientRect();
   if (rect.top < 8) {
     var cap = rect.bottom - 8;
     if (card.offsetParent) cap = Math.min(cap, card.offsetParent.clientHeight - 20);
     card.style.maxHeight = Math.max(200, cap) + "px";
-    card.style.overflowY = "auto";
-    card.scrollTop = 0;
+    if (body) body.scrollTop = 0;
   }
 }
 // The fit is viewport-dependent, so an already-open card refits
