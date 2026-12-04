@@ -247,7 +247,9 @@ function makeSolver(cells, givens, givenByNum, links) {
       activeBudget = budget || null;
       var found = { count: 0, first: null, second: null, aborted: false };
       search(1, limit, cap, found);
-      return { count: found.count, capped: nodes > cap, aborted: found.aborted, first: found.first, second: found.second };
+      // `nodes` is observational only (gate 4's load-bearing test
+      // compares solver node counts); no generation logic reads it.
+      return { count: found.count, capped: nodes > cap, aborted: found.aborted, first: found.first, second: found.second, nodes: nodes };
     }
   };
 }
@@ -266,6 +268,214 @@ function shuffle(arr) {
     var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
   }
   return arr;
+}
+
+/* ============ Puzzle gates (production port of the board instrument) ============
+   Faithful port of the Reddit-board gate instrument (forced.py,
+   gate6.py, run_gates.py link test) to the core's puzzle shape.
+   Definitions are the instrument's, verbatim:
+   - Gate 2: forced-solve from both ends (frontier model); pass when
+     forward AND backward forced placements <= 40% of non-given cells.
+     Enforced for hard + expert.
+   - Gate 3: given spread — no run of 3+ consecutive given values
+     within 5 of either end; >= 2 givens in each third of the range.
+     Enforced for medium + hard + expert.
+   - Gate 4: every link load-bearing — remove it and recount
+     (limit 2): pass if count > 1, or the recount hits the node cap
+     (the link keeps the search tractable), or solver nodes drop
+     >= 25%. Enforced for medium + hard + expert. Uses the core
+     solver's own node counts (the instrument used its independent
+     backtracker's; the criterion is the same).
+   - Gate 6: longest locally-forced run along the solution path
+     (walk both directions; a step is locally forced iff exactly one
+     legal cell remains under the gate-2 legality model; givens are
+     pins inside a run and do not break it). Fail when the longest
+     run >= the tier limit: hard/expert round(6*sqrt(N/36)),
+     medium round(9*sqrt(N/36)), easy exempt.
+   Gate 1 (uniqueness) is the generator's existing strict proof and
+   is not re-checked here. Gate 5 (node floor) is a pool-selection
+   rule for hand-picked boards; its production analogue is the deal
+   loop's rejection sampling itself.
+   This function set is pure: no RNG, no clock, no mutation of the
+   puzzle. It NEVER runs inside the seeded chain — a seed's board is
+   a pure function of the seed, forever; the gates only decide which
+   freshly drawn seeds get dealt. */
+
+function gateBuildModel(p) {
+  var linkOf = new Map();
+  p.links.forEach(function (ek) {
+    var parts = ek.split("-"), a = +parts[0], b = +parts[1];
+    if (!linkOf.has(a)) linkOf.set(a, []);
+    if (!linkOf.has(b)) linkOf.set(b, []);
+    linkOf.get(a).push(b); linkOf.get(b).push(a);
+  });
+  return { cells: p.cells, N: p.N, givenNum: p.givens, givenCell: p.givenByNum, linkOf: linkOf };
+}
+
+// forced.py legal_cells, verbatim semantics. numOf: Map cell->num of
+// placements (givens first); cellOf: Map num->cell.
+function gateLegalCells(model, n, numOf, cellOf) {
+  if (cellOf.has(n)) return [cellOf.get(n)];
+  var out = [];
+  var prevC = cellOf.has(n - 1) ? cellOf.get(n - 1) : null;
+  var nextC = cellOf.has(n + 1) ? cellOf.get(n + 1) : null;
+  for (var ci = 0; ci < model.cells.length; ci++) {
+    var c = model.cells[ci].id;
+    if (numOf.has(c) || model.givenNum.has(c)) continue;
+    if (prevC !== null && model.cells[c].nbrs.indexOf(prevC) === -1) continue;
+    if (nextC !== null && model.cells[c].nbrs.indexOf(nextC) === -1) continue;
+    var ok = true;
+    var partners = model.linkOf.get(c);
+    if (partners) {
+      for (var pi = 0; pi < partners.length; pi++) {
+        var partner = partners[pi];
+        if (numOf.has(partner)) {
+          if (Math.abs(numOf.get(partner) - n) !== 1) { ok = false; break; }
+        } else {
+          var can = (n - 1 >= 1 && !cellOf.has(n - 1)) || (n + 1 <= model.N && !cellOf.has(n + 1));
+          if (!can) { ok = false; break; }
+        }
+      }
+    }
+    if (ok) out.push(c);
+  }
+  return out;
+}
+
+// forced.py directional_run: returns the forced placement count.
+function gateForcedCount(model, direction) {
+  var numOf = new Map(model.givenNum), cellOf = new Map(model.givenCell);
+  var forced = 0;
+  while (true) {
+    var n;
+    if (direction > 0) {
+      var t = 0;
+      while (cellOf.has(t + 1)) t += 1;
+      n = t + 1;
+    } else {
+      var b = model.N + 1;
+      while (cellOf.has(b - 1)) b -= 1;
+      n = b - 1;
+    }
+    if (n < 1 || n > model.N) return forced;
+    var cands = gateLegalCells(model, n, numOf, cellOf);
+    if (cands.length === 1) {
+      numOf.set(cands[0], n); cellOf.set(n, cands[0]); forced++;
+    } else {
+      return forced; // 0 = contradiction (cannot happen on a proven board); >1 = first branch
+    }
+  }
+}
+
+// forced.py spread_check.
+function gateSpreadOk(model) {
+  var vals = Array.from(model.givenCell.keys()).sort(function (a, b) { return a - b; });
+  function longestRun(vs) {
+    var best = vs.length ? 1 : 0, run = best;
+    for (var i = 1; i < vs.length; i++) {
+      run = vs[i] === vs[i - 1] + 1 ? run + 1 : 1;
+      if (run > best) best = run;
+    }
+    return best;
+  }
+  var N = model.N;
+  var low = vals.filter(function (v) { return v <= 6; });
+  var high = vals.filter(function (v) { return v >= N - 5; });
+  var thirds = [0, 0, 0];
+  vals.forEach(function (v) { thirds[Math.min(2, Math.floor((v - 1) * 3 / N))]++; });
+  return longestRun(low) < 3 && longestRun(high) < 3 && thirds[0] >= 2 && thirds[1] >= 2 && thirds[2] >= 2;
+}
+
+// gate6.py walk in one direction: Map num -> locally-forced bool.
+function gate6Walk(model, solByNum, direction) {
+  var numOf = new Map(model.givenNum), cellOf = new Map(model.givenCell);
+  var out = new Map();
+  var start = direction > 0 ? 1 : model.N, end = direction > 0 ? model.N : 1, step = direction;
+  for (var n = start; direction > 0 ? n <= end : n >= end; n += step) {
+    if (cellOf.has(n)) continue;
+    var cands = gateLegalCells(model, n, numOf, cellOf);
+    out.set(n, cands.length === 1);
+    var c = solByNum[n];
+    numOf.set(c, n); cellOf.set(n, c);
+  }
+  return out;
+}
+
+function gate6LongestRun(model, solByNum) {
+  var fw = gate6Walk(model, solByNum, 1);
+  var bw = gate6Walk(model, solByNum, -1);
+  var givenVals = new Set(model.givenCell.keys());
+  var longest = 0, runStart = null, runHasForced = false;
+  for (var n = 1; n <= model.N + 1; n++) {
+    var inside = n <= model.N && (givenVals.has(n) || fw.get(n) === true || bw.get(n) === true);
+    if (inside && runStart === null) { runStart = n; runHasForced = false; }
+    if (inside && (fw.get(n) === true || bw.get(n) === true)) runHasForced = true;
+    if (!inside && runStart !== null) {
+      if (runHasForced) longest = Math.max(longest, n - runStart);
+      runStart = null;
+    }
+  }
+  return longest;
+}
+
+function gate6Limit(N, diffKey) {
+  if (diffKey === "easy") return null;
+  var base = diffKey === "medium" ? 9 : 6; // hard + expert take the hard bar
+  return Math.floor(base * Math.sqrt(N / 36) + 0.5);
+}
+
+// Gate 4 with the core solver. cap = the difficulty's node cap.
+// deadlineMs (optional): when the wall clock passes it, the test
+// stops and reports false — the recounts run outside the
+// generation budget that proved the board, and a deal must stay
+// bounded; the candidate remains available as the deal fallback.
+function gateLinksOk(p, cap, deadlineMs) {
+  if (p.links.size === 0) return true;
+  var baseSolver = makeSolver(p.cells, p.givens, p.givenByNum, p.links);
+  var base = baseSolver.count(2, cap, null);
+  if (base.count !== 1) return false; // not proven: cannot happen for a dealt board
+  var linksArr = Array.from(p.links);
+  for (var i = 0; i < linksArr.length; i++) {
+    if (deadlineMs != null && Date.now() > deadlineMs) return false;
+    var reduced = new Set(linksArr);
+    reduced.delete(linksArr[i]);
+    var s = makeSolver(p.cells, p.givens, p.givenByNum, reduced);
+    var r = s.count(2, cap, null);
+    if (r.count > 1) continue;          // uniqueness needs this link
+    if (r.capped) continue;             // search explodes without it
+    var drop = base.nodes > 0 ? (base.nodes - r.nodes) / base.nodes : 0;
+    if (drop >= 0.25) continue;         // it materially shapes the search
+    return false;                       // a decorative diamond
+  }
+  return true;
+}
+
+// Full gate verdict for a proven puzzle. Returns per-gate detail so
+// callers and tests can see exactly what failed. The cheap gates
+// (2, 3, 6) run first; gate 4's per-link recounts only run when
+// they pass — when they fail, gate4 is reported as null (not
+// evaluated) and the verdict is fail either way.
+function evaluateGates(p, deadlineMs) {
+  var model = gateBuildModel(p);
+  var N = p.N, ng = p.givens.size;
+  var fw = gateForcedCount(model, 1), bw = gateForcedCount(model, -1);
+  var fwPct = Math.round(1000 * fw / (N - ng)) / 10, bwPct = Math.round(1000 * bw / (N - ng)) / 10;
+  var hardClass = p.diff === "hard" || p.diff === "expert";
+  var gate2 = hardClass ? (fwPct <= 40 && bwPct <= 40) : true;
+  var gate3 = p.diff === "easy" ? true : gateSpreadOk(model);
+  var limit = gate6Limit(N, p.diff);
+  var run = gate6LongestRun(model, p.solByNum);
+  var gate6 = limit === null ? true : run < limit;
+  var gate4 = null;
+  if (gate2 && gate3 && gate6) {
+    var cap = Math.max(150000, DIFFS[p.diff].cap - (p.side - 4) * 125000);
+    gate4 = p.diff === "easy" ? true : gateLinksOk(p, cap, deadlineMs);
+  }
+  return {
+    pass: gate2 && gate3 && gate6 && gate4 === true,
+    gate2: gate2, gate3: gate3, gate4: gate4, gate6: gate6,
+    forwardPct: fwPct, backwardPct: bwPct, longestRun: run, gate6Limit: limit
+  };
 }
 
 /* ============ Bundled preverified paths (fallback) ============ */
@@ -360,6 +570,7 @@ function generate(side, diffKey) {
   // so a search that would finish after the deadline reports
   // unproven instead of being accepted late.
   var budget = makeBudget(20);
+  var gateFallback = null;
 
   for (var attempt = 0; attempt < 6; attempt++) {
     if (budget.isStopped()) break;
@@ -457,10 +668,18 @@ function generate(side, diffKey) {
       }
     }
     if (proven) {
-      return { cells: cells, N: N, solution: solution, solByNum: solByNum, givens: givens, givenByNum: givenByNum, links: links, side: side, diff: diffKey, fallback: false };
+      var candidate = { cells: cells, N: N, solution: solution, solByNum: solByNum, givens: givens, givenByNum: givenByNum, links: links, side: side, diff: diffKey, fallback: false };
+      // Gate acceptance (gates 2/3/4/6): a proven board that fails
+      // the gates is held as the fallback candidate while further
+      // attempts look for a gated board; availability over purity —
+      // a proven unique board is always served in preference to
+      // the by-construction floor.
+      if (evaluateGates(candidate, Date.now() + 10000).pass) return candidate;
+      if (!gateFallback) gateFallback = candidate;
     }
     // Not proven: discard this candidate entirely and try a new path.
   }
+  if (gateFallback) return gateFallback;
   // Budget exhausted without a proof: fall back to a preverified
   // puzzle rather than publishing an unchecked one.
   return buildFallbackPuzzle(side, diffKey, budget);
@@ -685,7 +904,7 @@ function generateSeededChain(side, diffKey, streamSeed, budget, seed32) {
     var path = seededHamiltonianPath(cells, rng, budget);
     if (!path) { if (budget.isStopped()) return null; continue; }
     var p = carveAndProveSeeded(cells, path, side, diffKey, rng, false, budget);
-    if (p) { if (seed32 != null) p.seed32 = seed32; return p; }
+    if (p) { if (seed32 != null) { p.seed32 = seed32; p.version = 1; } return p; }
     if (budget.isStopped()) return null;
   }
   var bundled = bundledPath(side, cells);
@@ -698,13 +917,13 @@ function generateSeededChain(side, diffKey, streamSeed, budget, seed32) {
       // unranked, not fallback); a free board must not be marked
       // fallback, or the free-play win gate would unrank a proven
       // board. Only the floor below is fallback + unranked.
-      if (seed32 != null) { carved.fallback = false; carved.seed32 = seed32; }
+      if (seed32 != null) { carved.fallback = false; carved.seed32 = seed32; carved.version = 1; }
       return carved;
     }
     if (budget.isStopped()) return null; // a fired budget rejects the seed — no floor for it
     var floor = fallbackFromPath(cells, bundled, side, diffKey);
     floor.unranked = true; // the floor is unranked in every mode
-    if (seed32 != null) floor.seed32 = seed32;
+    if (seed32 != null) { floor.seed32 = seed32; floor.version = 1; }
     return floor;
   }
   return null;
@@ -712,7 +931,432 @@ function generateSeededChain(side, diffKey, streamSeed, budget, seed32) {
 // PuzzleGenerator.generateDaily: seeded pipeline, unlimited budget,
 // seeded bundled-path carve, then the by-construction floor.
 function generateDaily(day) {
-  return generateSeededChain(DAILY_SIDE, DAILY_DIFF, dailySeed(day), null, null);
+  if (day >= DAILY_V2_CUTOVER_DAY) return generateDailyV2(day);
+  var p = generateSeededChain(DAILY_SIDE, DAILY_DIFF, dailySeed(day), null, null);
+  if (p) p.version = 1;
+  return p;
+}
+
+
+
+/* ============ Generator v2 (2026-12-04): quality by construction ============
+   v2 keeps the v1 seeded chain as its candidate source and adds a
+   deterministic post-process, so the gates become properties of
+   the board instead of a rejection lottery:
+   - Stage A/A2: link minimization - a link whose removal keeps
+     the solution count at exactly 1 is removed, so every remaining
+     link is load-bearing by construction (gate 4). Links whose
+     removal proof caps out are marked dirty and retested in
+     Stage A3 at a higher node cap; a completed count == 1 there
+     proves the link redundant and removes it.
+   - Stage B: corridor repair (gate 6). A long run is forced
+     because givens squeeze the steps - the run's own pins and
+     off-run givens on cells next to the corridor. Removing one
+     (uniqueness re-proven; a divergence pin outside the run
+     restores uniqueness when a removal breaks it) can un-force
+     the steps it was squeezing. An edit is kept only when the
+     longest bad run actually shrinks. Runs that are structural
+     (a spatially coherent path sweep, forced from the far end
+     regardless of clues) cannot be repaired this way - the
+     candidate search below rejects those paths before carving:
+     the path-only gate-6 run (endpoints given, no other clues)
+     is a lower bound on any carve of that path, because clues
+     only ever shrink legal-candidate sets.
+   - Stage C: spread repair (gate 3) by given swap.
+   - Stage D: constrained given minimization (a removal must keep
+     uniqueness AND gate 6 AND gate 3).
+   All edit counts run under deterministic node caps (never a
+   wall-clock budget), so a v2 board is a pure function of its
+   stream seed on every device. Gate definitions are the same
+   evaluateGates definitions; gate 4 holds by construction and
+   the cheap gates are verified on the finished board.
+   Versioning: v1 (generateSeeded / pre-cutover generateDaily)
+   is frozen forever; v2 boards carry version 2 in their share
+   code. The Daily cutover is day 5 (2026-12-06): days < 5 keep
+   the v1 derivation on every platform. */
+var DAILY_V2_CUTOVER_DAY = 5;
+var V2_EDIT_CAP = 1200;
+var V2_A3_CAP = 8000;
+var V2_MAX_PATHS = 48;
+
+function v2Count(p, givens, givenByNum, links, cap) {
+  var s = makeSolver(p.cells, givens, givenByNum, links);
+  return s.count(2, cap, null);
+}
+function v2Proven(p, givens, givenByNum, links, cap) {
+  var r = v2Count(p, givens, givenByNum, links, cap);
+  return (r.count === 1 && !r.capped && !r.aborted) ? r : null;
+}
+
+// Gate-6 runs with pins and forced values (gate6.py find_runs on
+// the core puzzle shape).
+function gate6Runs(p, givens, givenByNum, links) {
+  givens = givens || p.givens; givenByNum = givenByNum || p.givenByNum; links = links || p.links;
+  var probe = { cells: p.cells, N: p.N, givens: givens, givenByNum: givenByNum, links: links, solByNum: p.solByNum, side: p.side, diff: p.diff };
+  var model = gateBuildModel(probe);
+  var fw = gate6Walk(model, p.solByNum, 1);
+  var bw = gate6Walk(model, p.solByNum, -1);
+  var givenVals = new Set(givenByNum.keys());
+  var runs = [];
+  var start = null, forced = [];
+  for (var n = 1; n <= p.N + 1; n++) {
+    var isForced = n <= p.N && (fw.get(n) === true || bw.get(n) === true);
+    var inside = n <= p.N && (givenVals.has(n) || isForced);
+    if (inside && start === null) { start = n; forced = []; }
+    if (inside && isForced) forced.push(n);
+    if (!inside && start !== null) {
+      if (forced.length) {
+        var pins = [];
+        givenVals.forEach(function (v) { if (v >= start && v < n) pins.push(v); });
+        pins.sort(function (a, b) { return a - b; });
+        runs.push({ from: start, to: n - 1, length: n - start, forcedValues: forced.slice(), pins: pins });
+      }
+      start = null;
+    }
+  }
+  return runs;
+}
+
+// The cheap-gate verdict (gates 2/3/6 - all walk/arithmetic, no
+// solver recounts) for a finished v2 board. Gate 4 is not part of
+// this verdict: it holds by construction (see the header note).
+function v2CheapVerdict(p) {
+  var model = gateBuildModel(p);
+  var ng = p.N - p.givens.size;
+  var fwPct = Math.round(1000 * gateForcedCount(model, 1) / ng) / 10;
+  var bwPct = Math.round(1000 * gateForcedCount(model, -1) / ng) / 10;
+  var hardClass = p.diff === "hard" || p.diff === "expert";
+  var gate2 = hardClass ? (fwPct <= 40 && bwPct <= 40) : true;
+  var gate3 = p.diff === "easy" ? true : gateSpreadOk(model);
+  var limit = gate6Limit(p.N, p.diff);
+  var run = gate6LongestRun(model, p.solByNum);
+  var gate6 = limit === null ? true : run < limit;
+  return { pass: gate2 && gate3 && gate6, gate2: gate2, gate3: gate3, gate4: "byConstruction", gate6: gate6, forwardPct: fwPct, backwardPct: bwPct, longestRun: run, gate6Limit: limit };
+}
+
+// Canonical link order: numeric by endpoints. (A plain string
+// sort would order "10-2" before "2-3"; the Swift port's edge
+// keys are a*1000+b ints and sort numerically, so both ports
+// iterate links in this order.)
+function linkKeyCmp(a, b) {
+  var pa = a.split("-"), pb = b.split("-");
+  return (pa[0] - pb[0]) || (pa[1] - pb[1]);
+}
+
+function v2PostProcess(p) {
+  var cap = V2_EDIT_CAP;
+  var givens = new Map(p.givens), givenByNum = new Map(p.givenByNum), links = new Set(p.links);
+  var limit = gate6Limit(p.N, p.diff);
+  var stats = { counts: 0, removedGivens: 0, removedLinks: 0, corridorRounds: 0, spreadRounds: 0, addedGivens: 0 };
+  function P(g, gb, l) { stats.counts++; return v2Proven(p, g, gb, l, cap); }
+  function C(g, gb, l, cp) { stats.counts++; return v2Count(p, g, gb, l, cp || cap); }
+
+  var dirtyLinks = new Set();
+  function testLinkRemoval(lset, key) {
+    var l2 = new Set(lset); l2.delete(key);
+    var r = C(givens, givenByNum, l2);
+    if (r.count === 1 && !r.capped && !r.aborted) return { ok: true, set: l2 };
+    if (r.capped) dirtyLinks.add(key); else dirtyLinks.delete(key);
+    return { ok: false };
+  }
+  function minimizeLinks() {
+    for (var pass = 0; pass < 4; pass++) {
+      var changed = false;
+      var keys = Array.from(links).sort(linkKeyCmp);
+      for (var i = 0; i < keys.length; i++) {
+        var t = testLinkRemoval(links, keys[i]);
+        if (t.ok) { links = t.set; dirtyLinks.delete(keys[i]); changed = true; stats.removedLinks++; }
+      }
+      if (!changed) break;
+    }
+  }
+
+  // Stage A: link minimization.
+  minimizeLinks();
+
+  // Stage B: corridor repair (see the header note).
+  if (limit !== null) {
+    var longestBad = function () {
+      var runs = gate6Runs(p, givens, givenByNum, links);
+      var worst = 0;
+      for (var i = 0; i < runs.length; i++) if (runs[i].length >= limit && runs[i].length > worst) worst = runs[i].length;
+      return { worst: worst, runs: runs };
+    };
+    for (var round = 0; round < 16; round++) {
+      var lb = longestBad();
+      if (!lb.worst) break;
+      stats.corridorRounds++;
+      var R = null;
+      for (var ri = 0; ri < lb.runs.length; ri++) if (lb.runs[ri].length === lb.worst) { R = lb.runs[ri]; break; }
+      var mid = (R.from + R.to) / 2;
+      var runCells = new Set(), adjCells = new Set();
+      for (var v = R.from; v <= R.to; v++) runCells.add(p.solByNum[v]);
+      runCells.forEach(function (c) {
+        p.cells[c].nbrs.forEach(function (nb) { if (!runCells.has(nb)) adjCells.add(nb); });
+      });
+      var pinSet = new Set();
+      R.pins.forEach(function (v) { if (v !== 1 && v !== p.N) pinSet.add(v); });
+      var candVals = Array.from(pinSet).sort(function (a, b) { return (Math.abs(a - mid) - Math.abs(b - mid)) || (a - b); });
+      var blockers = [];
+      givens.forEach(function (num, cell) {
+        if (num === 1 || num === p.N || pinSet.has(num)) return;
+        if (adjCells.has(cell)) blockers.push(num);
+      });
+      blockers.sort(function (a, b) { return (Math.abs(a - mid) - Math.abs(b - mid)) || (a - b); });
+      candVals = candVals.concat(blockers);
+      var progress = false;
+      for (var ci = 0; ci < candVals.length && !progress; ci++) {
+        var val = candVals[ci];
+        var cell2 = givenByNum.get(val);
+        var g2 = new Map(givens), gb2 = new Map(givenByNum);
+        g2.delete(cell2); gb2.delete(val);
+        var rr = C(g2, gb2, links);
+        if (rr.count === 1 && !rr.capped && !rr.aborted) {
+          var keepG = givens, keepGb = givenByNum;
+          givens = g2; givenByNum = gb2;
+          if (longestBad().worst < lb.worst) progress = true;
+          else { givens = keepG; givenByNum = keepGb; }
+          continue;
+        }
+        if (rr.capped || rr.aborted || rr.count === 0) continue;
+        var cand = null;
+        var foundCands = [rr.first, rr.second];
+        for (var fi = 0; fi < 2 && !cand; fi++) {
+          var fc = foundCands[fi];
+          if (!fc) continue;
+          var differs = false;
+          for (var cj = 0; cj < p.N; cj++) if (fc[cj] !== p.solution.get(p.cells[cj].id)) { differs = true; break; }
+          if (differs) cand = fc;
+        }
+        if (!cand) continue;
+        for (var u = 1; u <= p.N && !progress; u++) {
+          if (u >= R.from && u <= R.to) continue;
+          if (gb2.has(u)) continue;
+          var solCell = p.solByNum[u];
+          if (cand[solCell] === u) continue;
+          var g3 = new Map(g2), gb3 = new Map(gb2);
+          g3.set(solCell, u); gb3.set(u, solCell);
+          var r3 = C(g3, gb3, links);
+          if (r3.count !== 1 || r3.capped || r3.aborted) continue;
+          var keepG2 = givens, keepGb2 = givenByNum;
+          givens = g3; givenByNum = gb3;
+          if (longestBad().worst < lb.worst) { stats.addedGivens++; progress = true; }
+          else { givens = keepG2; givenByNum = keepGb2; }
+        }
+      }
+      if (progress) continue;
+      var linkKeys = Array.from(links).sort(linkKeyCmp);
+      for (var li = 0; li < linkKeys.length && !progress; li++) {
+        var parts = linkKeys[li].split("-"), la = +parts[0], lb2 = +parts[1];
+        if (!runCells.has(la) && !runCells.has(lb2) && !adjCells.has(la) && !adjCells.has(lb2)) continue;
+        var l2 = new Set(links); l2.delete(linkKeys[li]);
+        var rl = C(givens, givenByNum, l2);
+        if (rl.count !== 1 || rl.capped || rl.aborted) continue;
+        var keepL = links;
+        links = l2;
+        if (longestBad().worst < lb.worst) progress = true;
+        else links = keepL;
+      }
+      if (!progress) break;
+    }
+  }
+
+  // Stage C: spread repair by given swap.
+  if (p.diff !== "easy") {
+    for (var sround = 0; sround < 6; sround++) {
+      var probe = { cells: p.cells, N: p.N, givens: givens, givenByNum: givenByNum, links: links, solByNum: p.solByNum, side: p.side, diff: p.diff };
+      if (gateSpreadOk(gateBuildModel(probe))) break;
+      stats.spreadRounds++;
+      var vals = Array.from(givenByNum.keys()).sort(function (a, b) { return a - b; });
+      var thirds = [0, 0, 0];
+      vals.forEach(function (v) { thirds[Math.min(2, Math.floor((v - 1) * 3 / p.N))]++; });
+      var deficient = -1;
+      for (var ti = 0; ti < 3; ti++) if (thirds[ti] < 2) { deficient = ti; break; }
+      var adds = [];
+      if (deficient >= 0) {
+        for (var av = 1; av <= p.N; av++) {
+          if (Math.min(2, Math.floor((av - 1) * 3 / p.N)) === deficient && !givenByNum.has(av)) adds.push(av);
+        }
+      }
+      var rems = [];
+      for (var rvi = 0; rvi < vals.length; rvi++) {
+        var rv0 = vals[rvi];
+        if (rv0 === 1 || rv0 === p.N) continue;
+        var tt = Math.min(2, Math.floor((rv0 - 1) * 3 / p.N));
+        if (thirds[tt] > 2 || rv0 <= 6 || rv0 >= p.N - 5) rems.push(rv0);
+      }
+      var sProgress = false;
+      swapLoop:
+      for (var rj = 0; rj < rems.length; rj++) {
+        var addList = adds.length ? adds : [null];
+        for (var aj = 0; aj < addList.length; aj++) {
+          var rv = rems[rj], av2 = addList[aj];
+          var g4 = new Map(givens), gb4 = new Map(givenByNum);
+          g4.delete(givenByNum.get(rv)); gb4.delete(rv);
+          if (av2 !== null) { g4.set(p.solByNum[av2], av2); gb4.set(av2, p.solByNum[av2]); }
+          if (!P(g4, gb4, links)) continue;
+          var probe2 = { cells: p.cells, N: p.N, givens: g4, givenByNum: gb4, links: links, solByNum: p.solByNum, side: p.side, diff: p.diff };
+          var thirds2 = [0, 0, 0];
+          gb4.forEach(function (cell, v) { thirds2[Math.min(2, Math.floor((v - 1) * 3 / p.N))]++; });
+          var thirdsOk = thirds2[0] >= 2 && thirds2[1] >= 2 && thirds2[2] >= 2;
+          if (gateSpreadOk(gateBuildModel(probe2)) || thirdsOk) {
+            if (av2 !== null) stats.addedGivens++;
+            givens = g4; givenByNum = gb4; sProgress = true;
+            break swapLoop;
+          }
+        }
+      }
+      if (!sProgress) break;
+    }
+  }
+
+  // Stage A2: re-minimize links if stages B/C added any given.
+  if (stats.addedGivens > 0) {
+    links.forEach(function (key) { dirtyLinks.add(key); });
+    minimizeLinks();
+  }
+
+  // Stage A3: retest dirty links at the higher cap.
+  var dirty = Array.from(dirtyLinks).sort(linkKeyCmp);
+  for (var di = 0; di < dirty.length; di++) {
+    var dkey = dirty[di];
+    if (!links.has(dkey)) continue;
+    var dl = new Set(links); dl.delete(dkey);
+    var dr = C(givens, givenByNum, dl, V2_A3_CAP);
+    if (dr.count === 1 && !dr.capped && !dr.aborted) { links = dl; stats.removedLinks++; }
+  }
+
+  // Stage D: constrained given minimization (one pass).
+  var okAfter = function (g, gb, l) {
+    if (limit !== null) {
+      var runs = gate6Runs(p, g, gb, l);
+      for (var i = 0; i < runs.length; i++) if (runs[i].length >= limit) return false;
+    }
+    if (p.diff !== "easy") {
+      var probe = { cells: p.cells, N: p.N, givens: g, givenByNum: gb, links: l, solByNum: p.solByNum, side: p.side, diff: p.diff };
+      if (!gateSpreadOk(gateBuildModel(probe))) return false;
+    }
+    return true;
+  };
+  var dVals = Array.from(givenByNum.keys()).sort(function (a, b) { return a - b; });
+  for (var dvi = 0; dvi < dVals.length; dvi++) {
+    var dv = dVals[dvi];
+    if (dv === 1 || dv === p.N) continue;
+    var dCell = givenByNum.get(dv);
+    var dg = new Map(givens), dgb = new Map(givenByNum);
+    dg.delete(dCell); dgb.delete(dv);
+    var dRes = C(dg, dgb, links);
+    if (dRes.count === 1 && !dRes.capped && !dRes.aborted && okAfter(dg, dgb, links)) {
+      givens = dg; givenByNum = dgb; stats.removedGivens++;
+    }
+  }
+
+  var out = { cells: p.cells, N: p.N, solution: p.solution, solByNum: p.solByNum, givens: givens, givenByNum: givenByNum, links: links, side: p.side, diff: p.diff, fallback: !!p.fallback, seed32: p.seed32, version: 2 };
+  // Gate 4 "by construction" holds only for links whose removal
+  // proof COMPLETED (count 1 -> removed; count >= 2 -> proven
+  // load-bearing). A link whose every removal proof capped out
+  // is unproven: the board may still be dealt as best effort,
+  // but it must not be reported as gate-4-passing.
+  var gate4Proven = true;
+  dirtyLinks.forEach(function (key) { if (links.has(key)) gate4Proven = false; });
+  return { puzzle: out, verdict: v2CheapVerdict(out), stats: stats, gate4Proven: gate4Proven };
+}
+
+// Path-only gate-6 run: endpoints given, no other clues. A lower
+// bound on the run of any carve of this path (clues only shrink
+// legal-candidate sets, which can only force more steps).
+function v2PathOnlyRun(cells, path, diff) {
+  var N = cells.length;
+  var limit = gate6Limit(N, diff);
+  if (limit === null) return 0;
+  var givens = new Map(), givenByNum = new Map();
+  var solByNum = new Array(N + 1);
+  path.forEach(function (cell, i) { solByNum[i + 1] = cell; });
+  givens.set(path[0], 1); givenByNum.set(1, path[0]);
+  givens.set(path[N - 1], N); givenByNum.set(N, path[N - 1]);
+  var probe = { cells: cells, N: N, givens: givens, givenByNum: givenByNum, links: new Set(), solByNum: solByNum, side: 0, diff: diff };
+  return gate6LongestRun(gateBuildModel(probe), solByNum);
+}
+
+// The v2 candidate search over one stream. With a budget, returns
+// null when the budget fires (the seed is rejected, never altered);
+// a completed run returns exactly the unlimited run's board: the
+// first all-gates board in stream order, else the best-effort
+// board (fewest failed cheap gates, then shortest run, then
+// earliest). Post-processing never reads the budget - its edit
+// caps are deterministic node caps - so it cannot make the result
+// budget-dependent.
+function generateV2Board(side, diffKey, streamSeed, budget) {
+  budget = budget || unlimitedBudget();
+  var rng = makeSeededRNG(streamSeed);
+  var cells = buildGrid(side);
+  var N = cells.length;
+  var limit = gate6Limit(N, diffKey);
+  var best = null;
+  for (var a = 0; a < V2_MAX_PATHS; a++) {
+    if (budget.isStopped()) return null;
+    var path = seededHamiltonianPath(cells, rng, budget);
+    if (!path) { if (budget.isStopped()) return null; continue; }
+    if (limit !== null && v2PathOnlyRun(cells, path, diffKey) >= limit - 1) continue;
+    var raw = carveAndProveSeeded(cells, path, side, diffKey, rng, false, budget);
+    if (!raw) { if (budget.isStopped()) return null; continue; }
+    var res = v2PostProcess(raw);
+    if (budget.isStopped()) return null;
+    if (res.verdict.pass && res.gate4Proven) return res.puzzle;
+    var failed = (res.verdict.gate2 ? 0 : 1) + (res.verdict.gate3 ? 0 : 1) + (res.verdict.gate6 ? 0 : 1) + (res.gate4Proven ? 0 : 1);
+    if (!best || failed < best.failed || (failed === best.failed && res.verdict.longestRun < best.run)) {
+      best = { puzzle: res.puzzle, failed: failed, run: res.verdict.longestRun };
+    }
+  }
+  return best ? best.puzzle : null;
+}
+
+// generateSeededV2: the unlimited v2 pipeline for a free-play
+// seed - a v2 code's board is a pure function of the code.
+function generateSeededV2(side, diffKey, seed32) {
+  var p = generateV2Board(side, diffKey, freeStreamSeed(seed32), null);
+  if (p) { p.seed32 = seed32 >>> 0; return p; }
+  // No carve succeeded in the path budget (essentially
+  // unreachable): serve the v1 chain's board for this seed,
+  // stamped v2 only in identity - it is still solver-proven.
+  var fb = generateSeededChain(side, diffKey, freeStreamSeed(seed32), null, seed32 >>> 0);
+  if (fb) fb.version = 2;
+  return fb;
+}
+function generateSeededV2Attempt(side, diffKey, seed32, budgetSeconds) {
+  var p = generateV2Board(side, diffKey, freeStreamSeed(seed32), makeBudget(budgetSeconds || 20));
+  if (p) p.seed32 = seed32 >>> 0;
+  return p;
+}
+// Dealing a NEW v2 board: same discipline as dealSeeded (budgeted
+// attempts, then the unlimited chain for the last seed) - every
+// dealt board passes the gates unless the whole draw exhausts,
+// in which case the best-effort board from the last completed
+// attempt is dealt (still proven unique, still v2-processed).
+function dealSeededV2(side, diffKey, drawSeed) {
+  var seed = 0;
+  var fallback = null;
+  for (var i = 0; i < 6; i++) {
+    seed = drawSeed() >>> 0;
+    var p = generateSeededV2Attempt(side, diffKey, seed, 20);
+    if (!p) continue;
+    if (p.fallback) return p;
+    if (v2CheapVerdict(p).pass) return p;
+    if (!fallback) fallback = p;
+  }
+  if (fallback) return fallback;
+  return generateSeededV2(side, diffKey, seed);
+}
+
+// The Daily Race from the cutover day: v2 pipeline over the
+// deterministic candidate stream of the day number (the same
+// SplitMix64 stream seed as v1; the search inside is v2's).
+function generateDailyV2(day) {
+  var p = generateV2Board(DAILY_SIDE, DAILY_DIFF, dailySeed(day), null);
+  if (p) return p;
+  var fb = generateSeededChain(DAILY_SIDE, DAILY_DIFF, dailySeed(day), null, null);
+  if (fb) fb.version = 2;
+  return fb;
 }
 
 /* ============ Share-link board codes (format v1) ============ */
@@ -723,7 +1367,7 @@ function generateDaily(day) {
 // for URLs); decoding is liberal (case, hyphens, whitespace, O/I/L
 // aliases). FREE_SALT domain-separates free-play stream seeds from
 // the daily's seed space.
-var BOARD_CODE_VERSION = 1;
+var BOARD_CODE_VERSION = 2; // max KNOWN version (v1 frozen, v2 current)
 var BOARD_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 var FREE_SALT = 0x5369787761797342n; // "SixwaysB"
 var BOARD_DIFF_KEYS = ["easy", "medium", "hard", "expert"];
@@ -749,11 +1393,25 @@ function generateSeededAttempt(side, diffKey, seed32, budgetSeconds) {
 // rather than a board whose code lies.
 function dealSeeded(side, diffKey, drawSeed) {
   var seed = 0;
-  for (var i = 0; i < 3; i++) {
+  var gateFallback = null;
+  // Gate acceptance (gates 2/3/4/6, 2026-12-04): up to 6 drawn
+  // seeds are tried under the same 20 s budget discipline; a seed
+  // whose board is proven unique but fails the gates is rejected
+  // as a DEAL (its board remains exactly what its code names —
+  // generateSeeded is untouched) and the first such board is held
+  // as the fallback. If no drawn seed deals a gated board, the
+  // held proven board is dealt; if no seed proved at all, the
+  // last seed is dealt anyway through the unlimited chain, as
+  // before — correctness over speed, once, rather than a board
+  // whose code lies.
+  for (var i = 0; i < 6; i++) {
     seed = drawSeed() >>> 0;
     var p = generateSeededAttempt(side, diffKey, seed, 20);
-    if (p) return p;
+    if (!p) continue;
+    if (p.fallback || evaluateGates(p, Date.now() + 30000).pass) return p;
+    if (!gateFallback) gateFallback = p;
   }
+  if (gateFallback) return gateFallback;
   return generateSeeded(side, diffKey, seed);
 }
 // Check character over GF(32): the field GF(2)[x]/(x^5+x^2+1), in
@@ -795,7 +1453,8 @@ function encodeBoardCode(fields) {
   if (sideCode < 0 || sideCode > 2 || diffCode < 0) return null;
   var field = modeBit ? (fields.day + 4096) : (fields.seed32 >>> 0);
   if (modeBit && (!Number.isInteger(fields.day) || field < 0 || field > 8191)) return null;
-  var P = (((BOARD_CODE_VERSION * 2 + modeBit) * 4 + sideCode) * 4 + diffCode) * 4294967296 + field;
+  var version = fields.version != null ? fields.version : 1;
+  var P = (((version * 2 + modeBit) * 4 + sideCode) * 4 + diffCode) * 4294967296 + field;
   var digits = [];
   for (var i = 7; i >= 0; i--) { digits[i] = P % 32; P = Math.floor(P / 32); }
   var out = "";
@@ -838,13 +1497,16 @@ function decodeBoardCode(input) {
     // carrying other bits still names — and rewrites to — the
     // one canonical code for the day.
     var day = field - 4096;
-    return { ok: true, version: version, mode: "daily", side: 4,
+    // A daily's canonical version is a function of its day (the
+    // cutover), whatever version bits a hand-crafted alias carries.
+    var dayVersion = day >= DAILY_V2_CUTOVER_DAY ? 2 : 1;
+    return { ok: true, version: dayVersion, mode: "daily", side: 4,
       diffKey: "medium", day: day,
-      code: encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: day }) };
+      code: encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: day, version: dayVersion }) };
   }
   return { ok: true, version: version, mode: "free", side: sideCode + 4,
     diffKey: BOARD_DIFF_KEYS[diffCode], seed32: field,
-    code: encodeBoardCode({ mode: "free", side: sideCode + 4, diffKey: BOARD_DIFF_KEYS[diffCode], seed32: field }) };
+    code: encodeBoardCode({ mode: "free", side: sideCode + 4, diffKey: BOARD_DIFF_KEYS[diffCode], seed32: field, version: version }) };
 }
 
 /* ============ Phase 2: daily history (DailyRacePolicy) ============ */
@@ -969,6 +1631,25 @@ var SixwaysCore = {
   generateSeeded: generateSeeded,
   generateSeededAttempt: generateSeededAttempt,
   dealSeeded: dealSeeded,
+  gateBuildModel: gateBuildModel,
+  gateLegalCells: gateLegalCells,
+  gateForcedCount: gateForcedCount,
+  gateSpreadOk: gateSpreadOk,
+  gate6Walk: gate6Walk,
+  gate6LongestRun: gate6LongestRun,
+  gate6Limit: gate6Limit,
+  gateLinksOk: gateLinksOk,
+  evaluateGates: evaluateGates,
+  gate6Runs: gate6Runs,
+  v2CheapVerdict: v2CheapVerdict,
+  v2PostProcess: v2PostProcess,
+  v2PathOnlyRun: v2PathOnlyRun,
+  generateV2Board: generateV2Board,
+  generateSeededV2: generateSeededV2,
+  generateSeededV2Attempt: generateSeededV2Attempt,
+  dealSeededV2: dealSeededV2,
+  generateDailyV2: generateDailyV2,
+  DAILY_V2_CUTOVER_DAY: DAILY_V2_CUTOVER_DAY,
   BOARD_CODE_VERSION: BOARD_CODE_VERSION,
   BOARD_CODE_ALPHABET: BOARD_CODE_ALPHABET,
   FREE_SALT: FREE_SALT,
