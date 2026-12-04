@@ -1175,7 +1175,10 @@ text.cellnum.bad { fill: var(--error); }
    two giant full-width pills — into the HUD strip directly above
    the board, the strip the game-message chip ("Solved!") rides.
    A compact segmented pill: surface ground, hairline border, the
-   active segment filled with the primary-button orange. Its outer
+   active segment filled with accent-primary (the button-accent
+   token: brand orange + cream ink measures 4.32:1 in light, below
+   AA — accent-primary is the canonical filled-button value,
+   5.27:1 light / 6.39:1 dark; a11y fix 2026-12-05). Its outer
    height matches the action buttons (42px here; the step-down
    tiers below mirror the .action-btn step-downs exactly). */
 #draw-mode-row {
@@ -1188,7 +1191,7 @@ text.cellnum.bad { fill: var(--error); }
   background: transparent; color: var(--ink-soft);
   font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.segbtn.active { background: var(--orange); color: var(--accent-ink); }
+.segbtn.active { background: var(--accent); color: var(--accent-ink); }
 @media (max-height: 920px) { .segbtn { min-height: 34px; } }
 @media (max-height: 760px) { .segbtn { min-height: 32px; } }
 @media (max-width: 767px) { .segbtn { min-height: 30px; } }
@@ -1261,8 +1264,8 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
   </div>
   <div class="hud-msg" id="st-msg"></div>
   <div id="draw-mode-row" hidden role="group" aria-label="Input mode">
-    <button type="button" class="segbtn" id="btn-input-tap">Tap</button>
-    <button type="button" class="segbtn" id="btn-input-draw">Draw</button>
+    <button type="button" class="segbtn" id="btn-input-tap" aria-pressed="true">Tap</button>
+    <button type="button" class="segbtn" id="btn-input-draw" aria-pressed="false">Draw</button>
   </div>
 </div>
 <p class="sr-only" role="status" aria-live="polite" id="live-region"></p>
@@ -5990,6 +5993,8 @@ function updateDrawUI() {
   row.hidden = false;
   document.getElementById("btn-input-tap").classList.toggle("active", inputMode === "tap");
   document.getElementById("btn-input-draw").classList.toggle("active", inputMode === "draw");
+  document.getElementById("btn-input-tap").setAttribute("aria-pressed", inputMode === "tap" ? "true" : "false");
+  document.getElementById("btn-input-draw").setAttribute("aria-pressed", inputMode === "draw" ? "true" : "false");
 }
 document.getElementById("btn-input-tap").addEventListener("click", function () { inputMode = "tap"; updateDrawUI(); });
 document.getElementById("btn-input-draw").addEventListener("click", function () { if (drawAvailable()) { inputMode = "draw"; updateDrawUI(); } });
