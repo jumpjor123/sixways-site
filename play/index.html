@@ -1141,6 +1141,14 @@ text.cellnum.bad { fill: var(--error); }
   .linkmark { fill: #A9744F; }
   .coach.invite .invite-yes:hover { background: #6FC3CB; }
 }
+#draw-mode-row { display: flex; gap: 6px; padding: 6px 2px 2px; }
+#draw-mode-row[hidden] { display: none; }
+.segbtn { flex: 1; padding: 7px 0; border-radius: 999px; border: 1.5px solid var(--line, #7E7460); background: transparent; color: inherit; font: inherit; font-size: 0.92em; cursor: pointer; }
+.segbtn.active { background: var(--accent, #B44A0A); border-color: var(--accent, #B44A0A); color: #fff; font-weight: 600; }
+#draw-lens { position: fixed; z-index: 60; pointer-events: none; background: var(--card, #fff); color: var(--ink, #222); border: 1.5px solid var(--line, #7E7460); border-radius: 12px; padding: 6px 10px; font-size: 15px; line-height: 1.25; box-shadow: 0 4px 14px rgba(0,0,0,0.25); transform: translate(-50%, -100%); white-space: nowrap; }
+#draw-lens .lens-next { font-weight: 700; color: var(--accent, #B44A0A); }
+text.trailnum { fill: var(--accent, #B44A0A); font-weight: 700; pointer-events: none; }
+circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; pointer-events: none; }
 </style>
   <link rel="stylesheet" href="web-landscape.css">
 </head>
@@ -1159,6 +1167,7 @@ text.cellnum.bad { fill: var(--error); }
         <div class="menu" id="menu" role="menu" hidden>
           <label class="menu-row toggle"><input type="checkbox" id="chk-errors" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span> <span id="lbl-show-mistakes">Show Mistakes</span></label>
           <label class="menu-row toggle"><input type="checkbox" id="chk-sound" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg></span> <span id="lbl-sound">Sound</span></label>
+          <label class="menu-row toggle" id="row-draw-toggle" hidden><input type="checkbox" id="chk-draw" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c4-1 3-3 9-9l4-4a2.1 2.1 0 0 0-3-3l-4 4c-6 6-5 5-6 12z"/><path d="M13.5 6.5l3 3"/></svg></span> <span id="lbl-draw">Draw to place (experimental)</span></label>
           <button type="button" class="menu-row" id="btn-new" role="menuitem"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span> <span id="lbl-new-puzzle">New Puzzle…</span></button>
           <button type="button" class="menu-row" id="btn-share-puzzle" role="menuitem" hidden><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m6.5 8.5 5.5-5.5 5.5 5.5"/><path d="M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/></svg></span> <span id="lbl-share-puzzle">Share This Puzzle</span></button>
           <button type="button" class="menu-row" id="btn-info" role="menuitem" aria-expanded="false"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5M12 8h.01"/></svg></span> <span id="lbl-puzzle-info">Puzzle Info</span></button>
@@ -1215,6 +1224,7 @@ text.cellnum.bad { fill: var(--error); }
   <div class="toast" id="toast">Loaded a verified backup puzzle.</div>
   <div class="board-scroll" id="board-scroll">
     <svg id="board" role="group" aria-label="Sixways hexagonal board. Tab to a cell, then press Enter or Space to place the selected number. Arrow keys move between cells."></svg>
+    <div id="draw-lens" hidden aria-hidden="true"></div>
   </div>
   <div class="win-card" id="win" role="dialog" aria-labelledby="win-title">
     <div class="win-head">
@@ -1272,6 +1282,10 @@ text.cellnum.bad { fill: var(--error); }
 </div>
 
 <div class="pad-tray">
+  <div id="draw-mode-row" hidden role="group" aria-label="Input mode">
+    <button type="button" class="segbtn" id="btn-input-tap">Tap</button>
+    <button type="button" class="segbtn" id="btn-input-draw">Draw</button>
+  </div>
   <div class="pad-head">
     <button type="button" class="stepper" id="btn-prev-num" aria-label="Previous number">‹</button>
     <button type="button" class="stepper" id="btn-next-num" aria-label="Next unplaced number">›</button>
@@ -1830,6 +1844,9 @@ var STR = {
     "winStreak30": "Thirty days in a row! 🔥",
     "winStreak100": "One hundred days in a row! 🔥",
     "soundLabel": "Sound",
+    "drawToggleLabel": "Draw to place (experimental)",
+    "inputTap": "Tap",
+    "inputDraw": "Draw",
     "shareCopied": "Copied!",
     "sharePuzzle": "Share This Puzzle",
     "linkBadCode": "That board code doesn't check out — it may have been copied incompletely. Your game is unchanged.",
@@ -2065,6 +2082,9 @@ var STR = {
     "winStreak30": "Trente jours d'affilée ! 🔥",
     "winStreak100": "Cent jours d'affilée ! 🔥",
     "soundLabel": "Son",
+    "drawToggleLabel": "Dessiner pour placer (expérimental)",
+    "inputTap": "Toucher",
+    "inputDraw": "Dessiner",
     "shareCopied": "Copié !",
     /* DRAFT FR (2026-11-30, share-link batch) — the sharePuzzle /
        linkBadCode / linkFutureVersion strings are drafts pending
@@ -2140,6 +2160,9 @@ function applyLanguage() {
   document.getElementById("btn-menu").setAttribute("aria-label", t("menuAria"));
   document.getElementById("lbl-show-mistakes").textContent = t("showMistakes");
   document.getElementById("lbl-sound").textContent = t("soundLabel");
+  document.getElementById("lbl-draw").textContent = t("drawToggleLabel");
+  document.getElementById("btn-input-tap").textContent = t("inputTap");
+  document.getElementById("btn-input-draw").textContent = t("inputDraw");
   document.getElementById("lbl-new-puzzle").textContent = t("newPuzzleMenu");
   document.getElementById("lbl-share-puzzle").textContent = t("sharePuzzle");
   document.getElementById("btn-open-in-app").textContent = t("openInApp");
@@ -2478,6 +2501,19 @@ function currentElapsedMs() { return elapsedAccum + (startedAt !== null ? perfor
 function fmtTime(ms) {
   var s = Math.floor(ms / 1000);
   return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+}
+/* Win-share time (Alexandre QA fix, 2026-12-04): the share
+   sentence carries its units — EN "2m 23s" / "47s", FR
+   "2 min 23 s" / "47 s" — where the bare m:ss reads as a ratio
+   out of context. fmtTime above stays untouched on purpose:
+   the Daily share string is frozen as shipped and the HUD
+   clock keeps the colon form. Minutes are unbounded
+   ("61m 1s" / "61 min 1 s"); zero minutes are never shown. */
+function fmtShareTime(ms) {
+  var s = Math.floor(ms / 1000);
+  var m = Math.floor(s / 60), r = s % 60;
+  if (lang === "fr") return m > 0 ? m + " min " + r + " s" : r + " s";
+  return m > 0 ? m + "m " + r + "s" : r + "s";
 }
 /* Best-time view: tapping the clock chip (Free Play only) swaps the
    live elapsed time for the standing best time of the current size x
@@ -3726,7 +3762,7 @@ function buildShareText() {
     }) + "\n" + t("shareAppLine") + "\n" + (currentBoardLink() || "https://sixways.app/play");
   }
   return t("shareWinTook", {
-    time: fmtTime(elapsedAccum)
+    time: fmtShareTime(elapsedAccum)
   }) + "\n" + (currentBoardLink() || "https://sixways.app/play");
 }
 var shareFlashTimer = null;
@@ -3878,6 +3914,7 @@ function materializePuzzle(d) {
 }
 
 function commitPuzzle(puzzle) {
+  if (typeof updateDrawUI === "function") setTimeout(updateDrawUI, 0);
   // Board + settings commit together, here and nowhere else.
   G = puzzle;
   window.__swPlayFired = false; // funnel counting: a fresh board may count one game start (see placeNum)
@@ -4090,6 +4127,7 @@ var viewedDailyFromLink = false; // the viewed non-today daily arrived by link
 var bootLinkParam = false;
 
 function setModeChrome(next) {
+  if (typeof updateDrawUI === "function") setTimeout(updateDrawUI, 0);
   document.getElementById("mode-free").setAttribute("aria-pressed", next === "free" ? "true" : "false");
   document.getElementById("mode-daily").setAttribute("aria-pressed", next === "daily" ? "true" : "false");
   hideWin();
@@ -5857,6 +5895,252 @@ document.getElementById("chk-sound").addEventListener("change", function (ev) {
     try { var p = winAudioCtx.suspend(); if (p && p.catch) p.catch(function () {}); }
     catch (e) { /* garnish */ }
   }
+});
+
+
+/* ---------- Draw-a-path input (prototype, 2026-12-04) ----------
+   Opt-in Free Play input mode: press a placed number and drag;
+   each adjacent empty cell the finger enters takes the next
+   number; drag back over the trail to retract; lift to commit
+   the stroke as ONE undo step. Tap remains the canonical input
+   everywhere; the Daily Race has no draw mode.
+
+   OFF SWITCH (three layers, Jordan's condition):
+   1. DRAW_PATH_ENABLED below gates the whole feature: when
+      false, the Settings row is removed at boot and no draw UI
+      exists anywhere. Flip this ONE line per platform to kill
+      the feature in a later build (the Android page is generated
+      from this file, so this line is also Android's switch; iOS
+      has its own: FeatureFlags.drawPathEnabled in the app).
+   2. The Settings toggle (Menu > "Draw to place") lets the
+      player remove the mode immediately; it only exists while
+      the flag is on.
+   3. Even with both on, draw is a per-session choice: every
+      board opens in Tap mode. */
+var DRAW_PATH_ENABLED = true;
+var drawSettingOn = DRAW_PATH_ENABLED && lsGet("sixways.draw") !== "0";
+var inputMode = "tap"; // "tap" | "draw" - per session, resets per board
+var drawBoardKey = null;
+var drawStroke = null; // { anchorNum, dir, trail: [cell], nums: Map, startCell }
+
+function drawAvailable() {
+  return DRAW_PATH_ENABLED && drawSettingOn && mode === "free" && !!G && !won && !isStarterPuzzle(G);
+}
+function updateDrawUI() {
+  var row = document.getElementById("draw-mode-row");
+  if (!row) return;
+  var key = G ? (mode + ":" + (G.seed32 != null ? G.seed32 : "x") + ":" + G.side + ":" + G.diff) : null;
+  if (key !== drawBoardKey) { drawBoardKey = key; inputMode = "tap"; }
+  if (!drawAvailable()) { row.hidden = true; if (inputMode !== "tap") inputMode = "tap"; return; }
+  row.hidden = false;
+  document.getElementById("btn-input-tap").classList.toggle("active", inputMode === "tap");
+  document.getElementById("btn-input-draw").classList.toggle("active", inputMode === "draw");
+}
+document.getElementById("btn-input-tap").addEventListener("click", function () { inputMode = "tap"; updateDrawUI(); });
+document.getElementById("btn-input-draw").addEventListener("click", function () { if (drawAvailable()) { inputMode = "draw"; updateDrawUI(); } });
+(function initDrawToggle() {
+  var rowEl = document.getElementById("row-draw-toggle");
+  var chk = document.getElementById("chk-draw");
+  if (!DRAW_PATH_ENABLED) { if (rowEl) rowEl.remove(); return; }
+  rowEl.hidden = false;
+  chk.checked = drawSettingOn;
+  chk.addEventListener("change", function (ev) {
+    drawSettingOn = ev.target.checked;
+    lsSet("sixways.draw", drawSettingOn ? "1" : "0");
+    if (!drawSettingOn) inputMode = "tap";
+    updateDrawUI();
+  });
+})();
+
+function drawCellAt(ev) {
+  var pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  var ctm = svg.getScreenCTM();
+  if (!ctm) return -1;
+  var loc = pt.matrixTransform(ctm.inverse());
+  var best = -1, bestD = Infinity;
+  for (var i = 0; i < G.coords.length; i++) {
+    var dx = G.coords[i].x - loc.x, dy = G.coords[i].y - loc.y;
+    var d = dx * dx + dy * dy;
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  // Accept only a hit reasonably inside the nearest hex: the
+  // centre distance of adjacent hexes is sqrt(3)*size, so a
+  // pointer farther than ~0.95 of a hex width from every centre
+  // is off-board.
+  var size = G.coords.length > 1 ? Math.sqrt(Math.pow(G.coords[1].x - G.coords[0].x, 2) + Math.pow(G.coords[1].y - G.coords[0].y, 2)) : 52;
+  return bestD <= size * size * 0.81 ? best : -1;
+}
+function drawHeadCell() {
+  var st = drawStroke;
+  return st.trail.length ? st.trail[st.trail.length - 1] : st.startCell;
+}
+function drawNextNum() {
+  var st = drawStroke;
+  return st.anchorNum + st.dir * (st.trailNums + 1);
+}
+function drawRenderTrail() {
+  var old = document.getElementById("trail-g");
+  if (old) old.remove();
+  var lens = document.getElementById("draw-lens");
+  if (!drawStroke) { lens.hidden = true; return; }
+  var g = document.createElementNS(SVGNS, "g");
+  g.setAttribute("id", "trail-g");
+  drawStroke.trail.forEach(function (cell) {
+    var ring = document.createElementNS(SVGNS, "circle");
+    ring.setAttribute("cx", G.coords[cell].x); ring.setAttribute("cy", G.coords[cell].y);
+    ring.setAttribute("r", 15); ring.setAttribute("class", "trailring");
+    g.appendChild(ring);
+    if (!G.givens.has(cell)) {
+      var t = document.createElementNS(SVGNS, "text");
+      t.setAttribute("x", G.coords[cell].x); t.setAttribute("y", G.coords[cell].y + 5);
+      t.setAttribute("text-anchor", "middle"); t.setAttribute("class", "trailnum");
+      t.textContent = drawStroke.nums.get(cell);
+      g.appendChild(t);
+    }
+  });
+  svg.appendChild(g);
+}
+function drawLens(ev) {
+  var lens = document.getElementById("draw-lens");
+  if (!drawStroke) { lens.hidden = true; return; }
+  var head = drawHeadCell();
+  var headNum = drawStroke.trail.length ? drawStroke.nums.get(head) || G.givens.get(head) : drawStroke.anchorNum;
+  var next = drawNextNum();
+  var givensAhead = [];
+  G.cells[head].nbrs.forEach(function (nb) { if (G.givens.has(nb)) givensAhead.push(G.givens.get(nb)); });
+  lens.innerHTML = "";
+  var span = document.createElement("span");
+  span.textContent = headNum + " → ";
+  var b = document.createElement("span");
+  b.setAttribute("class", "lens-next");
+  b.textContent = (next >= 1 && next <= G.N) ? next : "—";
+  span.appendChild(b);
+  if (givensAhead.length) span.appendChild(document.createTextNode("  ·  ◆ " + givensAhead.join(", ")));
+  lens.appendChild(span);
+  lens.style.left = ev.clientX + "px";
+  lens.style.top = (ev.clientY - 64) + "px";
+  lens.hidden = false;
+}
+function drawExtend(cell) {
+  var st = drawStroke;
+  if (cell < 0) return;
+  // Retract: re-entering a trail cell truncates back to it.
+  var ti = st.trail.indexOf(cell);
+  if (ti >= 0) {
+    while (st.trail.length > ti + 1) { st.nums.delete(st.trail.pop()); st.trailNums--; }
+    return;
+  }
+  var head = drawHeadCell();
+  if (cell === head) return;
+  var next = drawNextNum();
+  if (next < 1 || next > G.N) return;
+  var tryCell = function (c) {
+    if (G.givens.has(c)) {
+      if (G.givens.get(c) === next) { st.trail.push(c); st.nums.set(c, next); st.trailNums++; return true; }
+      return false;
+    }
+    if (placed.has(c) || st.nums.has(c)) return false;
+    st.trail.push(c); st.nums.set(c, next); st.trailNums++; return true;
+  };
+  if (G.cells[head].nbrs.indexOf(cell) >= 0) { tryCell(cell); return; }
+  // Fast swipe: resolve the jump through empty cells by BFS; a
+  // unique shortest path is followed, anything else stops the
+  // stroke here rather than guessing (design note, downfall 2).
+  var prev = new Map(); prev.set(head, -1);
+  var queue = [head], found = false;
+  while (queue.length && !found) {
+    var cur = queue.shift();
+    if (prev.size > 400) break;
+    for (var k = 0; k < G.cells[cur].nbrs.length; k++) {
+      var nb = G.cells[cur].nbrs[k];
+      if (prev.has(nb)) continue;
+      if (nb !== cell && (G.givens.has(nb) || placed.has(nb) || st.nums.has(nb))) continue;
+      prev.set(nb, cur);
+      if (nb === cell) { found = true; break; }
+      queue.push(nb);
+    }
+  }
+  if (!found || !prev.has(cell)) return;
+  var pathCells = [];
+  for (var c2 = cell; c2 !== head; c2 = prev.get(c2)) pathCells.unshift(c2);
+  // Every intermediate must accept its number in sequence; a
+  // given on the path must be exactly the next number when the
+  // trail reaches it, else the whole jump is refused.
+  var saveTrail = st.trail.slice(), saveNums = new Map(st.nums), saveCount = st.trailNums;
+  for (var pi = 0; pi < pathCells.length; pi++) {
+    if (!tryCell(pathCells[pi])) { st.trail = saveTrail; st.nums = saveNums; st.trailNums = saveCount; return; }
+  }
+}
+function drawCommit() {
+  var st = drawStroke;
+  drawStroke = null;
+  drawRenderTrail();
+  if (!st || !st.trail.length) return;
+  var cellsToPlace = st.trail.filter(function (c) { return !G.givens.has(c); });
+  if (!cellsToPlace.length) return;
+  if (!window.__swPlayFired) { window.__swPlayFired = true; if (window.SixwaysCount) window.SixwaysCount("play"); }
+  snapshot(st.nums.get(cellsToPlace[0])); // ONE undo step per stroke
+  cellsToPlace.forEach(function (c) {
+    var num = st.nums.get(c);
+    var old = placedByNum.get(num);
+    if (old !== undefined && old !== c) placed.delete(old);
+    var existing = placed.get(c);
+    if (existing !== undefined) placedByNum.delete(existing);
+    placed.set(c, num); placedByNum.set(num, c);
+  });
+  var lastNum = st.nums.get(cellsToPlace[cellsToPlace.length - 1]);
+  if (showErrors) {
+    var conf = conflicts();
+    if (cellsToPlace.some(function (c) { return conf.has(c); })) mistakesCharged++;
+  }
+  selectedCell = cellsToPlace[cellsToPlace.length - 1];
+  ensureTimerRunning();
+  setMsg("");
+  advanceSelection(lastNum);
+  refresh();
+  checkWin();
+  saveFreeProgress();
+}
+svg.addEventListener("pointerdown", function (ev) {
+  if (inputMode !== "draw" || !drawAvailable() || ev.button > 0) return;
+  var cell = drawCellAt(ev);
+  if (cell < 0) return;
+  var num = G.givens.has(cell) ? G.givens.get(cell) : placed.get(cell);
+  if (num === undefined) return; // strokes start on a placed number
+  var dir = 0;
+  if (num + 1 <= G.N && cellOfNum(num + 1) === -1) dir = 1;
+  else if (num - 1 >= 1 && cellOfNum(num - 1) === -1) dir = -1;
+  if (!dir) return;
+  ev.preventDefault();
+  try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* capture is a nicety */ }
+  drawStroke = { anchorNum: num, dir: dir, trail: [], nums: new Map(), trailNums: 0, startCell: cell };
+  drawRenderTrail();
+  drawLens(ev);
+});
+svg.addEventListener("pointermove", function (ev) {
+  if (!drawStroke) return;
+  var cell = drawCellAt(ev);
+  if (cell >= 0) drawExtend(cell);
+  drawRenderTrail();
+  drawLens(ev);
+});
+function drawEndStroke(ev) {
+  if (!drawStroke) return;
+  var st = drawStroke;
+  if (!st.trail.length) {
+    // A press with no drag is a tap on that cell.
+    drawStroke = null;
+    drawRenderTrail();
+    onCellTap(st.startCell);
+    return;
+  }
+  drawCommit();
+}
+svg.addEventListener("pointerup", drawEndStroke);
+svg.addEventListener("pointercancel", function () {
+  drawStroke = null;
+  drawRenderTrail();
 });
 
 /* ---------- Board zoom (tap targets on 90-cell boards) ---------- */
