@@ -4,9 +4,9 @@
   --canvas: #F3EEE4;
   --surface: #FCF9F3;
   --parchment: #E4DAC6;
-  --border: #D8D0BE;
+  --border: #D4CBB8;
   --ink: #0B2E33;
-  --ink-soft: #4A6668;
+  --ink-soft: #466164;
   --orange: #CC520E;
   --orange-dark: #A84209;
   --teal: #0E636B;
@@ -366,24 +366,24 @@ section p strong { color: var(--ink); }
    remapped here by attribute. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #0B2226;
-    --surface: #14333A;
-    --parchment: #265058;
-    --border: #2A5258;
-    --ink: #EAF3F1;
-    --ink-soft: #9DB8B5;
+    --canvas: #0A2B2F;
+    --surface: #11393E;
+    --parchment: #225D64;
+    --border: #265D64;
+    --ink: #F5EFE4;
+    --ink-soft: #9EC1C4;
     --orange: #E0641F;
-    --orange-dark: #F0854C;
-    --teal: #4FB3BC;
+    --orange-dark: #F28232;
+    --teal: #7DE2D6;
   }
   .play-button:hover { background: #6FC3CB; }
   header nav a.nav-play:hover { background: #6FC3CB; }
-  .board svg polygon[fill="#FCF9F3"] { fill: #122E33; }
-  .board svg polygon[fill="#E4DAC6"] { fill: #265058; }
+  .board svg polygon[fill="#FCF9F3"] { fill: #15454B; }
+  .board svg polygon[fill="#E4DAC6"] { fill: #225D64; }
   .board svg polygon[fill="#CC520E"] { fill: #E0641F; }
-  .board svg polygon[stroke="#BFB5A0"] { stroke: #3D6B70; }
-  .board svg polyline { stroke: #4FB3BC; }
-  .board svg text[fill="#0B2E33"] { fill: #EAF3F1; }
-  .daily-mark polygon { fill: #4FB3BC; }
-  .daily-mark circle, .daily-mark path { stroke: #0B2226; }
+  .board svg polygon[stroke="#7E7460"] { stroke: #7FB0B8; }
+  .board svg polyline { stroke: #7DE2D6; }
+  .board svg text[fill="#0B2E33"] { fill: #F5EFE4; }
+  .daily-mark polygon { fill: #7DE2D6; }
+  .daily-mark circle, .daily-mark path { stroke: #0A2B2F; }
 }
