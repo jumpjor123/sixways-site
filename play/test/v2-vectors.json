@@ -1,0 +1,114 @@
+{
+ "daily": [
+  {
+   "day": 5,
+   "hash": "519fc693ac97beac",
+   "fnv": 942996844,
+   "givens": 8,
+   "links": 1,
+   "version": 2
+  },
+  {
+   "day": 6,
+   "hash": "7ae9b3533461a88b",
+   "fnv": 324369105,
+   "givens": 8,
+   "links": 1,
+   "version": 2
+  },
+  {
+   "day": 11,
+   "hash": "aba60c775a0e4e86",
+   "fnv": 4046269752,
+   "givens": 8,
+   "links": 3,
+   "version": 2
+  },
+  {
+   "day": 42,
+   "hash": "dae658f4e0e91a6c",
+   "fnv": 1993671071,
+   "givens": 8,
+   "links": 2,
+   "version": 2
+  },
+  {
+   "day": 100,
+   "hash": "26f483ccb46aa78f",
+   "fnv": 3918000319,
+   "givens": 9,
+   "links": 1,
+   "version": 2
+  },
+  {
+   "day": 183,
+   "hash": "a21d42dcf6e4dfec",
+   "fnv": 1303179632,
+   "givens": 7,
+   "links": 0,
+   "version": 2
+  }
+ ],
+ "free": [
+  {
+   "side": 4,
+   "diff": "medium",
+   "seed": 987654321,
+   "hash": "ed016add2fb5ddc0",
+   "fnv": 4188400874,
+   "givens": 7,
+   "links": 3,
+   "version": 2
+  },
+  {
+   "side": 4,
+   "diff": "hard",
+   "seed": 424242,
+   "hash": "373fa26a7492c8e1",
+   "fnv": 3868559175,
+   "givens": 8,
+   "links": 1,
+   "version": 2
+  },
+  {
+   "side": 4,
+   "diff": "expert",
+   "seed": 777,
+   "hash": "b5ae8b67134a5a94",
+   "fnv": 2169258118,
+   "givens": 10,
+   "links": 0,
+   "version": 2
+  },
+  {
+   "side": 5,
+   "diff": "medium",
+   "seed": 31337,
+   "hash": "c936da0b70abe84f",
+   "fnv": 4292944371,
+   "givens": 16,
+   "links": 0,
+   "version": 2
+  },
+  {
+   "side": 5,
+   "diff": "hard",
+   "seed": 2024,
+   "hash": "4099e2fd9259dada",
+   "fnv": 1931787022,
+   "givens": 20,
+   "links": 3,
+   "version": 2
+  },
+  {
+   "side": 6,
+   "diff": "medium",
+   "seed": 555,
+   "hash": "c9168bfa787e2cd5",
+   "fnv": 736228517,
+   "givens": 27,
+   "links": 4,
+   "version": 2
+  }
+ ]
+}
