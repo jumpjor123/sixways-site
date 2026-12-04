@@ -1422,6 +1422,35 @@ function buildWorkerSource() {
   parts.push(generateSeededChain.toString());
   parts.push(generateSeeded.toString());
   parts.push(generateSeededAttempt.toString());
+  // Gate acceptance (2026-12-04): dealSeeded evaluates the gate
+  // set, so the gate functions run in the worker too.
+  parts.push(gateBuildModel.toString());
+  parts.push(gateLegalCells.toString());
+  parts.push(gateForcedCount.toString());
+  parts.push(gateSpreadOk.toString());
+  parts.push(gate6Walk.toString());
+  parts.push(gate6LongestRun.toString());
+  parts.push(gate6Limit.toString());
+  parts.push(gateLinksOk.toString());
+  parts.push(evaluateGates.toString());
+  // Generator v2 (2026-12-04): the worker assembles the same v2
+  // surface - daily cutover + versioned deals/opens run here too.
+  parts.push("var DAILY_V2_CUTOVER_DAY = " + DAILY_V2_CUTOVER_DAY + ";");
+  parts.push("var V2_EDIT_CAP = " + V2_EDIT_CAP + ";");
+  parts.push("var V2_A3_CAP = " + V2_A3_CAP + ";");
+  parts.push("var V2_MAX_PATHS = " + V2_MAX_PATHS + ";");
+  parts.push(linkKeyCmp.toString());
+  parts.push(gate6Runs.toString());
+  parts.push(v2Count.toString());
+  parts.push(v2Proven.toString());
+  parts.push(v2CheapVerdict.toString());
+  parts.push(v2PostProcess.toString());
+  parts.push(v2PathOnlyRun.toString());
+  parts.push(generateV2Board.toString());
+  parts.push(generateSeededV2.toString());
+  parts.push(generateSeededV2Attempt.toString());
+  parts.push(dealSeededV2.toString());
+  parts.push(generateDailyV2.toString());
   parts.push(dealSeeded.toString());
   parts.push(gf32Mul.toString());
   parts.push(boardCodeChecksum.toString());
@@ -1436,11 +1465,11 @@ function buildWorkerSource() {
     "  var d = e.data;" +
     "  try {" +
     "    var p = d.mode === 'daily' ? generateDaily(d.day)" +
-    "      : d.mode === 'open' ? generateSeeded(d.side, d.diffKey, d.seed32)" +
-    "      : dealSeeded(d.side, d.diffKey, workerDrawSeed);" +
-    "    if (!p) { self.postMessage({ requestId: d.requestId, ok: false, mode: d.mode || 'free', day: d.day, side: d.side, diffKey: d.diffKey, seed32: d.seed32 }); return; }" +
+    "      : d.mode === 'open' ? (d.version === 2 ? generateSeededV2(d.side, d.diffKey, d.seed32) : generateSeeded(d.side, d.diffKey, d.seed32))" +
+    "      : dealSeededV2(d.side, d.diffKey, workerDrawSeed);" +
+    "    if (!p) { self.postMessage({ requestId: d.requestId, ok: false, mode: d.mode || 'free', day: d.day, side: d.side, diffKey: d.diffKey, seed32: d.seed32, version: d.version }); return; }" +
     "    self.postMessage({ requestId: d.requestId, ok: true, mode: d.mode || 'free', day: d.day, side: p.side, diffKey: p.diff," +
-    "      fallback: !!p.fallback, unranked: !!p.unranked, seed32: p.seed32 != null ? p.seed32 : null, cells: p.cells, N: p.N," +
+    "      fallback: !!p.fallback, unranked: !!p.unranked, seed32: p.seed32 != null ? p.seed32 : null, version: p.version != null ? p.version : null, cells: p.cells, N: p.N," +
     "      solution: Array.from(p.solution.entries()), solByNum: p.solByNum," +
     "      givens: Array.from(p.givens.entries()), givenByNum: Array.from(p.givenByNum.entries())," +
     "      links: Array.from(p.links) });" +
@@ -2352,7 +2381,8 @@ function saveFreeProgress() {
       givens: Array.from(G.givens.entries()), givenByNum: Array.from(G.givenByNum.entries()),
       links: Array.from(G.links), side: G.side, diffKey: G.diff,
       fallback: !!G.fallback, unranked: !!G.unranked,
-      seed32: G.seed32 != null ? G.seed32 : null
+      seed32: G.seed32 != null ? G.seed32 : null,
+      version: G.version != null ? G.version : null
     },
     entries: Array.from(placed.entries()),
     hintsUsed: hintsUsed,
@@ -3675,10 +3705,10 @@ function currentBoardCode() {
   if (!G) return null;
   if (mode === "daily") {
     if (dailyDay === null) return null;
-    return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay });
+    return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay, version: dailyDay >= DAILY_V2_CUTOVER_DAY ? 2 : 1 });
   }
   if (G.seed32 == null || isStarterPuzzle(G)) return null;
-  return encodeBoardCode({ mode: "free", side: G.side, diffKey: G.diff, seed32: G.seed32 });
+  return encodeBoardCode({ mode: "free", side: G.side, diffKey: G.diff, seed32: G.seed32, version: G.version != null ? G.version : 1 });
 }
 function currentBoardLink() {
   var c = currentBoardCode();
@@ -3842,7 +3872,8 @@ function materializePuzzle(d) {
     solution: new Map(d.solution), solByNum: d.solByNum,
     givens: new Map(d.givens), givenByNum: new Map(d.givenByNum),
     links: new Set(d.links), side: d.side, diff: d.diffKey, fallback: !!d.fallback, unranked: !!d.unranked,
-    seed32: d.seed32 != null ? d.seed32 : null
+    seed32: d.seed32 != null ? d.seed32 : null,
+    version: d.version != null ? d.version : null
   };
 }
 
@@ -3937,7 +3968,7 @@ function onWorkerMessage(e) {
     // a worker failure retries the same seeded generation on the
     // main thread — never the fallback, never a different board.
     var op = null;
-    try { op = generateSeeded(d.side, d.diffKey, d.seed32); } catch (e) { op = null; }
+    try { op = d.version === 2 ? generateSeededV2(d.side, d.diffKey, d.seed32) : generateSeeded(d.side, d.diffKey, d.seed32); } catch (e) { op = null; }
     if (op) { commitPuzzle(op); finishLinkOpen(); }
     else failLinkOpen();
   } else {
@@ -3945,7 +3976,7 @@ function onWorkerMessage(e) {
     // deal loop); the preverified fallback remains only for the
     // catastrophic case where even that produces nothing.
     var dealt = null;
-    try { dealt = dealSeeded(desiredSide, desiredDiff, drawSeed32); } catch (e) { dealt = null; }
+    try { dealt = dealSeededV2(desiredSide, desiredDiff, drawSeed32); } catch (e) { dealt = null; }
     if (dealt) { commitPuzzle(dealt); return; }
     var fb = buildFallbackPuzzle(desiredSide, desiredDiff);
     if (fb) commitPuzzle(fb);
@@ -4005,7 +4036,7 @@ function newGame() {
     isGenerating = false;
     if (genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
     var dealt = null;
-    try { dealt = dealSeeded(side, diff, drawSeed32); } catch (e) { dealt = null; }
+    try { dealt = dealSeededV2(side, diff, drawSeed32); } catch (e) { dealt = null; }
     if (dealt) { commitPuzzle(dealt); return; }
     var fb = buildFallbackPuzzle(side, diff);
     if (fb) commitPuzzle(fb);
@@ -4025,7 +4056,7 @@ function newGame() {
       if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
       isGenerating = false;
       var puzzle = null;
-      try { puzzle = dealSeeded(side, diff, drawSeed32); } catch (e) { puzzle = null; }
+      try { puzzle = dealSeededV2(side, diff, drawSeed32); } catch (e) { puzzle = null; }
       if (puzzle) commitPuzzle(puzzle);
       else {
         document.getElementById("btn-new").disabled = false;
@@ -4195,7 +4226,7 @@ function openLinkBoard(dec) {
     isGenerating = false;
     if (genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
     var p = null;
-    try { p = generateSeeded(dec.side, dec.diffKey, dec.seed32); } catch (e) { p = null; }
+    try { p = dec.version === 2 ? generateSeededV2(dec.side, dec.diffKey, dec.seed32) : generateSeeded(dec.side, dec.diffKey, dec.seed32); } catch (e) { p = null; }
     if (p) { commitPuzzle(p); finishLinkOpen(); }
     else failLinkOpen();
   }, 120000);
@@ -4206,13 +4237,13 @@ function openLinkBoard(dec) {
       if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
       isGenerating = false;
       var p = null;
-      try { p = generateSeeded(dec.side, dec.diffKey, dec.seed32); } catch (e) { p = null; }
+      try { p = dec.version === 2 ? generateSeededV2(dec.side, dec.diffKey, dec.seed32) : generateSeeded(dec.side, dec.diffKey, dec.seed32); } catch (e) { p = null; }
       if (p) { commitPuzzle(p); finishLinkOpen(); }
       else failLinkOpen();
     }, 40);
     return;
   }
-  w.postMessage({ requestId: requestId, mode: "open", side: dec.side, diffKey: dec.diffKey, seed32: dec.seed32 });
+  w.postMessage({ requestId: requestId, mode: "open", side: dec.side, diffKey: dec.diffKey, seed32: dec.seed32, version: dec.version });
 }
 function stripLinkParam() {
   try { history.replaceState(null, "", location.pathname); } catch (e) { /* file:// etc. */ }
