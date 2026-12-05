@@ -3,15 +3,19 @@
  * Same API and privacy contract as server.js:
  *   POST /api/count?e=<event>                -> 204, increments today's bucket
  *        (events: the funnel names below plus the vitals bucket names
- *         inp_*, lcp_*, cls_* — see EVENTS)
+ *         inp_*, lcp_*, cls_* and the solve-time names win_* — see EVENTS)
  *   GET  /api/counts?k=<key>             -> JSON, last 30 days + totals
  *        (requires the COUNTS_KEY secret; without it the route is 404)
  *
  * Storage: a Workers KV namespace bound as COUNTS, one key per UTC day
- * ("2026-11-30") holding { "visit": n, "play": n, "store": n, "test": n, "shared": n }.
+ * ("2026-11-30") holding { "visit": n, "play": n, "store": n, "test": n, "shared": n, ... }.
  * The "shared" event (2026-11-30, share-link launch) counts a landing
  * that dealt a shared board — the event name and nothing else: never
  * which code, never any identifier.
+ * The "win_*" events (2026-12-05, solve-time capture) count a ranked
+ * win in the WEB player only, bucketed by the game's own elapsed
+ * clock — the event name and nothing else: never which board, never
+ * the time itself. The native apps send nothing, as before.
  * The worker never reads or stores IPs, user agents or referrers.
  *
  * Deploy sketch (see README.md): create a KV namespace, bind it as
@@ -20,13 +24,36 @@
  * window.SIXWAYS_COUNT_ENDPOINT before assets/count.js loads.
  */
 
+// Solve-time capture (2026-12-05, web player only): one event per
+// ranked win, fired by play/index.html at the moment the result is
+// recorded. Free Play (shared-board plays included, at their size
+// and tier): win_<size>_<tier>_<bucket>; Daily Race:
+// win_daily_<bucket>. Buckets are the game's own elapsed clock in
+// seconds — lt60 / 60to120 / 120to300 / 300to600 / gt600 — so the
+// beacon carries a bucket name and nothing else: never a board,
+// never a time value, never an identifier. Unranked boards (the
+// guided starter, all-links-floor and fallback boards) and daily
+// replays fire nothing. Built programmatically so the 65 names
+// cannot drift by a typo; worker.js and server.js build the
+// identical list.
+const WIN_BUCKETS = ["lt60", "60to120", "120to300", "300to600", "gt600"];
+const WIN_EVENTS = [];
+[36, 60, 90].forEach(function (n) {
+  ["easy", "medium", "hard", "expert"].forEach(function (d) {
+    WIN_BUCKETS.forEach(function (b) {
+      WIN_EVENTS.push("win_" + n + "_" + d + "_" + b);
+    });
+  });
+});
+WIN_BUCKETS.forEach(function (b) { WIN_EVENTS.push("win_daily_" + b); });
+
 const EVENTS = ["visit", "play", "store", "test", "shared",
   // Field performance vitals (2026-12-05, assets/vitals.js): one
   // event per metric per rating bucket — the beacon carries the
   // bucketed event name and nothing else (never the metric value).
   "inp_good", "inp_mid", "inp_poor",
   "lcp_good", "lcp_mid", "lcp_poor",
-  "cls_good", "cls_mid", "cls_poor"];
+  "cls_good", "cls_mid", "cls_poor"].concat(WIN_EVENTS);
 const READ_ORIGIN = "https://sixways.app";
 
 function today() {
