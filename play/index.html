@@ -4030,6 +4030,10 @@ function commitPuzzle(puzzle) {
     queuedRestart = false;
     setMsg("msgRestarted");
   }
+  // Pre-deal (2026-12-05): with a board committed, start dealing
+  // the NEXT free board in the background so a later New Puzzle
+  // can commit instantly. No-op outside free mode.
+  startPredeal();
 }
 
 function onWorkerMessage(e) {
@@ -4090,6 +4094,164 @@ function drawSeed32() {
   crypto.getRandomValues(a);
   return a[0];
 }
+/* ============ Pre-dealt next board (background, 2026-12-05) ============
+   Option 3 from the generation-timing report: after a free board
+   commits, deal ONE next board for the same settings on a SEPARATE
+   worker, so New Puzzle can commit it instantly. The pre-deal runs
+   the identical worker "deal" request (same CSPRNG seed source,
+   same budgeted deal loop), so a cached board is exactly a board
+   the normal path could have dealt — only the timing of the draw
+   differs. The foreground envelope (genSeq, watchdog, main-thread
+   retry, fallback) is untouched. New Puzzle consumes the slot's
+   terminal outcome — a cached board, an adopted in-flight deal,
+   or a retained failure that takes the foreground failure path —
+   and only when the slot holds nothing for the current settings
+   does it start a fresh foreground deal, exactly as before. */
+var predealWorker = null, predealSeq = 0, predealKey = null, predealCache = null, predealTimeoutId = null;
+var predealBlobUrl = null, predealWaiting = null;
+var predealSide = 0, predealDiff = null, predealFailedKey = null;
+function predealKeyFor(side, diff) { return side + ":" + diff; }
+function dropPredeal() {
+  predealCache = null; predealKey = null; predealSeq++; predealWaiting = null;
+  predealFailedKey = null;
+  if (predealTimeoutId) { clearTimeout(predealTimeoutId); predealTimeoutId = null; }
+  if (predealWorker) { try { predealWorker.terminate(); } catch (e) {} predealWorker = null; }
+  if (predealBlobUrl) { try { URL.revokeObjectURL(predealBlobUrl); } catch (e) {} predealBlobUrl = null; }
+}
+function ensurePredealWorker() {
+  if (predealWorker) return predealWorker;
+  try {
+    var blob = new Blob([buildWorkerSource()], { type: "text/javascript" });
+    predealBlobUrl = URL.createObjectURL(blob);
+    predealWorker = new Worker(predealBlobUrl);
+    var selfWorker = predealWorker;
+    predealWorker.onmessage = function (e) { onPredealMessage(e, selfWorker); };
+    predealWorker.onerror = function () { settlePredeal(null, selfWorker.__predealReq, selfWorker); };
+  } catch (e) {
+    predealWorker = null;
+    if (predealBlobUrl) { try { URL.revokeObjectURL(predealBlobUrl); } catch (e2) {} predealBlobUrl = null; }
+  }
+  return predealWorker;
+}
+/* Release the pre-deal worker and its blob URL; only outcome data
+   is ever kept. */
+function finishPredealWorker() {
+  if (predealTimeoutId) { clearTimeout(predealTimeoutId); predealTimeoutId = null; }
+  if (predealWorker) { try { predealWorker.terminate(); } catch (e) {} predealWorker = null; }
+  if (predealBlobUrl) { try { URL.revokeObjectURL(predealBlobUrl); } catch (e) {} predealBlobUrl = null; }
+}
+/* The foreground failure path for a free deal, shared by the
+   adopted-deal settlement and a consumed terminal failure:
+   main-thread retry of the same deal loop, then the preverified
+   fallback — mirroring onWorkerMessage's free branch. Uses the
+   slot's captured settings, never mutable desired state. */
+function predealFailurePath(side, diff) {
+  isGenerating = false;
+  var dealt = null;
+  try { dealt = dealSeededV2(side, diff, drawSeed32); } catch (e) { dealt = null; }
+  if (dealt) { commitPuzzle(dealt); return; }
+  var fb = buildFallbackPuzzle(side, diff);
+  if (fb) commitPuzzle(fb);
+  else {
+    document.getElementById("btn-new").disabled = false;
+    genNoteState = { kind: "genHiccupFree" }; renderGenNote();
+    setBoardStatus("error", "statusErrorFree");
+  }
+}
+/* SINGLE settlement path for the pre-deal slot: reply, worker
+   error and the slot deadline all land here. The slot's terminal
+   outcome (success data or failure) is RETAINED under its key
+   until a New Puzzle consumes it or the settings change — a
+   failure that lands before the click is never silently erased
+   and replaced by a fresh draw. If a New Puzzle is currently
+   ADOPTING this deal (predealWaiting === genSeq), the outcome is
+   delivered to it now. State is cleared BEFORE any commit,
+   because commitPuzzle starts the next pre-deal. */
+function settlePredeal(d, reqId, workerRef) {
+  // Ownership guard: only the ACTIVE slot's own callbacks may
+  // settle it. A stale reply, error or deadline from a replaced
+  // slot (even a same-key replacement) is ignored outright.
+  if (reqId !== predealSeq || workerRef !== predealWorker) return;
+  predealSeq++; // one-shot: every other callback for this slot is now stale
+  var adopting = predealWaiting !== null && predealWaiting === genSeq && mode === "free";
+  var key = predealKey, side = predealSide, diff = predealDiff;
+  finishPredealWorker();
+  predealWaiting = null;
+  if (d && d.ok && d.mode === "deal") {
+    if (adopting) {
+      predealCache = null; predealKey = null; predealFailedKey = null;
+      var pz = null;
+      try { pz = materializePuzzle(d); } catch (e) { pz = null; }
+      if (pz) { commitPuzzle(pz); return; }
+      predealFailurePath(side, diff);
+      return;
+    }
+    predealCache = { key: key, data: d };
+    return;
+  }
+  // Terminal failure (ok:false, worker error, or deadline).
+  if (adopting) {
+    predealCache = null; predealKey = null; predealFailedKey = null;
+    predealFailurePath(side, diff);
+    return;
+  }
+  predealFailedKey = key; // retained under the slot's key until consumed
+}
+function onPredealMessage(e, workerRef) {
+  var d = e.data || {};
+  if (d.requestId !== predealSeq) return; // stale: a newer slot owns the worker
+  settlePredeal(d, d.requestId, workerRef || predealWorker);
+}
+function startPredeal() {
+  if (mode !== "free") return;
+  if (linkSessionActive) return; // no speculative work behind a share-link board
+  var key = predealKeyFor(desiredSide, desiredDiff);
+  if (predealKey === key) return; // in flight, cached, or terminally failed for these settings
+  dropPredeal();
+  var w = ensurePredealWorker();
+  if (!w) return; // no Worker support: no background dealing (never block the UI thread)
+  predealKey = key;
+  predealSide = desiredSide; predealDiff = desiredDiff;
+  var requestId = ++predealSeq;
+  // The slot's sole deadline: the same 240 s ceiling as the
+  // foreground watchdog, measured from the deal's own start. On
+  // firing it settles the slot as a terminal failure (delivered
+  // to an adopter, or retained for the next click).
+  predealTimeoutId = setTimeout(function () {
+    settlePredeal(null, requestId, w);
+  }, 240000);
+  w.__predealReq = requestId;
+  try {
+    w.postMessage({ requestId: requestId, mode: "deal", side: desiredSide, diffKey: desiredDiff });
+  } catch (e) {
+    settlePredeal(null, requestId, w);
+  }
+}
+/* Consume the slot's terminal outcome for exactly these settings:
+   returns the materialized puzzle on success, the string "failed"
+   when the retained outcome is a failure (or success data that
+   cannot materialize) — the caller runs the foreground failure
+   path — or null when there is no terminal outcome for this key
+   (dropping any slot held for other settings). */
+function takePredeal(side, diff) {
+  var key = predealKeyFor(side, diff);
+  if (predealCache && predealCache.key === key) {
+    var d = predealCache.data;
+    predealCache = null; predealKey = null; predealFailedKey = null;
+    try { return materializePuzzle(d) || "failed"; } catch (e) { return "failed"; }
+  }
+  if (predealFailedKey !== null && predealFailedKey === key) {
+    predealKey = null; predealFailedKey = null;
+    return "failed";
+  }
+  if (predealKey && predealKey !== key) dropPredeal(); // settings changed: invalidate
+  return null;
+}
+/* Is a pre-deal for exactly these settings still in flight? */
+function predealInFlight(side, diff) {
+  return !!predealWorker && !predealCache && predealFailedKey === null && predealKey === predealKeyFor(side, diff);
+}
+
 function newGame() {
   var requestId = ++genSeq;
   var side = desiredSide, diff = desiredDiff;
@@ -4103,6 +4265,49 @@ function newGame() {
   // Deliberately leaving any link board: the address bar must not
   // keep ?b=, or a reload would yank the player back onto it.
   stripLinkParam();
+  // Pre-deal hit: a background-dealt board for exactly these
+  // settings commits through the same path as a worker reply —
+  // no "Generating…" state, no watchdog. commitPuzzle starts the
+  // next pre-deal, so the pipeline refills itself.
+  var predealt = takePredeal(side, diff);
+  if (predealt === "failed") {
+    // The retained pre-deal outcome for these settings is a
+    // terminal failure: this request takes exactly the foreground
+    // failure path an adopted deal would have taken — never a
+    // fresh worker draw chosen by the click's timing.
+    if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+    hideToast();
+    predealFailurePath(side, diff);
+    return;
+  }
+  if (predealt) {
+    if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    isGenerating = false;
+    if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+    hideToast();
+    commitPuzzle(predealt);
+    return;
+  }
+  // Pre-deal still in flight for exactly these settings: ADOPT it
+  // instead of starting a competing foreground deal. The player
+  // waits for the very deal that was started for them, and New
+  // Puzzle never switches to a fresh worker draw based on whether
+  // that deal has finished. The slot's own deadline (240 s from
+  // the deal's start, the foreground watchdog's ceiling) is the
+  // sole timer: settlePredeal delivers the outcome — success,
+  // failure, error or deadline — to this request when it lands.
+  if (predealInFlight(side, diff)) {
+    if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    isGenerating = true;
+    predealWaiting = requestId;
+    genNoteState = { kind: "genGeneratingFree" }; renderGenNote();
+    setBoardStatus("busy", "statusCreating");
+    hideToast();
+    document.getElementById("btn-new").disabled = true;
+    if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+    return;
+  }
   // A new request supersedes any in-flight one: terminate the old
   // worker so its search actually stops (mirroring the native
   // app's task cancellation), instead of only discarding its
