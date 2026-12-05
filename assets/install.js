@@ -38,8 +38,9 @@
   });
 
   document.addEventListener("click", function (e) {
-    var btn = e.target && e.target.closest ? e.target.closest("[data-install-btn]") : null;
+    var btn = e.target && typeof e.target.closest === "function" ? e.target.closest("[data-install-btn]") : null;
     if (!btn || !deferredPrompt) return;
+    e.preventDefault(); // the control must never also navigate/submit
     var promptEvent = deferredPrompt;
     deferredPrompt = null;
     setVisible(false);

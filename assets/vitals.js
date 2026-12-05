@@ -33,20 +33,34 @@
     try {
       var url = ENDPOINT + (ENDPOINT.indexOf("?") === -1 ? "?" : "&") +
         "e=" + encodeURIComponent(event);
-      if (navigator.sendBeacon) {
+      /* fetch with explicit privacy controls rather than sendBeacon:
+       * sendBeacon's headers are browser-chosen, while this pins
+       * credentials off and suppresses the Referer entirely, so not
+       * even the page URL (a share link carries a board code) can
+       * ride along — the event name is all that leaves the page.
+       * (Our own counter worker also receives the request's IP and
+       * user agent, as any first-party server does; it stores only
+       * the event name.) */
+      if (window.fetch) {
+        fetch(url, {
+          method: "POST", keepalive: true,
+          credentials: "omit", referrerPolicy: "no-referrer"
+        }).catch(function () { /* dropped counts are acceptable */ });
+      } else if (navigator.sendBeacon) {
         navigator.sendBeacon(url);
-      } else if (window.fetch) {
-        fetch(url, { method: "POST", keepalive: true })
-          .catch(function () { /* dropped counts are acceptable */ });
       }
     } catch (e) { /* measurement is never allowed to break the page */ }
   }
 
+  var reported = {};
   function report(metric) {
     // metric.rating: "good" | "needs-improvement" | "poor"
+    var name = metric.name.toLowerCase();
+    if (reported[name]) return; // one report per metric per page view,
+    reported[name] = true;       // enforced here, not just by the library
     var bucket = metric.rating === "good" ? "good"
       : metric.rating === "poor" ? "poor" : "mid";
-    send(metric.name.toLowerCase() + "_" + bucket);
+    send(name + "_" + bucket);
   }
 
   try {

@@ -5438,19 +5438,8 @@ function shareLogoSrc() {
   var brand = document.querySelector("a.brand img");
   return brand ? brand.getAttribute("src") : null;
 }
-/* Yield to the browser mid-task so taps and paints stay live during
-   long main-thread work (Modern Web Guidance, break-up-long-tasks:
-   the 50 ms rule). scheduler.yield where it exists (Chrome/Edge);
-   setTimeout(0) elsewhere (Safari has no Scheduler API yet). */
-function yieldToMain() {
-  if (window.scheduler && typeof scheduler.yield === "function") return scheduler.yield();
-  return new Promise(function (resolve) { setTimeout(resolve, 0); });
-}
 function buildShareImageFile() {
-  /* The executor is async SOLELY so the style bake below can yield:
-     the whole body stays inside the try/catch that resolves the
-     outer promise via fail()/resolve, exactly as before. */
-  return new Promise(async function (resolve) {
+  return new Promise(function (resolve) {
     var boardUrl = null, settled = false, scrubbed = false;
     function restore() {
       if (scrubbed) { scrubbed = false; try { refresh(); } catch (e) { /* board repaints on next refresh */ } }
@@ -5478,11 +5467,12 @@ function buildShareImageFile() {
       /* The bake walks every board element through getComputedStyle —
          measured at ~60–95 ms of main-thread time on a 90-cell board
          under 6x CPU throttling (2026-12-05 bench), over the guide's
-         50 ms line. Slice it: yield whenever a ~40 ms slice is used
-         up, so the win card and taps stay responsive while a share
-         image is prepared. On fast hardware the whole bake fits in
-         one slice and nothing changes. */
-      var bakeStart = performance.now();
+         50 ms line. It deliberately stays ONE uninterrupted task:
+         the live board is scrubbed to its initial state for the
+         whole bake, so yielding here would let handlers run (and a
+         refresh repaint) against the scrubbed board mid-bake —
+         risking a share image baked from the solved state. Caught
+         by the 2026-12-05 review loop; see docs/UI.md. */
       for (var i = 0; i < srcEls.length; i++) {
         var cs = window.getComputedStyle(srcEls[i]);
         var st = "";
@@ -5495,10 +5485,6 @@ function buildShareImageFile() {
         dstEls[i].removeAttribute("tabindex");
         dstEls[i].removeAttribute("role");
         dstEls[i].removeAttribute("aria-label");
-        if (i % 16 === 15 && performance.now() - bakeStart >= 40) {
-          await yieldToMain();
-          bakeStart = performance.now();
-        }
       }
       clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
       var W = 1080, PAD = 56, FOOT = 150;
@@ -6961,5 +6947,6 @@ if (!pendingLinkOpen && pendingDailyLinkDay == null) bootLinkParam = false;
 <script src="../assets/install.js"></script>
 <script src="../assets/web-vitals.js"></script>
 <script src="../assets/vitals.js"></script>
+<script src="../assets/sw-register.js"></script>
 </body>
 </html>
