@@ -6,7 +6,8 @@
  *
  *   POST /api/count?e=<event>            -> 204, increments today's bucket
  *        (funnel events visit/play/store/test/shared plus the vitals
- *         bucket names inp_*, lcp_*, cls_* — see EVENTS)
+ *         bucket names inp_*, lcp_*, cls_* and the solve-time names
+ *         win_* — see EVENTS)
  *   GET  /api/counts                     -> JSON, last 30 days + totals
  *
  * Privacy contract:
@@ -27,13 +28,36 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
+// Solve-time capture (2026-12-05, web player only): one event per
+// ranked win, fired by play/index.html at the moment the result is
+// recorded. Free Play (shared-board plays included, at their size
+// and tier): win_<size>_<tier>_<bucket>; Daily Race:
+// win_daily_<bucket>. Buckets are the game's own elapsed clock in
+// seconds — lt60 / 60to120 / 120to300 / 300to600 / gt600 — so the
+// beacon carries a bucket name and nothing else: never a board,
+// never a time value, never an identifier. Unranked boards (the
+// guided starter, all-links-floor and fallback boards) and daily
+// replays fire nothing. Built programmatically so the 65 names
+// cannot drift by a typo; worker.js and server.js build the
+// identical list.
+const WIN_BUCKETS = ["lt60", "60to120", "120to300", "300to600", "gt600"];
+const WIN_EVENTS = [];
+[36, 60, 90].forEach(function (n) {
+  ["easy", "medium", "hard", "expert"].forEach(function (d) {
+    WIN_BUCKETS.forEach(function (b) {
+      WIN_EVENTS.push("win_" + n + "_" + d + "_" + b);
+    });
+  });
+});
+WIN_BUCKETS.forEach(function (b) { WIN_EVENTS.push("win_daily_" + b); });
+
 const EVENTS = ["visit", "play", "store", "test", "shared",
   // Field performance vitals (2026-12-05, assets/vitals.js): one
   // event per metric per rating bucket; the beacon carries the
   // bucketed event name and nothing else (never the metric value).
   "inp_good", "inp_mid", "inp_poor",
   "lcp_good", "lcp_mid", "lcp_poor",
-  "cls_good", "cls_mid", "cls_poor"];
+  "cls_good", "cls_mid", "cls_poor"].concat(WIN_EVENTS);
 const FILE = process.env.COUNTS_FILE || path.join(__dirname, "counts.json");
 const PORT = process.env.PORT || 8787;
 const READ_ORIGIN = process.env.READ_ORIGIN || "https://sixways.app";
