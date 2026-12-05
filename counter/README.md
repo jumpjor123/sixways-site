@@ -12,11 +12,23 @@ buckets per event name, nothing else:
 | `test`  | a `/test` page view or tester-form click            |
 | `shared` | a landing that dealt a shared board                |
 | `inp_good` / `inp_mid` / `inp_poor` | one page view's INP rating bucket (likewise `lcp_*`, `cls_*`) |
+| `win_<size>_<tier>_<bucket>` | a ranked Free Play win in the web player (likewise shared-board plays, at their size and tier) |
+| `win_daily_<bucket>` | a Daily Race win in the web player (first completion of the day only) |
 
 The vitals events (added 2026-12-05) carry ONLY the bucket name —
 never the measured value. The worker must be redeployed for the new
 names to count (it answers 400 to unknown events, and the beacons
 treat that as a dropped count, by design).
+
+The win events (added 2026-12-05, solve-time capture) bucket the
+game's own elapsed clock at the moment the result is recorded:
+`lt60` / `60to120` / `120to300` / `300to600` / `gt600` seconds.
+Only the bucketed event name is sent — never a board, never a time
+value, never an identifier. Unranked boards (the guided starter,
+all-links-floor and fallback boards), abandoned games and daily
+replays fire nothing, and the native apps send nothing at all.
+The full 65 win names are built programmatically in worker.js and
+server.js (identical lists) so they cannot drift by a typo.
 
 ## Privacy contract
 
