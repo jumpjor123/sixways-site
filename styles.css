@@ -1,6 +1,7 @@
 /* Sixways — one column, warm cream, deep teal, burnt orange.
    Palette mirrors the app. No cards, no shadows: whitespace and hairlines. */
 :root {
+  color-scheme: light dark;
   --canvas: #F3EEE4;
   --surface: #FCF9F3;
   --parchment: #E4DAC6;

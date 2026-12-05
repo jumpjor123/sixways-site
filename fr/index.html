@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Sixways — puzzle hexagonal de nombres</title>
 <meta name="description" content="Sixways est un puzzle de logique hexagonal : relie les nombres sur le nid d'abeilles — chaque plateau a exactement une solution. Démo gratuite, puzzle du jour.">
 <link rel="canonical" href="https://sixways.app/fr/">
@@ -170,5 +171,16 @@
 <script>window.SIXWAYS_COUNT_ENDPOINT="https://sixways-counter.sixways.workers.dev/api/count";</script>
 <script src="../assets/count.js" data-event="visit"></script>
 <script src="../assets/install.js"></script>
+<script type="speculationrules">
+{
+  "prefetch": [
+    {
+      "source": "document",
+      "where": { "selector_matches": "a[href$='play/']" },
+      "eagerness": "moderate"
+    }
+  ]
+}
+</script>
 </body>
 </html>
