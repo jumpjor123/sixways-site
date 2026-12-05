@@ -7,6 +7,12 @@
  *             (detected here for every page that loads this script)
  *   "test"  — a /test page view (data-event="test") or a click on the
  *             tester signup form link
+ *   "win_*" — a ranked win on /play, fired by the game when the
+ *             result is recorded: win_<size>_<tier>_<bucket> for
+ *             Free Play, win_daily_<bucket> for the Daily Race,
+ *             the bucket being the game's own elapsed clock in
+ *             coarse bands (see play/index.html countWin and
+ *             counter/README.md)
  *
  * Privacy contract (this is a brand promise, not a detail):
  *   - the request carries the event name and NOTHING else;
