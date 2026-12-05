@@ -1486,6 +1486,104 @@ var dailyPoolSettledPromise = (function loadDailyPool() {
     });
   }).catch(function () { /* no verified pool: derivation fallback */ }).then(settle, settle);
 })();
+/* ============ Free Play pool loader (2026-12-05) ============
+   Fetches the bundled Free Play pool, verifies its integrity
+   (SHA-256 over the canonical boards payload, checked against the
+   digest PINNED here) and hands it to the core. Free Play deals
+   from the pool wherever a cell is present — instantly, with no
+   on-device generation; cells the pool does not carry (or whose
+   no-repeat window is exhausted) deal through the v2 generator
+   exactly as before. A failed fetch or a bad hash leaves the pool
+   unloaded and every deal on the generator path. */
+var FREE_POOL_SHA256 = "13b674bcad22a563f51ded37878780b602b70bc05803195348b5f5cbd6259465";
+var freePoolSettled = false;
+var freePoolSettledPromise = (function loadFreePool() {
+  function settle() { freePoolSettled = true; }
+  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) { settle(); return Promise.resolve(); }
+  return fetch("freeplay-pool-v1.json").then(function (r) {
+    if (!r.ok) throw new Error("free pool fetch " + r.status);
+    return r.json();
+  }).then(function (pool) {
+    var payload = JSON.stringify(pool.boards);
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload)).then(function (buf) {
+      var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      if (hex !== pool.sha256 || hex !== FREE_POOL_SHA256) throw new Error("free pool hash mismatch");
+      if (!setFreePool(pool)) throw new Error("free pool rejected");
+    });
+  }).catch(function () { /* no verified pool: generator deals everything */ }).then(settle, settle);
+})();
+/* No-repeat windows for pool deals (SPEC §8): a session set (this
+   page session only) plus a persistent recent-100 list per cell.
+   When a cell's eligible set empties, dealing falls back to the
+   generator — the windows slide as pool boards are dealt, so a
+   cell re-opens as its oldest deals age out of the recent list. */
+var freePoolSessionDealt = {};
+var freePoolRecentCache = null;
+function freePoolRecentMap() {
+  if (freePoolRecentCache) return freePoolRecentCache;
+  var map = {};
+  try {
+    var raw = localStorage.getItem("swFreeRecentV1");
+    if (raw) { var parsed = JSON.parse(raw); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) map = parsed; }
+  } catch (e) {}
+  // Sanitize: persisted data is untrusted (older builds, hand
+  // edits, storage corruption). Only arrays of valid indices
+  // survive, deduplicated and capped — anything else is treated
+  // as an empty recent list rather than throwing mid-deal. When
+  // the pool is loaded, indices are also bounded by the cell's
+  // actual count, so a bogus entry can never displace a genuine
+  // recent deal from the capped list.
+  for (var key of Object.keys(map)) {
+    if (!Array.isArray(map[key])) { delete map[key]; continue; }
+    var bound = freePoolCount(key) || 10000;
+    var clean = [];
+    for (var v of map[key]) {
+      if (Number.isInteger(v) && v >= 0 && v < bound && clean.indexOf(v) === -1) clean.push(v);
+    }
+    map[key] = clean.slice(-100);
+  }
+  freePoolRecentCache = map;
+  return map;
+}
+function freePoolEligibleIndices(side, diff) {
+  var key = side + "-" + diff;
+  var n = freePoolCount(key);
+  if (!n) return [];
+  var recent = freePoolRecentMap()[key] || [];
+  var session = freePoolSessionDealt[key];
+  var out = [];
+  for (var i = 0; i < n; i++) {
+    if (session && session.has(i)) continue;
+    if (recent.indexOf(i) !== -1) continue;
+    out.push(i);
+  }
+  return out;
+}
+/* Deal one Free Play board from the pool for these settings, or
+   null when the pool cannot serve (no cell, or the no-repeat
+   window is exhausted). The pick is uniform over the eligible
+   indices from the CSPRNG seed source. */
+function dealFromFreePool(side, diff) {
+  var key = side + "-" + diff;
+  var eligible = freePoolEligibleIndices(side, diff);
+  if (!eligible.length) return null;
+  // Uniform pick over the eligible indices: rejection-sample the
+  // CSPRNG draw so the modulo reduction is exactly uniform.
+  var limit = Math.floor(4294967296 / eligible.length) * eligible.length;
+  var draw;
+  do { draw = drawSeed32(); } while (draw >= limit);
+  var pick = eligible[draw % eligible.length];
+  var rec = freePoolRecord(key, pick);
+  if (!rec) return null;
+  var puzzle = boardFromFreePoolRecord(rec);
+  (freePoolSessionDealt[key] || (freePoolSessionDealt[key] = new Set())).add(pick);
+  var map = freePoolRecentMap();
+  var arr = map[key] || (map[key] = []);
+  arr.push(pick);
+  while (arr.length > 100) arr.shift();
+  try { localStorage.setItem("swFreeRecentV1", JSON.stringify(map)); } catch (e) {}
+  return puzzle;
+}
 /* ============ Generation worker (off the main thread) ============ */
 function buildWorkerSource() {
   var parts = [];
@@ -1586,7 +1684,7 @@ function buildWorkerSource() {
     "      : dealSeededV2(d.side, d.diffKey, workerDrawSeed);" +
     "    if (!p) { self.postMessage({ requestId: d.requestId, ok: false, mode: d.mode || 'free', day: d.day, side: d.side, diffKey: d.diffKey, seed32: d.seed32, version: d.version }); return; }" +
     "    self.postMessage({ requestId: d.requestId, ok: true, mode: d.mode || 'free', day: d.day, side: p.side, diffKey: p.diff," +
-    "      fallback: !!p.fallback, unranked: !!p.unranked, seed32: p.seed32 != null ? p.seed32 : null, version: p.version != null ? p.version : null, cells: p.cells, N: p.N," +
+    "      fallback: !!p.fallback, unranked: !!p.unranked, servePath: p.servePath || null, seed32: p.seed32 != null ? p.seed32 : null, version: p.version != null ? p.version : null, cells: p.cells, N: p.N," +
     "      solution: Array.from(p.solution.entries()), solByNum: p.solByNum," +
     "      givens: Array.from(p.givens.entries()), givenByNum: Array.from(p.givenByNum.entries())," +
     "      links: Array.from(p.links) });" +
@@ -4037,7 +4135,8 @@ function ensureWorker() {
     genWorker.onmessage = onWorkerMessage;
     genWorker.onerror = function () {
       // Worker died: drop it; the pending request's timeout will
-      // commit the preverified fallback instead of hanging.
+      // retry the deal on the main thread and, failing that,
+      // surface the failure state instead of hanging.
       try { genWorker.terminate(); } catch (e) {}
       genWorker = null;
     };
@@ -4053,6 +4152,7 @@ function materializePuzzle(d) {
     solution: new Map(d.solution), solByNum: d.solByNum,
     givens: new Map(d.givens), givenByNum: new Map(d.givenByNum),
     links: new Set(d.links), side: d.side, diff: d.diffKey, fallback: !!d.fallback, unranked: !!d.unranked,
+    servePath: d.servePath || null,
     seed32: d.seed32 != null ? d.seed32 : null,
     version: d.version != null ? d.version : null
   };
@@ -4062,6 +4162,13 @@ function commitPuzzle(puzzle) {
   if (typeof updateDrawUI === "function") setTimeout(updateDrawUI, 0);
   // Board + settings commit together, here and nowhere else.
   G = puzzle;
+  // Serve-path diagnostics (SPEC decision 7): every dealt board is
+  // tagged where it was dealt — pool (with cell + index), generator
+  // or best-effort (with seed32). Unstamped commits (starter,
+  // restores, link opens, dailies) record null.
+  window.__swLastDeal = { path: puzzle.servePath || null,
+    cell: puzzle.poolCell || null, index: puzzle.poolIndex != null ? puzzle.poolIndex : null,
+    seed32: puzzle.seed32 != null ? puzzle.seed32 : null, side: puzzle.side, diff: puzzle.diff };
   window.__swPlayFired = false; // funnel counting: a fresh board may count one game start (see placeNum)
   // Guidance belongs to the starter board only: a guide left
   // active by an abandoned starter must not follow the player
@@ -4119,8 +4226,12 @@ function commitPuzzle(puzzle) {
   }
   // Pre-deal (2026-12-05): with a board committed, start dealing
   // the NEXT free board in the background so a later New Puzzle
-  // can commit instantly. No-op outside free mode.
-  startPredeal();
+  // can commit instantly. No-op outside free mode. While the Free
+  // Play pool can deal for the current settings, the next board is
+  // an instant lookup at click time, so no slot is started; the
+  // generator pre-deal resumes on its own once the pool's
+  // no-repeat window is exhausted.
+  if (mode !== "free" || !freePoolEligibleIndices(desiredSide, desiredDiff).length) startPredeal();
 }
 
 function onWorkerMessage(e) {
@@ -4159,18 +4270,16 @@ function onWorkerMessage(e) {
     else failLinkOpen();
   } else {
     // A failed DEAL retries on the main thread (the same seeded
-    // deal loop); the preverified fallback remains only for the
-    // catastrophic case where even that produces nothing.
+    // deal loop). If even that produces nothing, the designed
+    // failure state surfaces — since 2026-12-05 the preverified
+    // fallback board is never committed for a free deal (it is
+    // the degenerate floor board the pool programme removed).
     var dealt = null;
     try { dealt = dealSeededV2(desiredSide, desiredDiff, drawSeed32); } catch (e) { dealt = null; }
     if (dealt) { commitPuzzle(dealt); return; }
-    var fb = buildFallbackPuzzle(desiredSide, desiredDiff);
-    if (fb) commitPuzzle(fb);
-    else {
-      document.getElementById("btn-new").disabled = false;
-      genNoteState = { kind: "genHiccupFree" }; renderGenNote();
-      setBoardStatus("error", "statusErrorFree");
-    }
+    document.getElementById("btn-new").disabled = false;
+    genNoteState = { kind: "genHiccupFree" }; renderGenNote();
+    setBoardStatus("error", "statusErrorFree");
   }
 }
 
@@ -4229,21 +4338,19 @@ function finishPredealWorker() {
 }
 /* The foreground failure path for a free deal, shared by the
    adopted-deal settlement and a consumed terminal failure:
-   main-thread retry of the same deal loop, then the preverified
-   fallback — mirroring onWorkerMessage's free branch. Uses the
-   slot's captured settings, never mutable desired state. */
+   main-thread retry of the same deal loop, then the designed
+   failure state — mirroring onWorkerMessage's free branch (the
+   fallback board is never committed for a free deal since
+   2026-12-05). Uses the slot's captured settings, never mutable
+   desired state. */
 function predealFailurePath(side, diff) {
   isGenerating = false;
   var dealt = null;
   try { dealt = dealSeededV2(side, diff, drawSeed32); } catch (e) { dealt = null; }
   if (dealt) { commitPuzzle(dealt); return; }
-  var fb = buildFallbackPuzzle(side, diff);
-  if (fb) commitPuzzle(fb);
-  else {
-    document.getElementById("btn-new").disabled = false;
-    genNoteState = { kind: "genHiccupFree" }; renderGenNote();
-    setBoardStatus("error", "statusErrorFree");
-  }
+  document.getElementById("btn-new").disabled = false;
+  genNoteState = { kind: "genHiccupFree" }; renderGenNote();
+  setBoardStatus("error", "statusErrorFree");
 }
 /* SINGLE settlement path for the pre-deal slot: reply, worker
    error and the slot deadline all land here. The slot's terminal
@@ -4300,13 +4407,15 @@ function startPredeal() {
   predealKey = key;
   predealSide = desiredSide; predealDiff = desiredDiff;
   var requestId = ++predealSeq;
-  // The slot's sole deadline: the same 240 s ceiling as the
-  // foreground watchdog, measured from the deal's own start. On
-  // firing it settles the slot as a terminal failure (delivered
-  // to an adopter, or retained for the next click).
+  // The slot's sole deadline: the same 300 s ceiling as the
+  // foreground watchdog (a full two-round deal is 12 x 20 s of
+  // budgets = 240 s, plus overrun headroom), measured from the
+  // deal's own start. On firing it settles the slot as a terminal
+  // failure (delivered to an adopter, or retained for the next
+  // click).
   predealTimeoutId = setTimeout(function () {
     settlePredeal(null, requestId, w);
-  }, 240000);
+  }, 300000);
   w.__predealReq = requestId;
   try {
     w.postMessage({ requestId: requestId, mode: "deal", side: desiredSide, diffKey: desiredDiff });
@@ -4352,6 +4461,41 @@ function newGame() {
   // Deliberately leaving any link board: the address bar must not
   // keep ?b=, or a reload would yank the player back onto it.
   stripLinkParam();
+  // Free Play pool (2026-12-05): a deal waits for the pool load to
+  // settle before choosing its path, so a fast tap can never take
+  // the generator path for a cell the pool carries. The wait shows
+  // the same "Generating…" state as a generator deal; when the
+  // load settles, this request re-dispatches itself if it is still
+  // the latest one.
+  if (!freePoolSettled) {
+    if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    isGenerating = true;
+    genNoteState = { kind: "genGeneratingFree" }; renderGenNote();
+    setBoardStatus("busy", "statusCreating");
+    hideToast();
+    document.getElementById("btn-new").disabled = true;
+    if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+    var waitingRequest = requestId;
+    freePoolSettledPromise.then(function () {
+      if (waitingRequest !== genSeq) return; // a newer request owns the state
+      isGenerating = false; // this request set it; never leak it
+      if (mode !== "free") return; // the mode moved on during the wait
+      newGame();
+    });
+    return;
+  }
+  // Pool hit: an instant commit — no "Generating…" state, no
+  // worker, no watchdog. commitPuzzle starts the next pre-deal,
+  // which itself stays out of the way while the pool can deal.
+  var poolPuzzle = dealFromFreePool(side, diff);
+  if (poolPuzzle) {
+    if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    isGenerating = false;
+    if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+    hideToast();
+    commitPuzzle(poolPuzzle);
+    return;
+  }
   // Pre-deal hit: a background-dealt board for exactly these
   // settings commits through the same path as a worker reply —
   // no "Generating…" state, no watchdog. commitPuzzle starts the
@@ -4380,7 +4524,7 @@ function newGame() {
   // instead of starting a competing foreground deal. The player
   // waits for the very deal that was started for them, and New
   // Puzzle never switches to a fresh worker draw based on whether
-  // that deal has finished. The slot's own deadline (240 s from
+  // that deal has finished. The slot's own deadline (300 s from
   // the deal's start, the foreground watchdog's ceiling) is the
   // sole timer: settlePredeal delivers the outcome — success,
   // failure, error or deadline — to this request when it lands.
@@ -4409,15 +4553,14 @@ function newGame() {
   hideToast();
   document.getElementById("btn-new").disabled = true;
   if (genTimeoutId) clearTimeout(genTimeoutId);
-  // Watchdog: a deal runs up to 3 budgeted seeds (20 s each) plus,
-  // if all are rejected, one unlimited run of the last seed — the
-  // unlimited tail must never be cut off by a wall clock, or the
-  // watchdog would itself become a fourth seed rejection (panel
-  // round 1). Worst composed case on the §3.3 benchmarks is
-  // ~60 s + ~24 s; 240 s leaves ~3x headroom for slow devices
-  // while still catching a truly dead worker. On firing, retry
-  // the deal on the main thread, and only if even that yields
-  // nothing commit the preverified fallback for this request.
+  // Watchdog: a deal runs up to 12 budgeted attempts (20 s each)
+  // across the core deal loop's two rounds = 240 s of budgets;
+  // 300 s leaves overrun headroom for slow devices while still
+  // catching a truly dead worker. On firing, retry the deal on
+  // the main thread; if even that yields nothing, surface the
+  // designed failure state — the preverified fallback board is
+  // never committed for a free deal (removed as a servable
+  // outcome, 2026-12-05).
   genTimeoutId = setTimeout(function () {
     if (requestId !== genSeq || !isGenerating) return;
     isGenerating = false;
@@ -4425,14 +4568,10 @@ function newGame() {
     var dealt = null;
     try { dealt = dealSeededV2(side, diff, drawSeed32); } catch (e) { dealt = null; }
     if (dealt) { commitPuzzle(dealt); return; }
-    var fb = buildFallbackPuzzle(side, diff);
-    if (fb) commitPuzzle(fb);
-    else {
-      document.getElementById("btn-new").disabled = false;
-      genNoteState = { kind: "genHiccupFree" }; renderGenNote();
-      setBoardStatus("error", "statusErrorFree");
-    }
-  }, 240000);
+    document.getElementById("btn-new").disabled = false;
+    genNoteState = { kind: "genHiccupFree" }; renderGenNote();
+    setBoardStatus("error", "statusErrorFree");
+  }, 300000);
 
   var w = ensureWorker();
   if (!w) {
