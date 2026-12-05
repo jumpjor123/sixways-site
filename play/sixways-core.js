@@ -118,17 +118,58 @@ function makeSolver(cells, givens, givenByNum, links) {
   var val = new Int32Array(N).fill(0);
   var nodes = 0;
 
+  // Precomputed lookups with identical semantics to the Map accesses
+  // they replace: givenNumAt[cell] is the given number at a cell (0 =
+  // none), cellOfNum[num] is the cell holding a given number (-1 =
+  // none). The givens maps never change during a solver's life.
+  // Input invariants the tables rely on (verified against every
+  // makeSolver call site, 2026-12-05): cell ids are integers in
+  // 0..N-1; given numbers are integers in 1..N (givens are only ever
+  // set from a solution map, never 0); callers that edit clues copy
+  // the maps and construct a fresh solver per state; cell geometry
+  // is built once and never mutated, and every neighbour index in
+  // cells[].nbrs is a valid cell id in 0..N-1.
+  var givenNumAt = new Int32Array(N);
+  givens.forEach(function (num, cell) { givenNumAt[cell] = num; });
+  var cellOfNum = new Int32Array(N + 2).fill(-1);
+  givenByNum.forEach(function (cell, num) { cellOfNum[num] = cell; });
+  var finalCell = cellOfNum[N];
+  // Neighbour lists and an adjacency matrix for O(1) neighbour tests
+  // (replaces nbrs.indexOf in canPlace; same boolean result).
+  var nbrs = new Array(N);
+  var adj = new Uint8Array(N * N);
+  for (var ci = 0; ci < N; ci++) {
+    nbrs[ci] = cells[ci].nbrs;
+    for (var cj = 0; cj < cells[ci].nbrs.length; cj++) adj[ci * N + cells[ci].nbrs[cj]] = 1;
+  }
+  // connectedOK scratch: a generation-stamped seen array and a
+  // reusable stack, so the flood fill allocates nothing per call.
+  // The fill's boolean result is order-independent.
+  var seenStamp = new Int32Array(N);
+  var seenGen = 0;
+  var floodStack = new Int32Array(N);
+
   function connectedOK(fromCell) {
     var start = -1, total = 0, i;
     for (i = 0; i < N; i++) if (val[i] === 0) { total++; if (start < 0) start = i; }
     if (total === 0) return true;
-    var seen = new Uint8Array(N), stack = [start], count = 0;
-    seen[start] = 1;
-    while (stack.length) {
-      var c = stack.pop(); count++;
-      for (var j = 0; j < cells[c].nbrs.length; j++) {
-        var nb = cells[c].nbrs[j];
-        if (!seen[nb] && val[nb] === 0) { seen[nb] = 1; stack.push(nb); }
+    // Stamp generations are int32: before the counter could wrap
+    // into the sign bit, clear the stamps and restart it. No real
+    // solver lives long enough to reach this (a generation performs
+    // at most a few hundred counts of at most ~800k fills each);
+    // the guard exists so the optimization cannot diverge from the
+    // fresh-array original even in theory.
+    if (seenGen >= 0x7ffffffe) { seenStamp.fill(0); seenGen = 0; }
+    seenGen++;
+    var sp = 0, count = 0;
+    seenStamp[start] = seenGen;
+    floodStack[sp++] = start;
+    while (sp > 0) {
+      var c = floodStack[--sp]; count++;
+      var cn = nbrs[c];
+      for (var j = 0; j < cn.length; j++) {
+        var nb = cn[j];
+        if (seenStamp[nb] !== seenGen && val[nb] === 0) { seenStamp[nb] = seenGen; floodStack[sp++] = nb; }
       }
     }
     return count === total;
@@ -136,11 +177,11 @@ function makeSolver(cells, givens, givenByNum, links) {
 
   function canPlace(num, cell) {
     if (val[cell] !== 0) return false;
-    if (givens.has(cell) && givens.get(cell) !== num) return false;
-    if (givenByNum.has(num) && givenByNum.get(num) !== cell) return false;
+    if (givenNumAt[cell] !== 0 && givenNumAt[cell] !== num) return false;
+    if (cellOfNum[num] !== -1 && cellOfNum[num] !== cell) return false;
     if (num > 1) {
       var prev = pos[num - 1];
-      if (prev < 0 || cells[cell].nbrs.indexOf(prev) === -1) return false;
+      if (prev < 0 || adj[cell * N + prev] === 0) return false;
     }
     var ln = linkNbrs[cell];
     for (var i = 0; i < ln.length; i++) {
@@ -181,13 +222,13 @@ function makeSolver(cells, givens, givenByNum, links) {
 
   function pruneOK(num) {
     var end = pos[num];
-    var finalCell = givenByNum.has(N) ? givenByNum.get(N) : -1;
     var degOne = 0;
     for (var i = 0; i < N; i++) {
       if (val[i] !== 0) continue;
       var deg = 0;
-      for (var j = 0; j < cells[i].nbrs.length; j++) {
-        var nb = cells[i].nbrs[j];
+      var inb = nbrs[i];
+      for (var j = 0; j < inb.length; j++) {
+        var nb = inb[j];
         if (val[nb] === 0 || nb === end) deg++;
       }
       if (i === finalCell) { if (deg === 0) return false; }
@@ -198,6 +239,15 @@ function makeSolver(cells, givens, givenByNum, links) {
     }
     return true;
   }
+
+  // Per-depth candidate scratch: frame `num` uses slot `num`, so a
+  // child call never clobbers the list its parent is iterating.
+  // Degrees are computed once per node (the original comparator
+  // recomputed them per comparison); the sort keys and the stable
+  // tie order (nbrs order) are unchanged.
+  var candScratch = new Array(N + 2);
+  for (var si = 0; si < N + 2; si++) candScratch[si] = [];
+  var degScratch = new Int32Array(N);
 
   function search(num, limit, cap, found) {
     if (found.count >= limit || nodes > cap || found.aborted) return;
@@ -215,22 +265,28 @@ function makeSolver(cells, givens, givenByNum, links) {
       found.aborted = true;
       return;
     }
-    var cands;
-    if (givenByNum.has(num)) {
-      cands = [givenByNum.get(num)];
+    var cands = candScratch[num];
+    var cn = 0;
+    if (cellOfNum[num] !== -1) {
+      cands[0] = cellOfNum[num]; cn = 1;
     } else if (num === 1) {
-      cands = [];
-      for (var i = 0; i < N; i++) if (!givens.has(i)) cands.push(i);
+      for (var i = 0; i < N; i++) if (givenNumAt[i] === 0) cands[cn++] = i;
     } else {
-      cands = cells[pos[num - 1]].nbrs.filter(function (nb) { return val[nb] === 0; });
-      cands.sort(function (a, b) {
-        var da = 0, db = 0, j;
-        for (j = 0; j < cells[a].nbrs.length; j++) if (val[cells[a].nbrs[j]] === 0) da++;
-        for (j = 0; j < cells[b].nbrs.length; j++) if (val[cells[b].nbrs[j]] === 0) db++;
-        return da - db;
-      });
+      var pn = nbrs[pos[num - 1]];
+      for (var f = 0; f < pn.length; f++) {
+        var fcell = pn[f];
+        if (val[fcell] === 0) {
+          cands[cn++] = fcell;
+          var d = 0, fn = nbrs[fcell];
+          for (var fj = 0; fj < fn.length; fj++) if (val[fn[fj]] === 0) d++;
+          degScratch[fcell] = d;
+        }
+      }
+      cands.length = cn;
+      cands.sort(function (a, b) { return degScratch[a] - degScratch[b]; });
     }
-    for (var k = 0; k < cands.length; k++) {
+    cands.length = cn;
+    for (var k = 0; k < cn; k++) {
       var cell = cands[k];
       if (!canPlace(num, cell)) continue;
       val[cell] = num; pos[num] = cell;
@@ -253,6 +309,7 @@ function makeSolver(cells, givens, givenByNum, links) {
     }
   };
 }
+
 
 /* ============ Puzzle generation (strict uniqueness) ============ */
 var DIFFS = {
