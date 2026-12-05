@@ -39,6 +39,18 @@ per-visitor is stored. Days are UTC.</p>
         <td id="t-ps"></td></tr>
   </tfoot>
 </table>
+<h1 style="margin-top:2rem">Web vitals — field ratings (last 30 days)</h1>
+<p class="note">One rating per metric per page view, bucketed on the
+visitor's own device (INP = tap responsiveness, LCP = load, CLS =
+layout stability). Only the bucket name is ever sent — never the
+measured value. Counts stay zero until the counter worker is
+redeployed with the vitals event names.</p>
+<table id="vtbl" hidden>
+  <thead>
+    <tr><th>Metric</th><th>Good</th><th>Mid</th><th>Poor</th><th>% good</th></tr>
+  </thead>
+  <tbody id="vrows"></tbody>
+</table>
 <script>
 (function () {
   "use strict";
@@ -78,6 +90,20 @@ per-visitor is stored. Days are UTC.</p>
       document.getElementById("t-vp").textContent = pct(data.totals.play, data.totals.visit);
       document.getElementById("t-ps").textContent = pct(data.totals.store, data.totals.play);
       document.getElementById("tbl").hidden = false;
+      var vtbody = document.getElementById("vrows");
+      [["INP", "inp"], ["LCP", "lcp"], ["CLS", "cls"]].forEach(function (m) {
+        var g = data.totals[m[1] + "_good"] || 0,
+            n = data.totals[m[1] + "_mid"] || 0,
+            p = data.totals[m[1] + "_poor"] || 0;
+        var tr = document.createElement("tr");
+        [m[0], g, n, p, pct(g, g + n + p)].forEach(function (v) {
+          var td = document.createElement("td");
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+        vtbody.appendChild(tr);
+      });
+      document.getElementById("vtbl").hidden = false;
       status.textContent = "";
     })
     .catch(function (e) {

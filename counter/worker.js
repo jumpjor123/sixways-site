@@ -1,7 +1,9 @@
 /* Sixways funnel counter — Cloudflare Worker variant.
  *
  * Same API and privacy contract as server.js:
- *   POST /api/count?e=visit|play|store|test|shared   -> 204, increments today's bucket
+ *   POST /api/count?e=<event>                -> 204, increments today's bucket
+ *        (events: the funnel names below plus the vitals bucket names
+ *         inp_*, lcp_*, cls_* — see EVENTS)
  *   GET  /api/counts?k=<key>             -> JSON, last 30 days + totals
  *        (requires the COUNTS_KEY secret; without it the route is 404)
  *
@@ -18,7 +20,13 @@
  * window.SIXWAYS_COUNT_ENDPOINT before assets/count.js loads.
  */
 
-const EVENTS = ["visit", "play", "store", "test", "shared"];
+const EVENTS = ["visit", "play", "store", "test", "shared",
+  // Field performance vitals (2026-12-05, assets/vitals.js): one
+  // event per metric per rating bucket — the beacon carries the
+  // bucketed event name and nothing else (never the metric value).
+  "inp_good", "inp_mid", "inp_poor",
+  "lcp_good", "lcp_mid", "lcp_poor",
+  "cls_good", "cls_mid", "cls_poor"];
 const READ_ORIGIN = "https://sixways.app";
 
 function today() {
@@ -26,7 +34,9 @@ function today() {
 }
 
 function blank() {
-  return { visit: 0, play: 0, store: 0, test: 0, shared: 0 };
+  const b = {};
+  EVENTS.forEach((e) => { b[e] = 0; });
+  return b;
 }
 
 export default {
@@ -54,7 +64,9 @@ export default {
         const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
         const key = d.toISOString().slice(0, 10);
         const c = (await env.COUNTS.get(key, "json")) || blank();
-        days.push({ date: key, visit: c.visit || 0, play: c.play || 0, store: c.store || 0, test: c.test || 0, shared: c.shared || 0 });
+        const row = { date: key };
+        EVENTS.forEach((e) => { row[e] = c[e] || 0; });
+        days.push(row);
       }
       const totals = blank();
       days.forEach((d) => EVENTS.forEach((e) => { totals[e] += d[e]; }));

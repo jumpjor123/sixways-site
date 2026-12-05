@@ -1,13 +1,22 @@
 # Sixways funnel counter
 
-The server half of the site's funnel counting (`assets/count.js`).
-Three events, daily aggregate buckets, nothing else:
+The server half of the site's funnel counting (`assets/count.js`) and
+field performance vitals (`assets/vitals.js`). Daily aggregate
+buckets per event name, nothing else:
 
 | Event   | Meaning                                             |
 |---------|-----------------------------------------------------|
 | `visit` | a landing page view (`/` or `/fr/`)                 |
 | `play`  | a game start on `/play` (first move of a new board) |
 | `store` | a click to the App Store, Google Play or `/test/`   |
+| `test`  | a `/test` page view or tester-form click            |
+| `shared` | a landing that dealt a shared board                |
+| `inp_good` / `inp_mid` / `inp_poor` | one page view's INP rating bucket (likewise `lcp_*`, `cls_*`) |
+
+The vitals events (added 2026-12-05) carry ONLY the bucket name —
+never the measured value. The worker must be redeployed for the new
+names to count (it answers 400 to unknown events, and the beacons
+treat that as a dropped count, by design).
 
 ## Privacy contract
 

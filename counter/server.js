@@ -4,7 +4,9 @@
  * controls, behind the site's own origin (e.g. reverse-proxied at
  * /api/) or on a counter subdomain.
  *
- *   POST /api/count?e=visit|play|store   -> 204, increments today's bucket
+ *   POST /api/count?e=<event>            -> 204, increments today's bucket
+ *        (funnel events visit/play/store/test/shared plus the vitals
+ *         bucket names inp_*, lcp_*, cls_* — see EVENTS)
  *   GET  /api/counts                     -> JSON, last 30 days + totals
  *
  * Privacy contract:
@@ -16,7 +18,7 @@
  *
  * Counts live in counts.json next to this file (override with the
  * COUNTS_FILE env var). Format:
- *   { "2026-11-30": { "visit": 12, "play": 5, "store": 2 }, ... }
+ *   { "2026-11-30": { "visit": 12, "play": 5, "inp_good": 3 }, ... }
  * Days are UTC.
  */
 "use strict";
@@ -25,7 +27,13 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const EVENTS = ["visit", "play", "store"];
+const EVENTS = ["visit", "play", "store", "test", "shared",
+  // Field performance vitals (2026-12-05, assets/vitals.js): one
+  // event per metric per rating bucket; the beacon carries the
+  // bucketed event name and nothing else (never the metric value).
+  "inp_good", "inp_mid", "inp_poor",
+  "lcp_good", "lcp_mid", "lcp_poor",
+  "cls_good", "cls_mid", "cls_poor"];
 const FILE = process.env.COUNTS_FILE || path.join(__dirname, "counts.json");
 const PORT = process.env.PORT || 8787;
 const READ_ORIGIN = process.env.READ_ORIGIN || "https://sixways.app";
@@ -58,14 +66,12 @@ function last30() {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
     const key = d.toISOString().slice(0, 10);
     const c = counts[key] || {};
-    days.push({
-      date: key,
-      visit: c.visit || 0,
-      play: c.play || 0,
-      store: c.store || 0
-    });
+    const row = { date: key };
+    EVENTS.forEach((e) => { row[e] = c[e] || 0; });
+    days.push(row);
   }
-  const totals = { visit: 0, play: 0, store: 0 };
+  const totals = {};
+  EVENTS.forEach((e) => { totals[e] = 0; });
   days.forEach((d) => { EVENTS.forEach((e) => { totals[e] += d[e]; }); });
   return { days, totals };
 }
@@ -81,8 +87,8 @@ const server = http.createServer((req, res) => {
     const event = url.searchParams.get("e");
     if (!EVENTS.includes(event)) { res.writeHead(400); res.end(); return; }
     const day = today();
-    if (!counts[day]) counts[day] = { visit: 0, play: 0, store: 0 };
-    counts[day][event] += 1;
+    if (!counts[day]) counts[day] = {};
+    counts[day][event] = (counts[day][event] || 0) + 1;
     persist().catch(() => { /* a lost write loses one count, nothing more */ });
     res.writeHead(204);
     res.end();
