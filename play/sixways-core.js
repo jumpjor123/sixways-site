@@ -1095,6 +1095,125 @@ function dailyVersionForDay(day) {
     : day >= DAILY_V2_CUTOVER_DAY ? 2 : 1;
 }
 
+/* ============ Free Play pool (2026-12-05): bundled boards ============
+   Free Play deals from a bundled, offline-verified pool wherever a
+   (side x difficulty) cell is present (SPEC: sixways-freeplay-pool-
+   2026-12-05/SPEC.md). Every record was proven offline (unique
+   solution, full gate set, measured difficulty band) and is a pure
+   function of its seed32, so a pool board's share code names exactly
+   the board served. Serving is a lookup — no on-device generation
+   on the pool path. Cells absent from the pool (or exhausted under
+   the caller's no-repeat window) deal through the v2 generator as
+   before; the dealing policy (session set + persistent recent-100)
+   lives with the caller, the pool store here only validates and
+   materializes. The pool file's integrity (SHA-256 over the
+   canonical boards payload) is verified by whoever loads it before
+   setFreePool is called; setFreePool validates the structure deeply
+   and refuses a malformed pool, leaving prior state untouched. */
+var freePoolByCell = null;
+function setFreePool(pool) {
+  if (!pool || pool.poolFormat !== 1 || !pool.cells || typeof pool.cells !== "object" ||
+      !Array.isArray(pool.boards) || pool.boards.length === 0) return false;
+  var byCell = new Map();
+  for (var i = 0; i < pool.boards.length; i++) {
+    var rec = pool.boards[i];
+    if (!rec || typeof rec.cell !== "string") return false;
+    var cm = /^([456])-(easy|medium|hard|expert)$/.exec(rec.cell);
+    if (!cm || rec.side !== +cm[1] || rec.diff !== cm[2] ||
+        rec.version !== 2 || !Number.isInteger(rec.index) || rec.index < 0 ||
+        !Number.isInteger(rec.seed32) || rec.seed32 < 0 || rec.seed32 > 4294967295 ||
+        !rec.metrics || typeof rec.metrics.nodes !== "number" || !Number.isFinite(rec.metrics.nodes) ||
+        typeof rec.metrics.forwardForcedPct !== "number" || !Number.isFinite(rec.metrics.forwardForcedPct) ||
+        typeof rec.metrics.backwardForcedPct !== "number" || !Number.isFinite(rec.metrics.backwardForcedPct) ||
+        typeof rec.metrics.longestRun !== "number" || !Number.isFinite(rec.metrics.longestRun)) return false;
+    var side = rec.side;
+    var grid = buildGrid(side), N = grid.length;
+    if (!Array.isArray(rec.solution) || rec.solution.length !== N ||
+        !Array.isArray(rec.givens) || !Array.isArray(rec.links)) return false;
+    var seen = new Set();
+    for (var j = 0; j < N; j++) {
+      var c = rec.solution[j];
+      if (!Number.isInteger(c) || c < 0 || c >= N || seen.has(c)) return false;
+      seen.add(c);
+    }
+    // The solution must be a Hamiltonian PATH: every consecutive
+    // pair of solution cells is a real grid edge.
+    for (var pj = 0; pj < N - 1; pj++) {
+      if (grid[rec.solution[pj]].nbrs.indexOf(rec.solution[pj + 1]) === -1) return false;
+    }
+    var seenNums = new Set(), seenCells = new Set();
+    for (var g = 0; g < rec.givens.length; g++) {
+      var pair = rec.givens[g];
+      if (!Array.isArray(pair) || pair.length !== 2 ||
+          !Number.isInteger(pair[0]) || !Number.isInteger(pair[1]) ||
+          pair[0] < 1 || pair[0] > N || pair[1] < 0 || pair[1] >= N ||
+          seenNums.has(pair[0]) || seenCells.has(pair[1]) ||
+          rec.solution[pair[0] - 1] !== pair[1]) return false;
+      seenNums.add(pair[0]); seenCells.add(pair[1]);
+    }
+    // Links are canonical edge keys "a-b" naming REAL grid edges
+    // whose solution values are consecutive (a printed link joins
+    // two cells the solution visits back to back).
+    var seenLinks = new Set();
+    for (var l = 0; l < rec.links.length; l++) {
+      var m = /^(\d+)-(\d+)$/.exec(rec.links[l]);
+      if (!m) return false;
+      var a = +m[1], b = +m[2];
+      if (a < 0 || a >= N || b < 0 || b >= N || a >= b || rec.links[l] !== a + "-" + b || seenLinks.has(rec.links[l])) return false;
+      if (grid[a].nbrs.indexOf(b) === -1) return false;
+      var va = 0, vb = 0;
+      for (var s = 0; s < N; s++) { if (rec.solution[s] === a) va = s + 1; if (rec.solution[s] === b) vb = s + 1; }
+      if (Math.abs(va - vb) !== 1) return false;
+      seenLinks.add(rec.links[l]);
+    }
+    if (!byCell.has(rec.cell)) byCell.set(rec.cell, []);
+    byCell.get(rec.cell).push(rec);
+  }
+  // Header counts must match the records exactly, and each cell's
+  // indices must be the complete range 0..count-1.
+  var total = 0;
+  var headerKeys = Object.keys(pool.cells);
+  if (headerKeys.length !== byCell.size) return false;
+  for (var k = 0; k < headerKeys.length; k++) {
+    var key = headerKeys[k], arr = byCell.get(key);
+    if (!arr || pool.cells[key] !== arr.length) return false;
+    arr.sort(function (x, y) { return x.index - y.index; });
+    for (var q = 0; q < arr.length; q++) if (arr[q].index !== q) return false;
+    total += arr.length;
+  }
+  if (total !== pool.boards.length) return false;
+  freePoolByCell = byCell;
+  return true;
+}
+function freePoolCount(cellKey) {
+  var arr = freePoolByCell ? freePoolByCell.get(cellKey) : null;
+  return arr ? arr.length : 0;
+}
+function freePoolRecord(cellKey, index) {
+  var arr = freePoolByCell ? freePoolByCell.get(cellKey) : null;
+  if (!arr || !Number.isInteger(index) || index < 0 || index >= arr.length) return null;
+  return arr[index];
+}
+// A pool record IS the board (same materialization contract as the
+// daily pool): the record's measured band rides on the puzzle as
+// `metrics`, and the serve-path tag records where the board came
+// from (SPEC decision 7).
+function boardFromFreePoolRecord(rec) {
+  var cells = buildGrid(rec.side);
+  var N = cells.length;
+  var solution = new Map(), solByNum = new Array(N + 1);
+  for (var i = 0; i < N; i++) {
+    var cell = rec.solution[i];
+    solution.set(cell, i + 1); solByNum[i + 1] = cell;
+  }
+  var givens = new Map(), givenByNum = new Map();
+  rec.givens.forEach(function (pair) { givens.set(pair[1], pair[0]); givenByNum.set(pair[0], pair[1]); });
+  return { cells: cells, N: N, solution: solution, solByNum: solByNum, givens: givens, givenByNum: givenByNum,
+    links: new Set(rec.links), side: rec.side, diff: rec.diff, fallback: false, version: 2,
+    seed32: rec.seed32 >>> 0, servePath: "pool", poolCell: rec.cell, poolIndex: rec.index,
+    metrics: rec.metrics || null };
+}
+
 
 
 /* ============ Generator v2 (2026-12-04): quality by construction ============
@@ -1486,24 +1605,38 @@ function generateSeededV2Attempt(side, diffKey, seed32, budgetSeconds) {
   if (p) p.seed32 = seed32 >>> 0;
   return p;
 }
-// Dealing a NEW v2 board: same discipline as dealSeeded (budgeted
-// attempts, then the unlimited chain for the last seed) - every
-// dealt board passes the gates unless the whole draw exhausts,
-// in which case the best-effort board from the last completed
+// Dealing a NEW v2 board: budgeted attempts over drawn seeds -
+// every dealt board passes the gates unless the whole draw
+// exhausts, in which case the best-effort board from a completed
 // attempt is dealt (still proven unique, still v2-processed).
+// The deal is serve-path tagged (SPEC decision 7): "generator" for
+// a gate-passing board, "best-effort" for the held board.
+//
+// FALLBACK REMOVAL (2026-12-05): the old final rung dealt the last
+// seed through the UNLIMITED chain, whose terminal outcome can be
+// the floor board (endpoints-only givens + every path edge linked,
+// fallback+unranked) — the degenerate board in Jordan's 2026-12-05
+// screenshots. That board is no longer a servable deal outcome: the
+// deal runs a second round of budgeted attempts over FRESH seeds,
+// then deals the held best-effort board, and if no attempt ever
+// completed it returns null — the caller surfaces the designed
+// failure state and the player retries, rather than being served
+// a fake board. generateSeededV2 itself is untouched: a share
+// code's board stays a pure function of its seed.
 function dealSeededV2(side, diffKey, drawSeed) {
-  var seed = 0;
   var fallback = null;
-  for (var i = 0; i < 6; i++) {
-    seed = drawSeed() >>> 0;
-    var p = generateSeededV2Attempt(side, diffKey, seed, 20);
-    if (!p) continue;
-    if (p.fallback) return p;
-    if (v2CheapVerdict(p).pass) return p;
-    if (!fallback) fallback = p;
+  for (var round = 0; round < 2; round++) {
+    for (var i = 0; i < 6; i++) {
+      var seed = drawSeed() >>> 0;
+      var p = generateSeededV2Attempt(side, diffKey, seed, 20);
+      if (!p) continue;
+      if (p.fallback && p.unranked) continue; // the floor: never a deal
+      if (v2CheapVerdict(p).pass) { p.servePath = "generator"; return p; }
+      if (!fallback) fallback = p;
+    }
   }
-  if (fallback) return fallback;
-  return generateSeededV2(side, diffKey, seed);
+  if (fallback) { fallback.servePath = "best-effort"; return fallback; }
+  return null;
 }
 
 // The Daily Race from the cutover day: v2 pipeline over the
@@ -1550,27 +1683,31 @@ function generateSeededAttempt(side, diffKey, seed32, budgetSeconds) {
 // through the unlimited chain — correctness over speed, once,
 // rather than a board whose code lies.
 function dealSeeded(side, diffKey, drawSeed) {
-  var seed = 0;
   var gateFallback = null;
-  // Gate acceptance (gates 2/3/4/6, 2026-12-04): up to 6 drawn
-  // seeds are tried under the same 20 s budget discipline; a seed
-  // whose board is proven unique but fails the gates is rejected
-  // as a DEAL (its board remains exactly what its code names —
+  // Gate acceptance (gates 2/3/4/6, 2026-12-04): drawn seeds are
+  // tried under the same 20 s budget discipline; a seed whose
+  // board is proven unique but fails the gates is rejected as a
+  // DEAL (its board remains exactly what its code names —
   // generateSeeded is untouched) and the first such board is held
-  // as the fallback. If no drawn seed deals a gated board, the
-  // held proven board is dealt; if no seed proved at all, the
-  // last seed is dealt anyway through the unlimited chain, as
-  // before — correctness over speed, once, rather than a board
-  // whose code lies.
-  for (var i = 0; i < 6; i++) {
-    seed = drawSeed() >>> 0;
+  // as the fallback. A bundled-path carve (p.fallback, proven
+  // unique) deals immediately, as before.
+  // FALLBACK REMOVAL (2026-12-05, same ruling as dealSeededV2):
+  // the chain's FLOOR board (fallback+unranked) is never a deal,
+  // and the old unlimited-chain final rung is gone — after two
+  // rounds of budgeted attempts the held proven board deals
+  // (serve-path "best-effort"), and if no attempt ever completed
+  // the deal returns null for the caller's failure state.
+  for (var i = 0; i < 12; i++) {
+    var seed = drawSeed() >>> 0;
     var p = generateSeededAttempt(side, diffKey, seed, 20);
     if (!p) continue;
-    if (p.fallback || evaluateGates(p, Date.now() + 30000).pass) return p;
+    if (p.fallback && p.unranked) continue; // the floor: never a deal
+    if (p.fallback) { p.servePath = "best-effort"; return p; }
+    if (evaluateGates(p, Date.now() + 30000).pass) { p.servePath = "generator"; return p; }
     if (!gateFallback) gateFallback = p;
   }
-  if (gateFallback) return gateFallback;
-  return generateSeeded(side, diffKey, seed);
+  if (gateFallback) { gateFallback.servePath = "best-effort"; return gateFallback; }
+  return null;
 }
 // Check character over GF(32): the field GF(2)[x]/(x^5+x^2+1), in
 // which a digit value 0..31 IS a field element — addition is XOR,
@@ -1820,6 +1957,10 @@ var SixwaysCore = {
   dailyPoolRecord: dailyPoolRecord,
   boardFromDailyPoolRecord: boardFromDailyPoolRecord,
   dailyVersionForDay: dailyVersionForDay,
+  setFreePool: setFreePool,
+  freePoolCount: freePoolCount,
+  freePoolRecord: freePoolRecord,
+  boardFromFreePoolRecord: boardFromFreePoolRecord,
   BOARD_CODE_VERSION: BOARD_CODE_VERSION,
   BOARD_CODE_ALPHABET: BOARD_CODE_ALPHABET,
   FREE_SALT: FREE_SALT,
