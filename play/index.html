@@ -1411,7 +1411,7 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="3.5"/><path d="M12 3v3M5.5 5.5l2 2M18.5 5.5l-2 2"/></svg>
-        <div><strong id="howto-c3-t">Place &amp; edit.</strong><p id="howto-c3-p">Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number to replace it, or tap the cell again to clear it. Fixed numbers can't move.</p></div>
+        <div><strong id="howto-c3-t">Place &amp; edit.</strong><p id="howto-c3-p">Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. Fixed numbers can't move.</p></div>
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -1600,12 +1600,25 @@ var placedByNum = new Map();
 var selectedNum = 2;
 var selectedCell = -1;
 /* Batch 14: replace-arming. A deliberate tap on a filled cell arms
-   it (armedCell = that cell): the next pad tap on a different
-   number replaces its contents in one move (see onChipTap).
-   Arming is set ONLY by that tap — never by pad selection or by
-   the auto-advance after a placement — and every other action
-   disarms; refresh() also drops a stale arming as a backstop. */
+   it (armedCell = that cell): a pad tap on a different number then
+   asks for a confirming second tap on that same number, and only
+   the confirming tap replaces its contents in one move (see
+   onChipTap). Arming is set ONLY by that tap — never by pad
+   selection or by the auto-advance after a placement — and every
+   other action disarms; refresh() also drops a stale arming as a
+   backstop.
+   Mis-tap gate (2026-12-05, Alexandre): a MIS-tap on a filled cell
+   is indistinguishable from a deliberate one, so a single stray
+   tap used to arm a replace that the player's next pad tap fired
+   by accident, yanking the counter back to the mis-tapped number.
+   The pending-confirm state (pendingReplaceNum) is what the first
+   pad tap now records instead of firing; it dies with the arming
+   at every disarm point, a fresh arming resets it (so it can
+   never attach to a different cell than the one it was pended
+   against), and it is re-validated when it fires, so no stale
+   pending can ever replace a cell. */
 var armedCell = -1;
+var pendingReplaceNum = -1;
 var undoStack = [];
 var hintsUsed = 0;
 var won = false;
@@ -1789,7 +1802,7 @@ var STR = {
     "howtoC2T": "Follow the links.",
     "howtoC2P": "An orange ◆ on a border means those two cells must be consecutive.",
     "howtoC3T": "Place & edit.",
-    "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number to replace it, or tap the cell again to clear it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
+    "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
     "howtoC4T": "Difficulty.",
     "howtoC4P": "Easy and Medium highlight valid moves — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert remove the guides.",
     "howtoC5T": "Undo, Erase, Clear All.",
@@ -1828,6 +1841,7 @@ var STR = {
     "padMove": "{n} · Tap cell to move",
     "padPlace": "{n} · Tap cell to place",
     "padReplace": "Tap a number to replace {n} in this cell",
+    "padReplaceConfirm": "Tap {m} again to replace {n} in this cell",
     "chipCands": ", {k} highlighted cells",
     "chipCand1": ", 1 highlighted cell",
     "padStatusGlow": "{n} · {k} cells glow",
@@ -2020,7 +2034,7 @@ var STR = {
     "howtoC2T": "Suis les liens.",
     "howtoC2P": "Un ◆ orange entre deux cases signifie qu'elles doivent contenir des nombres consécutifs.",
     "howtoC3T": "Place et modifie.",
-    "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre pour le remplacer, ou touche la case de nouveau pour la vider. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
+    "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre deux fois pour le remplacer, ou touche la case de nouveau pour la vider. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
     "howtoC4T": "Difficulté.",
     "howtoC4P": "Facile et Moyen mettent les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile et Expert retirent ces guides.",
     "howtoC5T": "Annuler, Effacer, Tout effacer.",
@@ -2062,6 +2076,7 @@ var STR = {
     "padMove": "{n} · Touche une case pour déplacer",
     "padPlace": "{n} · Touche une case pour placer",
     "padReplace": "Touche un nombre pour remplacer {n} dans cette case",
+    "padReplaceConfirm": "Touche {m} de nouveau pour remplacer {n} dans cette case",
     /* DRAFT FR (2026-11-30, Step 3) — the chipCands/padStatus/coachLink
        strings below and the appended clauses in howtoC3P/guideIntro are
        drafts pending Alexandre's QA; do not treat as final FR copy. */
@@ -3129,7 +3144,7 @@ function refresh() {
   // selection or the cell's contents without explicitly disarming
   // (prev/next buttons, a hint, a restart…) leaves a stale arming
   // that dies here, before the pad line can advertise it.
-  if (armedCell >= 0 && (won || !placed.has(armedCell) || selectedNum !== placed.get(armedCell))) armedCell = -1;
+  if (armedCell >= 0 && (won || !placed.has(armedCell) || selectedNum !== placed.get(armedCell))) { armedCell = -1; pendingReplaceNum = -1; }
   syncPadRange();
   var bad = showErrors ? conflicts() : new Set();
   var hints = neighbourHints();
@@ -3436,7 +3451,7 @@ function eraseCell(cell) {
   // pull numbers off a solved board.
   if (!G || won) return;
   if (G.givens.has(cell) || !placed.has(cell)) return;
-  armedCell = -1;
+  armedCell = -1; pendingReplaceNum = -1;
   snapshot(placed.get(cell));
   var num = placed.get(cell);
   var posText = cellPosText(cell);
@@ -3460,7 +3475,7 @@ function clearAllPlaced() {
   // (Restart confirms because it also resets the clock/counters,
   // which Daily Race undo deliberately never rewinds).
   if (!G || won || placed.size === 0) return;
-  armedCell = -1;
+  armedCell = -1; pendingReplaceNum = -1;
   snapshot(null);
   placed.clear(); placedByNum.clear();
   selectedNum = firstUnplacedNum();
@@ -3473,18 +3488,19 @@ function clearAllPlaced() {
 function onCellTap(cell) {
   if (!G || won) return;
   if (G.givens.has(cell)) {
-    armedCell = -1;
+    armedCell = -1; pendingReplaceNum = -1;
     selectedNum = G.givens.get(cell); selectedCell = cell; refresh(); return;
   }
   var v = placed.get(cell);
   if (v !== undefined) {
     if (v === selectedNum) { eraseCell(cell); return; }
     // Deliberate tap on a filled cell: select its number AND arm
-    // the cell — the next pad tap on a different number replaces
-    // this cell's contents in one move (see onChipTap). This tap
-    // is the ONLY way to arm, so an auto-advanced or pad-picked
-    // selection can never trigger a surprise replace.
-    selectedNum = v; selectedCell = cell; armedCell = cell;
+    // the cell — a pad tap on a different number then pends a
+    // replace that a confirming second tap on that number fires
+    // (see onChipTap). This tap is the ONLY way to arm, so an
+    // auto-advanced or pad-picked selection can never trigger a
+    // surprise replace.
+    selectedNum = v; selectedCell = cell; armedCell = cell; pendingReplaceNum = -1;
     // The pad status line that named this armed state was
     // removed (2026-11-28, tester feedback); the state still
     // surfaces on the message line and reaches screen readers
@@ -3492,7 +3508,7 @@ function onCellTap(cell) {
     setMsg("padReplace", { n: v });
     refresh(); return;
   }
-  armedCell = -1;
+  armedCell = -1; pendingReplaceNum = -1;
   if (G.givenByNum.has(selectedNum)) {
     setMsg("msgFixed", { n: selectedNum }, true);
     return;
@@ -3501,28 +3517,50 @@ function onCellTap(cell) {
 }
 function onChipTap(num) {
   if (!G || won) return;
-  // Replace flow (Batch 14): a cell armed by a deliberate tap takes
-  // the tapped number through the normal place routine — one
-  // undoable snapshot, the normal mistake-charge rule, and if the
-  // number sat in another cell it moves, evicting the armed cell's
-  // old number back to unplaced. Two taps never fire it: the armed
+  // Replace flow (Batch 14, mis-tap gate 2026-12-05): a cell armed
+  // by a deliberate tap takes the tapped number through the normal
+  // place routine — one undoable snapshot, the normal mistake-
+  // charge rule, and if the number sat in another cell it moves,
+  // evicting the armed cell's old number back to unplaced. But the
+  // FIRST pad tap on a different number never fires it: it records
+  // a pending confirm and asks, on the message line, for a second
+  // tap on the SAME number; only that confirming tap replaces.
+  // (Alexandre: one accidental tap on a filled cell armed a
+  // replace that his next pad tap then fired without his ever
+  // meaning it — the gate makes the replace cost one deliberate
+  // extra tap while a mis-tap now costs nothing.) The armed
   // cell's OWN number is a plain re-selection, and a fixed given
-  // number is refused with the fixed message. ANY pad tap ends
-  // the arming, fired or not.
+  // number is refused with the fixed message; both end the
+  // arming, as does every other action.
   var armed = (armedCell >= 0 && placed.has(armedCell) && selectedNum === placed.get(armedCell)) ? armedCell : -1;
-  armedCell = -1;
   if (armed >= 0 && num !== placed.get(armed)) {
     if (G.givenByNum.has(num)) {
+      armedCell = -1; pendingReplaceNum = -1;
       setMsg("msgFixed", { n: num }, true);
       refresh();
       scrollChipIntoView(num, "center");
       return;
     }
-    placeNum(num, armed, false);
+    if (pendingReplaceNum === num) {
+      // The confirming tap: the replace fires, exactly as the
+      // single tap used to fire it.
+      armedCell = -1; pendingReplaceNum = -1;
+      placeNum(num, armed, false);
+      scrollChipIntoView(num, "center");
+      if (hexEls[armed]) hexEls[armed].focus();
+      return;
+    }
+    // First tap on a different number: pend the confirm. The
+    // selection stays on the armed cell's number, so the arming
+    // backstop in refresh() keeps the arming (and the pending
+    // state) alive; nothing on the board changes.
+    pendingReplaceNum = num;
+    setMsg("padReplaceConfirm", { m: num, n: placed.get(armed) });
+    refresh();
     scrollChipIntoView(num, "center");
-    if (hexEls[armed]) hexEls[armed].focus();
     return;
   }
+  armedCell = -1; pendingReplaceNum = -1;
   var prevSel = selectedNum;
   selectedNum = num;
   var c = cellOfNum(num);
@@ -3901,7 +3939,7 @@ function copyShareText(str, done) {
 }
 function showWin() {
   won = true;
-  armedCell = -1;
+  armedCell = -1; pendingReplaceNum = -1;
   stripLinkParam(); // the game is over: a reload boots the normal flow
   if (guideActive) completeGuide();
   if (mode === "free") { clearFreeSession(); if (linkSessionActive) clearLinkSession(); } // a finished free game leaves nothing to restore
@@ -4027,7 +4065,7 @@ function commitPuzzle(puzzle) {
   committedDiff = puzzle.diff;
   computeLinkNbrs(G);
   placed = new Map(); placedByNum = new Map();
-  undoStack = []; hintsUsed = 0; mistakesCharged = 0; winRecord = null; won = false; armedCell = -1;
+  undoStack = []; hintsUsed = 0; mistakesCharged = 0; winRecord = null; won = false; armedCell = -1; pendingReplaceNum = -1;
   setShowBestTime(false);
   // Zoom is a transient view of one board: a new puzzle (or a size /
   // difficulty change, which commits a new puzzle) starts at 1x.
@@ -4837,7 +4875,7 @@ function setMode(next) {
     else saveFreeProgress();
   }
   mode = next;
-  armedCell = -1;
+  armedCell = -1; pendingReplaceNum = -1;
   document.getElementById("mode-free").setAttribute("aria-pressed", next === "free" ? "true" : "false");
   document.getElementById("mode-daily").setAttribute("aria-pressed", next === "daily" ? "true" : "false");
   hideWin();
@@ -5976,7 +6014,7 @@ document.getElementById("btn-restart-confirm").addEventListener("click", functio
 document.getElementById("btn-clearall").addEventListener("click", clearAllPlaced);
 document.getElementById("btn-undo").addEventListener("click", function () {
   if (!undoStack.length || !G) return;
-  armedCell = -1;
+  armedCell = -1; pendingReplaceNum = -1;
   var parsed = JSON.parse(undoStack.pop());
   var prevEntries = Array.isArray(parsed) ? parsed : parsed.entries;
   var undoneNum = Array.isArray(parsed) ? null : parsed.undoneNum;
