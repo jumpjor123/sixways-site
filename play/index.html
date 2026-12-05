@@ -4044,6 +4044,31 @@ function copyShareText(str, done) {
     legacyCopyShare(str, done);
   }
 }
+/* Solve-time capture (2026-12-05, web player only): one aggregate
+   counter event per ranked win, fired at the moment the result is
+   recorded in showWin below — Free Play (shared-board plays
+   included, at their size and tier) as win_<size>_<tier>_<bucket>,
+   the Daily Race as win_daily_<bucket>. The bucket comes from the
+   game's own elapsed clock (the same elapsedSec the score and the
+   win card are built from); the beacon carries the bucketed event
+   name and nothing else — never a board, never a time value. The
+   call sites sit inside the once-per-board recording blocks, so an
+   undo-and-rewin keeps the first result and counts once; unranked
+   boards never reach a call site, and the daily site additionally
+   requires the first, official completion. See counter/README.md. */
+function winTimeBucket(sec) {
+  if (sec < 60) return "lt60";
+  if (sec < 120) return "60to120";
+  if (sec < 300) return "120to300";
+  if (sec < 600) return "300to600";
+  return "gt600";
+}
+function countWin(elapsedSec) {
+  if (!window.SixwaysCount) return;
+  var bucket = winTimeBucket(elapsedSec);
+  if (mode === "daily") window.SixwaysCount("win_daily_" + bucket);
+  else window.SixwaysCount("win_" + G.N + "_" + G.diff + "_" + bucket);
+}
 function showWin() {
   won = true;
   armedCell = -1; pendingReplaceNum = -1;
@@ -4076,6 +4101,9 @@ function showWin() {
       history = recordingDaily(history, { day: dailyDay, elapsed: elapsedSec, score: score, hintsUsed: hintsUsed });
       saveDailyHistory(history);
       winRecord = history.results[dailyDay];
+      // Solve-time capture: the official (first) completion only —
+      // a restored or replayed daily records nothing new.
+      if (!winWasOfficial) countWin(elapsedSec);
       noteCompletedPuzzle();
     }
     saveDailyProgress();
@@ -4092,6 +4120,7 @@ function showWin() {
       if (isNewBestTime) lsSet("sixways.besttime." + G.N + "." + G.diff, String(elapsedSec));
       winRecord = { score: score, best: isNewBest ? score : prevBest, isNewBest: isNewBest,
         bestTime: isNewBestTime ? elapsedSec : prevBestTime, isNewBestTime: isNewBestTime };
+      countWin(elapsedSec); // solve-time capture (see countWin above)
       noteCompletedPuzzle();
     }
   }
