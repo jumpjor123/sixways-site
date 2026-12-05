@@ -988,10 +988,111 @@ function generateSeededChain(side, diffKey, streamSeed, budget, seed32) {
 // PuzzleGenerator.generateDaily: seeded pipeline, unlimited budget,
 // seeded bundled-path carve, then the by-construction floor.
 function generateDaily(day) {
+  if (day >= DAILY_POOL_CUTOVER_DAY) {
+    var rec = dailyPoolRecord(day);
+    if (rec) return boardFromDailyPoolRecord(rec);
+    if (dailyPoolByDay && day <= DAILY_POOL_LAST_DAY &&
+        typeof console !== "undefined" && console.warn) {
+      // In-range miss with a pool loaded: the bundled data is
+      // corrupt. Fall back to the v2 derivation for this day and
+      // say so — never serve a floor board silently (SPEC §7).
+      console.warn("Sixways daily pool: no record for day " + day + " — v2 derivation fallback");
+    }
+    return generateDailyV2(day);
+  }
   if (day >= DAILY_V2_CUTOVER_DAY) return generateDailyV2(day);
   var p = generateSeededChain(DAILY_SIDE, DAILY_DIFF, dailySeed(day), null, null);
   if (p) p.version = 1;
   return p;
+}
+
+/* ============ Daily pool (v3, 2026-12-05): bundled boards ============
+   From DAILY_POOL_CUTOVER_DAY the Daily Race board is bundled data,
+   not an on-device derivation (SPEC: sixways-daily-pool-2026-12-05/
+   SPEC.md §7). Every pool record was gate-proven offline, so serving
+   a pool day is a lookup — no generator run, no solver search.
+   Routing: day < 5 v1 derivation, 5..61 v2 derivation, 62..792 pool
+   lookup, > 792 v2 derivation (the designed post-horizon path). An
+   in-range lookup miss while a pool is loaded is data corruption:
+   generateDaily falls back to the v2 derivation and logs — never a
+   silent floor board. The pool file's integrity (SHA-256 over the
+   canonical days payload) is verified by whoever loads it (the page
+   loader, the harness) before setDailyPool is called; setDailyPool
+   itself validates the file's structure and refuses a malformed
+   pool, leaving any previous state untouched. With no pool loaded,
+   generateDaily is exactly the pre-pool behaviour on every day. */
+var DAILY_POOL_CUTOVER_DAY = 62;
+var DAILY_POOL_LAST_DAY = 792;
+var dailyPoolByDay = null;
+function setDailyPool(pool) {
+  if (!pool || pool.poolFormat !== 1 || pool.cutoverDay !== DAILY_POOL_CUTOVER_DAY ||
+      pool.firstDay !== DAILY_POOL_CUTOVER_DAY || pool.lastDay !== DAILY_POOL_LAST_DAY ||
+      !Array.isArray(pool.days) || pool.days.length !== DAILY_POOL_LAST_DAY - DAILY_POOL_CUTOVER_DAY + 1) return false;
+  var byDay = new Map();
+  for (var i = 0; i < pool.days.length; i++) {
+    var rec = pool.days[i];
+    if (!rec || rec.day !== DAILY_POOL_CUTOVER_DAY + i || rec.version !== 3 ||
+        !Array.isArray(rec.givens) || !Array.isArray(rec.links) ||
+        !Array.isArray(rec.solution) || rec.solution.length !== 36) return false;
+    var seen = new Set();
+    for (var j = 0; j < 36; j++) {
+      var c = rec.solution[j];
+      if (!Number.isInteger(c) || c < 0 || c > 35 || seen.has(c)) return false;
+      seen.add(c);
+    }
+    // Givens are [num, cell] pairs: in range, no duplicate num or
+    // cell, and each given must agree with the record's solution.
+    var seenNums = new Set(), seenCells = new Set();
+    for (var g = 0; g < rec.givens.length; g++) {
+      var pair = rec.givens[g];
+      if (!Array.isArray(pair) || pair.length !== 2 ||
+          !Number.isInteger(pair[0]) || !Number.isInteger(pair[1]) ||
+          pair[0] < 1 || pair[0] > 36 || pair[1] < 0 || pair[1] > 35 ||
+          seenNums.has(pair[0]) || seenCells.has(pair[1]) ||
+          rec.solution[pair[0] - 1] !== pair[1]) return false;
+      seenNums.add(pair[0]); seenCells.add(pair[1]);
+    }
+    // Links are canonical edge keys "a-b" with 0 <= a < b <= 35.
+    for (var l = 0; l < rec.links.length; l++) {
+      var m = /^(\d+)-(\d+)$/.exec(rec.links[l]);
+      if (!m) return false;
+      var a = +m[1], b = +m[2];
+      if (a < 0 || b > 35 || a >= b || rec.links[l] !== a + "-" + b) return false;
+    }
+    byDay.set(rec.day, rec);
+  }
+  dailyPoolByDay = byDay;
+  return true;
+}
+function dailyPoolRecord(day) {
+  return dailyPoolByDay ? (dailyPoolByDay.get(day) || null) : null;
+}
+// A pool record IS the board: givens + links are the printed puzzle,
+// solution is the proven unique solution (index = value - 1), and the
+// side-4 grid is buildGrid(4) as everywhere else. No generation, no
+// solving — the record was verified before the file froze.
+function boardFromDailyPoolRecord(rec) {
+  var cells = buildGrid(DAILY_SIDE);
+  var N = cells.length;
+  var solution = new Map(), solByNum = new Array(N + 1);
+  for (var i = 0; i < N; i++) {
+    var cell = rec.solution[i];
+    solution.set(cell, i + 1); solByNum[i + 1] = cell;
+  }
+  var givens = new Map(), givenByNum = new Map();
+  rec.givens.forEach(function (pair) { givens.set(pair[1], pair[0]); givenByNum.set(pair[0], pair[1]); });
+  return { cells: cells, N: N, solution: solution, solByNum: solByNum, givens: givens, givenByNum: givenByNum,
+    links: new Set(rec.links), side: DAILY_SIDE, diff: DAILY_DIFF, fallback: false, version: 3 };
+}
+// A daily's canonical share-code version is a function of its day:
+// v1 before the v2 cutover, v2 from day 5, v3 for POOL days only
+// (62..792). Past the horizon the board is the v2 derivation again
+// (SPEC §7: "exactly the pre-pool behaviour"), so its canonical
+// code is v2 — a v2-era client can still open it and derive the
+// identical board.
+function dailyVersionForDay(day) {
+  return (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY) ? 3
+    : day >= DAILY_V2_CUTOVER_DAY ? 2 : 1;
 }
 
 
@@ -1424,7 +1525,7 @@ function generateDailyV2(day) {
 // for URLs); decoding is liberal (case, hyphens, whitespace, O/I/L
 // aliases). FREE_SALT domain-separates free-play stream seeds from
 // the daily's seed space.
-var BOARD_CODE_VERSION = 2; // max KNOWN version (v1 frozen, v2 current)
+var BOARD_CODE_VERSION = 3; // max KNOWN version (v1 frozen, v2 deals, v3 pool dailies)
 var BOARD_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 var FREE_SALT = 0x5369787761797342n; // "SixwaysB"
 var BOARD_DIFF_KEYS = ["easy", "medium", "hard", "expert"];
@@ -1545,6 +1646,12 @@ function decodeBoardCode(input) {
   var version = Math.floor(rest / 2);
   if (version === 0) return { ok: false, reason: "invalid" };
   if (version > BOARD_CODE_VERSION) return { ok: false, reason: "future-version" };
+  // Version 3 is defined ONLY for pool dailies (SPEC §3): no free
+  // generation carries it, no shipped encoder can mint it, so a
+  // free code stamped 3 names a generation that does not exist —
+  // report it as future-version rather than silently dealing the
+  // v1 board under a v3 label.
+  if (modeBit === 0 && version === 3) return { ok: false, reason: "future-version" };
   if (sideCode === 3) return { ok: false, reason: "invalid" };
   if (modeBit === 1) {
     if (field >= 8192) return { ok: false, reason: "invalid" };
@@ -1555,8 +1662,8 @@ function decodeBoardCode(input) {
     // one canonical code for the day.
     var day = field - 4096;
     // A daily's canonical version is a function of its day (the
-    // cutover), whatever version bits a hand-crafted alias carries.
-    var dayVersion = day >= DAILY_V2_CUTOVER_DAY ? 2 : 1;
+    // cutovers), whatever version bits a hand-crafted alias carries.
+    var dayVersion = dailyVersionForDay(day);
     return { ok: true, version: dayVersion, mode: "daily", side: 4,
       diffKey: "medium", day: day,
       code: encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: day, version: dayVersion }) };
@@ -1707,6 +1814,12 @@ var SixwaysCore = {
   dealSeededV2: dealSeededV2,
   generateDailyV2: generateDailyV2,
   DAILY_V2_CUTOVER_DAY: DAILY_V2_CUTOVER_DAY,
+  DAILY_POOL_CUTOVER_DAY: DAILY_POOL_CUTOVER_DAY,
+  DAILY_POOL_LAST_DAY: DAILY_POOL_LAST_DAY,
+  setDailyPool: setDailyPool,
+  dailyPoolRecord: dailyPoolRecord,
+  boardFromDailyPoolRecord: boardFromDailyPoolRecord,
+  dailyVersionForDay: dailyVersionForDay,
   BOARD_CODE_VERSION: BOARD_CODE_VERSION,
   BOARD_CODE_ALPHABET: BOARD_CODE_ALPHABET,
   FREE_SALT: FREE_SALT,
