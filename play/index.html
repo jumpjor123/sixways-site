@@ -1452,6 +1452,35 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
 <script src="sixways-core.js"></script>
 <script>
 "use strict";
+/* ============ Daily pool loader (v3, 2026-12-05) ============
+   Fetches the bundled daily pool, verifies its integrity (SHA-256
+   over the canonical days payload, SPEC §7 — checked against the
+   digest PINNED here, not just the file's own header, so a swapped
+   but self-consistent pool file is rejected too) and hands it to
+   the core. Until — and unless — a verified pool is loaded, every
+   daily derives exactly as it did before the pool existed; a
+   failed fetch or a bad hash is a silent no-op here because the
+   derivation fallback IS the pre-pool behaviour. A pool-day daily
+   request waits for this load to settle (dailyPoolSettled) before
+   it is posted, so a fast tap can never commit the v2-derived
+   board for a day whose canonical board is the pool record. */
+var DAILY_POOL_SHA256 = "0fe139168bdbcd8fb04097b5684661ca5a4fe9d5b8bdcbb39714a8bd0ce45df4";
+var dailyPoolSettled = false;
+var dailyPoolSettledPromise = (function loadDailyPool() {
+  function settle() { dailyPoolSettled = true; }
+  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) { settle(); return Promise.resolve(); }
+  return fetch("daily-pool-v1.json").then(function (r) {
+    if (!r.ok) throw new Error("pool fetch " + r.status);
+    return r.json();
+  }).then(function (pool) {
+    var payload = JSON.stringify(pool.days);
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload)).then(function (buf) {
+      var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      if (hex !== pool.sha256 || hex !== DAILY_POOL_SHA256) throw new Error("pool hash mismatch");
+      if (!setDailyPool(pool)) throw new Error("pool rejected");
+    });
+  }).catch(function () { /* no verified pool: derivation fallback */ }).then(settle, settle);
+})();
 /* ============ Generation worker (off the main thread) ============ */
 function buildWorkerSource() {
   var parts = [];
@@ -1523,6 +1552,17 @@ function buildWorkerSource() {
   parts.push(generateSeededV2Attempt.toString());
   parts.push(dealSeededV2.toString());
   parts.push(generateDailyV2.toString());
+  // Daily pool (v3, 2026-12-05): the worker never holds the pool
+  // file — the page passes the day's record with the request and
+  // the worker materializes it. generateDaily's own pool routing
+  // stays inert here (no pool loaded in the worker), so a daily
+  // request without a record derives exactly as before.
+  parts.push("var DAILY_POOL_CUTOVER_DAY = " + DAILY_POOL_CUTOVER_DAY + ";");
+  parts.push("var DAILY_POOL_LAST_DAY = " + DAILY_POOL_LAST_DAY + ";");
+  parts.push("var dailyPoolByDay = null;");
+  parts.push(dailyPoolRecord.toString());
+  parts.push(boardFromDailyPoolRecord.toString());
+  parts.push(dailyVersionForDay.toString());
   parts.push(dealSeeded.toString());
   parts.push(gf32Mul.toString());
   parts.push(boardCodeChecksum.toString());
@@ -1536,7 +1576,7 @@ function buildWorkerSource() {
     "self.onmessage = function (e) {" +
     "  var d = e.data;" +
     "  try {" +
-    "    var p = d.mode === 'daily' ? generateDaily(d.day)" +
+    "    var p = d.mode === 'daily' ? (d.poolRecord ? boardFromDailyPoolRecord(d.poolRecord) : generateDaily(d.day))" +
     "      : d.mode === 'open' ? (d.version === 2 ? generateSeededV2(d.side, d.diffKey, d.seed32) : generateSeeded(d.side, d.diffKey, d.seed32))" +
     "      : dealSeededV2(d.side, d.diffKey, workerDrawSeed);" +
     "    if (!p) { self.postMessage({ requestId: d.requestId, ok: false, mode: d.mode || 'free', day: d.day, side: d.side, diffKey: d.diffKey, seed32: d.seed32, version: d.version }); return; }" +
@@ -3799,7 +3839,7 @@ function currentBoardCode() {
   if (!G) return null;
   if (mode === "daily") {
     if (dailyDay === null) return null;
-    return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay, version: dailyDay >= DAILY_V2_CUTOVER_DAY ? 2 : 1 });
+    return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay, version: dailyVersionForDay(dailyDay) });
   }
   if (G.seed32 == null || isStarterPuzzle(G)) return null;
   return encodeBoardCode({ mode: "free", side: G.side, diffKey: G.diff, seed32: G.seed32, version: G.version != null ? G.version : 1 });
@@ -4674,22 +4714,38 @@ function newDailyGame(day) {
 
   var w = ensureWorker();
   if (!w) {
-    setTimeout(function () {
-      if (requestId !== genSeq) return;
-      if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
-      isGenerating = false;
-      var puzzle = null;
-      try { puzzle = generateDaily(day); } catch (e) { puzzle = null; }
-      if (puzzle) { commitPuzzle(puzzle); restoreDailyProgress(day); }
-      else {
-        document.getElementById("btn-new").disabled = false;
-        genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
-        setBoardStatus("error", "statusErrorDaily");
-      }
-    }, 40);
+    var runMainThread = function () {
+      setTimeout(function () {
+        if (requestId !== genSeq) return;
+        if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+        isGenerating = false;
+        var puzzle = null;
+        try { puzzle = generateDaily(day); } catch (e) { puzzle = null; }
+        if (puzzle) { commitPuzzle(puzzle); restoreDailyProgress(day); }
+        else {
+          document.getElementById("btn-new").disabled = false;
+          genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
+          setBoardStatus("error", "statusErrorDaily");
+        }
+      }, 40);
+    };
+    // Same pool-settle gate as the worker path below.
+    if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolSettled) dailyPoolSettledPromise.then(function () { if (requestId === genSeq) runMainThread(); });
+    else runMainThread();
     return;
   }
-  w.postMessage({ requestId: requestId, mode: "daily", day: day });
+  function postDaily() {
+    if (requestId !== genSeq) return; // superseded while waiting for the pool
+    var poolRec = dailyPoolRecord(day);
+    w.postMessage({ requestId: requestId, mode: "daily", day: day, poolRecord: poolRec });
+  }
+  // Pool days wait for the pool load to settle before posting:
+  // until it has, the record lookup misses and the worker would
+  // derive the v2 board for a day whose canonical board is the
+  // pool record. (The 25 s watchdog above remains the catastrophic
+  // fallback if the load itself hangs.)
+  if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolSettled) dailyPoolSettledPromise.then(postDaily);
+  else postDaily();
 }
 
 // After a daily board commits: restore the day's saved progress
