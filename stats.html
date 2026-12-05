@@ -23,8 +23,9 @@
 <h1>Sixways — funnel counts (last 30 days)</h1>
 <p class="note">Daily aggregate counts only: landing views, game starts on
 /play, store link clicks, tester funnel events (/test views and signup
-form clicks), and shared-board openings (a count of landings that dealt
-a shared board — never which board). No cookies, no identifiers, nothing
+form clicks), shared-board openings (a count of landings that dealt
+a shared board — never which board), and wins in the web player
+bucketed by solve time (below). No cookies, no identifiers, nothing
 per-visitor is stored. Days are UTC.</p>
 <div id="status">Loading…</div>
 <table id="tbl" hidden>
@@ -50,6 +51,24 @@ redeployed with the vitals event names.</p>
     <tr><th>Metric</th><th>Good</th><th>Mid</th><th>Poor</th><th>% good</th></tr>
   </thead>
   <tbody id="vrows"></tbody>
+</table>
+<h1 style="margin-top:2rem">Solve times — web player wins (last 30 days)</h1>
+<p class="note">One count per ranked win in the web player, bucketed by
+the game's own clock at the moment the result was recorded. Free Play
+rows are size × difficulty (shared-board plays count at their size and
+difficulty); the Daily Race has one row because its difficulty varies
+by design. Unranked boards (the guided starter, all-links-floor and
+fallback boards), daily replays and the native apps count nothing.
+Only the bucket name is ever sent — never a board, never a time value.
+Counts stay zero until the counter worker is redeployed with the
+win event names. The median column names the bucket holding the
+middle win.</p>
+<table id="wtbl" hidden>
+  <thead>
+    <tr><th>Board</th><th>&lt; 1 min</th><th>1–2 min</th><th>2–5 min</th>
+        <th>5–10 min</th><th>10+ min</th><th>Wins</th><th>Median</th></tr>
+  </thead>
+  <tbody id="wrows"></tbody>
 </table>
 <script>
 (function () {
@@ -104,6 +123,38 @@ redeployed with the vitals event names.</p>
         vtbody.appendChild(tr);
       });
       document.getElementById("vtbl").hidden = false;
+      var wtbody = document.getElementById("wrows");
+      var BUCKETS = ["lt60", "60to120", "120to300", "300to600", "gt600"];
+      var BLABELS = ["< 1 min", "1–2 min", "2–5 min", "5–10 min", "10+ min"];
+      function winRow(label, prefix) {
+        var counts = BUCKETS.map(function (b) {
+          return data.totals[prefix + b] || 0;
+        });
+        var total = counts.reduce(function (a, c) { return a + c; }, 0);
+        var median = "—";
+        if (total > 0) {
+          var acc = 0;
+          for (var i = 0; i < counts.length; i++) {
+            acc += counts[i];
+            if (acc >= Math.ceil(total / 2)) { median = BLABELS[i]; break; }
+          }
+        }
+        var tr = document.createElement("tr");
+        [label].concat(counts, [total, median]).forEach(function (v) {
+          var td = document.createElement("td");
+          td.textContent = v;
+          tr.appendChild(td);
+        });
+        wtbody.appendChild(tr);
+      }
+      [[36, "36"], [60, "60"], [90, "90"]].forEach(function (s) {
+        [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"],
+         ["expert", "Expert"]].forEach(function (d) {
+          winRow(s[1] + " · " + d[1], "win_" + s[0] + "_" + d[0] + "_");
+        });
+      });
+      winRow("Daily Race", "win_daily_");
+      document.getElementById("wtbl").hidden = false;
       status.textContent = "";
     })
     .catch(function (e) {
