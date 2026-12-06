@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F3EEE4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B2226">
+<meta name="description" content="Get Sixways: on iPhone and iPad it is live on the App Store; on Android, join the free test.">
+<title>Get Sixways — Sixways</title>
+<link rel="stylesheet" href="../styles.css?v=12">
+<script>
+/* ============================================================
+   SMART STORE LINK — the one place the store targets live.
+   iPhone/iPad -> App Store. Android -> ANDROID_TARGET.
+   AT PLAY PRODUCTION LAUNCH: change ANDROID_TARGET below to the
+   Play listing URL (https://play.google.com/store/apps/details?id=com.sixways.app)
+   and update the Android link + text in the page body to match.
+   ============================================================ */
+var APP_STORE_URL = "https://apps.apple.com/app/id6838450390";
+var ANDROID_TARGET = "https://sixways.app/test/"; // tester opt-in until Play production launches
+(function () {
+  var ua = navigator.userAgent || "";
+  var target = null;
+  if (/iPhone|iPad|iPod/.test(ua)) {
+    target = APP_STORE_URL;
+  } else if (/Android/.test(ua)) {
+    target = ANDROID_TARGET;
+  }
+  if (target) {
+    location.replace(target);
+  }
+})();
+</script>
+<style>
+/* /get — page-local pieces only; the base look is the shared styles.css. */
+.get-wrap { max-width: 40em; margin: 0 auto; padding: 48px 20px 64px; text-align: center; }
+.get-wrap h1 { margin: 0 0 10px; }
+.get-wrap .lede { color: var(--ink-soft); font-size: 1.13rem; margin: 0 auto 28px; max-width: 32em; }
+.get-wrap .get-sixways { text-align: left; margin: 0 auto; }
+.get-demo { margin-top: 28px; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<main class="get-wrap">
+  <h1>Get Sixways</h1>
+  <p class="lede">One chain. Every hex. Exactly one solution. Pick your platform:</p>
+  <div class="get-sixways">
+    <div class="get-platform">
+      <p class="get-text"><strong>iPhone &amp; iPad</strong> — the full game is live on the App Store.</p>
+      <a class="appstore-badge" href="https://apps.apple.com/app/id6838450390"><img src="../assets/app-store-badge-en.svg" alt="Download on the App Store" width="162" height="54"></a>
+    </div>
+    <div class="get-platform">
+      <p class="get-text"><strong>Android</strong> — not on the Play Store yet. Join the free test: right now, it is the only way to play on Android.</p>
+      <a class="android-test" href="https://sixways.app/test/">Join the free test</a>
+    </div>
+  </div>
+  <p class="get-demo">Or play the free web demo right now: <a href="../play/">sixways.app/play</a></p>
+</main>
+</body>
+</html>
