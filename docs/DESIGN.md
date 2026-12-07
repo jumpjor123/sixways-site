@@ -1,3 +1,5 @@
+<!-- MIRROR of jumpjor123/Sixways docs/DESIGN.md — do not edit here; edit canonical and re-copy. -->
+
 <!-- Sixways DESIGN.md — canonical design document, adapted format (see METHOD.md).
      Canonical values are the iOS app's audited set (Sixways/Views/Palette.swift,
      1.0.3 snapshot, ~/workspace/sixways-103-assembly-2026-12-02/tree-main/) plus
