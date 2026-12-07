@@ -355,9 +355,8 @@ svg#board {
    so it is set universally. */
 * { touch-action: pan-x pan-y; }
 .hex { fill: var(--hex-empty); stroke: var(--hex-stroke); stroke-width: 1.2; cursor: pointer; }
-.hex.given { fill: var(--hex-given); }
+.hex.given { fill: var(--hex-given); stroke-width: 2; }
 .hex.filled { fill: var(--hex-filled); }
-.givenring { fill: none; stroke: var(--hex-stroke); stroke-width: 1; pointer-events: none; }
 .holehex { fill: var(--hex-hole); pointer-events: none; }
 .holeshadow { fill: none; stroke: #000; stroke-opacity: var(--hex-hole-shadow); stroke-width: 3; pointer-events: none; }
 .holedot { fill: var(--hex-hole-dot); pointer-events: none; }
@@ -3032,15 +3031,10 @@ function buildBoard() {
     svg.appendChild(p);
     hexEls[c.id] = p;
 
-    if (G.givens.has(c.id)) {
-      // Inner ring: fixed cells stay distinct from empty cells
-      // even in greyscale (mirrors the native board).
-      var ring = document.createElementNS(SVGNS, "polygon");
-      ring.setAttribute("points", hexPoints(coords[c.id].x, coords[c.id].y, size * 0.94 * 0.86));
-      ring.setAttribute("class", "givenring");
-      ring.setAttribute("aria-hidden", "true");
-      svg.appendChild(ring);
-    }
+    // Single border for every cell state (2026-12-07, Alexandre
+    // feedback Item 5, ruled by Jordan): givens are distinguished by
+    // their parchment fill plus the heavier .hex.given stroke — the
+    // former inner ring polygon is gone (mirrors the native board).
 
     var t = document.createElementNS(SVGNS, "text");
     t.setAttribute("x", coords[c.id].x);
