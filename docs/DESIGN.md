@@ -1,5 +1,3 @@
-<!-- MIRROR of jumpjor123/Sixways docs/DESIGN.md — do not edit here; edit canonical and re-copy. -->
-
 <!-- Sixways DESIGN.md — canonical design document, adapted format (see METHOD.md).
      Canonical values are the iOS app's audited set (Sixways/Views/Palette.swift,
      1.0.3 snapshot, ~/workspace/sixways-103-assembly-2026-12-02/tree-main/) plus
@@ -268,11 +266,17 @@ details.
 - **Empty cell** — {colors.light.hex-empty}, one step above the canvas,
   stroked with {colors.light.hex-stroke}.
 - **Given cell** — {colors.light.hex-given} (parchment); givens are the
-  puzzle's furniture and never move or restyle.
+  puzzle's furniture and never move or restyle. Every cell state carries
+  a single border; a given's border is the same {colors.light.hex-stroke}
+  at a heavier weight (2 against the standard 1.2), so the parchment
+  fill plus the stroke weight are what mark a cell as given. There is no
+  inner ring: the earlier inset second hexagon was removed 2026-12-07
+  (Alexandre feedback Item 5 — the double border read as bulk).
 - **Filled cell** — a cell the player has placed. On web it takes
   {colors.light.hex-filled}; on iOS it keeps the empty fill and the
   numeral carries the state (accent-teal). Both renderings are canonical;
-  the difference is a registered platform delta.
+  the difference is a registered platform delta. Like every other state
+  it carries a single border, at the standard weight.
 - **Candidate** — the valid-placement glow (Easy/Medium):
   {colors.light.hex-candidate}, a translucent orange tint. Orange, not
   teal — teal means *placed*.
