@@ -56,7 +56,7 @@
 .sf-fieldset .sf-label { margin-bottom: 2px; }
 .sf-radio { display: inline-block; margin: 4px 16px 4px 0; font-size: 1rem; }
 .sf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.signup-form .cf-turnstile { margin: 16px 0 4px; }
+/* Turnstile is invisible (2026-12-09): no widget box, no CSS. */
 .signup-msg { min-height: 1.2em; color: var(--ink-soft); }
 </style>
 </head>
@@ -68,17 +68,7 @@
 <main>
   <section class="hero">
     <h1 data-i18n="h1">Join the founding tester team</h1>
-    <p class="lede" data-i18n="intro">You are helping launch Sixways on Android — welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us. Founding testers receive the full game free at launch as a thank-you (see below) — and right now, the test is the only way to play Sixways on Android.</p>
-  </section>
-
-  <section>
-    <h2 data-i18n="stepsH">Join in four quick steps</h2>
-    <ol class="steps">
-      <li><span>1</span><div><strong data-i18n="step1Title">Fill in the short form</strong><br><span data-i18n="step1">Only two things are required: your email address and the type of phone you use. On Android, use the email address on your Google Play profile — every later step has to use that same account.</span><p class="cta-row left"><a class="cta-button" href="https://forms.gle/kE7ckusVPxKmTg7Z7" data-i18n="signupBtn">Open the short form</a></p></div></li>
-      <li><span>2</span><div><strong data-i18n="step2Title">We add you and email you — watch your inbox</strong><br><span data-i18n="step2">We add your email to the test, then email you from Sixways with your invitation. It usually arrives within the hour — check your spam folder if you do not see it.</span></div></li>
-      <li><span>3</span><div><strong data-i18n="step3Title">Join the test on Google Play</strong><br><span data-i18n="step3">Open the opt-in link in our email and tap “Become a tester”. Open it while signed in with the same email address you gave us.</span><p class="cta-row left"><a class="cta-button" href="https://play.google.com/apps/testing/com.sixways.app" data-i18n="testerBtn">Become a tester</a></p></div></li>
-      <li><span>4</span><div><strong data-i18n="step4Title">Tap Install, play, and tell us what you think</strong><br><span data-i18n="step4">Tap “Install”, play a game or two — try the Daily Race — then tell us what you think: one quick form, about 60 seconds, for anything that confused you or felt broken. Honest answers help the team most. Please stay in the test for two weeks if you can — that is what helps Sixways launch.</span><p class="cta-row left"><a class="cta-button" href="https://forms.gle/CnrMy43Wm1rvMJFg9" data-i18n="feedbackBtn">Give feedback (60 seconds)</a></p></div></li>
-    </ol>
+    <p class="lede" data-i18n="intro">You are helping launch Sixways on Android — welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us.</p>
   </section>
 
   <section id="signup">
@@ -98,21 +88,14 @@
       <label class="sf-label" for="sf-country" data-i18n="formCountry">Country (optional)</label>
       <input class="sf-input" id="sf-country" name="country" type="text" autocomplete="country-name">
       <p class="sf-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGoLxAeIcXaqxxn0"></div>
+      <div id="ts-container"></div>
       <p class="cta-row left"><button class="cta-button" type="submit" id="sf-submit" data-i18n="formSubmit">Sign me up</button></p>
       <p class="signup-msg" id="signup-msg" role="status" aria-live="polite"></p>
     </form>
     <div class="perk" id="signup-done" hidden>
       <p data-i18n="formDone">You are on the list — thank you! Watch your inbox: your invitation will come from Sixways, usually within the hour.</p>
     </div>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  </section>
-
-  <section>
-    <div class="perk">
-      <h2 data-i18n="perkH">A thank-you for founding testers</h2>
-      <p data-i18n="perk">Founding testers receive the full game free at launch as a thank-you: we will send you a promo code for the one-time full unlock. No strings attached — and nothing is ever tied to ratings or reviews.</p>
-    </div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=sixwaysTsReady" async defer></script>
   </section>
 
   <section>
@@ -123,11 +106,27 @@
   </section>
 
   <section>
+    <h2 data-i18n="stepsH">Join in four quick steps</h2>
+    <ol class="steps">
+      <li><span>1</span><div><strong data-i18n="step1Title">Fill in the short form</strong><br><span data-i18n="step1">Only two things are required: your email address and the type of phone you use. On Android, use the email address on your Google Play profile — every later step has to use that same account.</span></div></li>
+      <li><span>2</span><div><strong data-i18n="step2Title">We add you and email you — watch your inbox</strong><br><span data-i18n="step2">We add your email to the test, then email you from Sixways with your invitation. It usually arrives within the hour — check your spam folder if you do not see it.</span></div></li>
+      <li><span>3</span><div><strong data-i18n="step3Title">Join the test on Google Play</strong><br><span data-i18n="step3">Open the opt-in link in our email and tap “Become a tester”. Open it while signed in with the same email address you gave us.</span><p class="cta-row left"><a class="cta-button" href="https://play.google.com/apps/testing/com.sixways.app" data-i18n="testerBtn">Become a tester</a></p></div></li>
+      <li><span>4</span><div><strong data-i18n="step4Title">Tap Install, play, and tell us what you think</strong><br><span data-i18n="step4">Tap “Install”, play a game or two — try the Daily Race — then tell us what you think: one quick form, about 60 seconds, for anything that confused you or felt broken. Honest answers help the team most. Please stay in the test for two weeks if you can — that is what helps Sixways launch.</span><p class="cta-row left"><a class="cta-button" href="https://forms.gle/CnrMy43Wm1rvMJFg9" data-i18n="feedbackBtn">Give feedback (60 seconds)</a></p></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="perk">
+      <h2 data-i18n="perkH">A thank-you for founding testers</h2>
+      <p data-i18n="perk">Founding testers receive the full game free at launch as a thank-you: we will send you a promo code for the one-time full unlock. No strings attached — and nothing is ever tied to ratings or reviews.</p>
+    </div>
+  </section>
+
+  <section>
     <h2 data-i18n="iphoneH">On iPhone?</h2>
     <p data-i18n="iphoneBody">Sixways is already live on the App Store — you can play the full game today.</p>
     <p class="cta-row"><a class="cta-button" href="https://apps.apple.com/app/id6838450390" data-i18n="appStoreBtn">Get it on the App Store</a></p>
     <p data-i18n="iphoneBeta">Want new versions before everyone else? Join the iPhone beta (TestFlight): fill in the same signup form and choose iPhone — we will email you the invitation.</p>
-    <p class="cta-row"><a class="cta-button" href="https://forms.gle/kE7ckusVPxKmTg7Z7" data-i18n="iphoneBetaBtn">Join the iPhone beta</a></p>
   </section>
 
   <section>
@@ -156,7 +155,7 @@ var STR = {
   en: {
     docTitle: "Join the Sixways Founding Tester Team \u2014 Sixways",
     h1: "Join the founding tester team",
-    intro: "You are helping launch Sixways on Android \u2014 welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us. Founding testers receive the full game free at launch as a thank-you (see below) \u2014 and right now, the test is the only way to play Sixways on Android.",
+    intro: "You are helping launch Sixways on Android \u2014 welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us.",
     qrAlt: "QR code linking to the Google Play test opt-in page",
     testerBtn: "Become a tester",
     stepsH: "Join in four quick steps",
@@ -206,7 +205,7 @@ var STR = {
   fr: {
     docTitle: "Rejoindre l\u2019\u00e9quipe des testeurs fondateurs Sixways \u2014 Sixways",
     h1: "Rejoins l\u2019\u00e9quipe des testeurs fondateurs",
-    intro: "Tu aides \u00e0 lancer Sixways sur Android \u2014 bienvenue dans l\u2019\u00e9quipe. C\u2019est gratuit et \u00e7a prend environ deux minutes : il nous faut seulement ton e-mail et le type de ton t\u00e9l\u00e9phone, puis un toucher dans un e-mail de notre part. Les testeurs fondateurs recevront le jeu complet gratuitement au lancement, en remerciement (voir ci-dessous) \u2014 et pour le moment, le test est le seul moyen de jouer \u00e0 Sixways sur Android.",
+    intro: "Tu aides \u00e0 lancer Sixways sur Android \u2014 bienvenue dans l\u2019\u00e9quipe. C\u2019est gratuit et \u00e7a prend environ deux minutes : il nous faut seulement ton e-mail et le type de ton t\u00e9l\u00e9phone, puis un toucher dans un e-mail de notre part.",
     qrAlt: "Code QR menant \u00e0 la page d\u2019inscription au test Google Play",
     testerBtn: "Devenir testeur",
     stepsH: "Quatre \u00e9tapes rapides",
@@ -296,7 +295,13 @@ applyLanguage();
 "use strict";
 /* Signup form (Phase 2 tester intake) — injected by
    scripts/build-page.mjs. Posts JSON to the intake Worker; success
-   and already-registered render identically (the formDone text). */
+   and already-registered render identically (the formDone text).
+   Turnstile is INVISIBLE (widget mode switched 2026-12-09): the
+   widget is rendered explicitly into a hidden container and the
+   challenge executes on submit; the token arrives via the render
+   callback and is attached to the POST before it is sent. No
+   token, no success — the Worker siteverifies every token and
+   refuses fail-closed when it is missing or invalid. */
 (function () {
   var form = document.getElementById("signup-form");
   if (!form) return;
@@ -307,20 +312,36 @@ applyLanguage();
     var dict = window.STR && window.STR[window.lang || "en"];
     return (dict && dict[key]) || "";
   }
-  form.addEventListener("submit", function (ev) {
-    ev.preventDefault();
+
+  var tsId = null;   // Turnstile widget id, once rendered
+  var tsToken = "";  // latest challenge token
+  var pending = null; // payload waiting for a token
+  var watchdog = null;
+
+  function collect() {
     var platform = form.querySelector('input[name="platform"]:checked');
-    var tsInput = document.querySelector('input[name="cf-turnstile-response"]');
-    var payload = {
+    return {
       email: document.getElementById("sf-email").value,
       platform: platform ? platform.value : "",
       name: document.getElementById("sf-name").value,
       country: document.getElementById("sf-country").value,
       website: form.querySelector('input[name="website"]').value,
-      turnstile_token: tsInput ? tsInput.value : ""
+      turnstile_token: ""
     };
-    btn.disabled = true;
-    msg.textContent = s("formSending");
+  }
+
+  function fail() {
+    if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+    pending = null;
+    tsToken = "";
+    msg.textContent = s("formError");
+    btn.disabled = false;
+    if (window.turnstile && tsId !== null) {
+      try { window.turnstile.reset(tsId); } catch (e) {}
+    }
+  }
+
+  function post(payload) {
     fetch("/api/tester/signup", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -330,11 +351,54 @@ applyLanguage();
       form.hidden = true;
       done.hidden = false;
       msg.textContent = "";
-    }).catch(function () {
-      msg.textContent = s("formError");
-      btn.disabled = false;
-      if (window.turnstile) { try { window.turnstile.reset(); } catch (e) {} }
+    }).catch(fail);
+  }
+
+  function renderTs() {
+    if (tsId !== null || !window.turnstile) return;
+    var box = document.getElementById("ts-container");
+    if (!box) return;
+    tsId = window.turnstile.render(box, {
+      sitekey: "0x4AAAAAAGoLxAeIcXaqxxn0",
+      execution: "execute",
+      callback: function (token) {
+        tsToken = token;
+        if (pending) {
+          var p = pending;
+          pending = null;
+          if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+          p.turnstile_token = token;
+          post(p);
+        }
+      },
+      "expired-callback": function () { tsToken = ""; },
+      "error-callback": function () { if (pending) fail(); }
     });
+  }
+  // api.js is loaded with ?render=explicit&onload=sixwaysTsReady.
+  window.sixwaysTsReady = renderTs;
+
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var payload = collect();
+    btn.disabled = true;
+    msg.textContent = s("formSending");
+    if (tsToken) {
+      payload.turnstile_token = tsToken;
+      post(payload);
+      return;
+    }
+    renderTs(); // in case api.js arrived after this script ran
+    if (window.turnstile && tsId !== null) {
+      pending = payload;
+      watchdog = setTimeout(function () { if (pending) fail(); }, 20000);
+      try { window.turnstile.execute(tsId); } catch (e) { fail(); }
+      return;
+    }
+    // Turnstile script unavailable (blocked / offline): post without
+    // a token and let the Worker refuse — fail-closed, never a
+    // silent success; fail() shows the retry message.
+    post(payload);
   });
 })();
 </script>
