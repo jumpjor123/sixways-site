@@ -321,6 +321,26 @@ a.open-in-app[hidden] { display: none; }
 .hud-msg { font-size: 14px; font-weight: 600; color: var(--accent-text); min-height: 0; }
 .hud-msg:empty { display: none; }
 .hud-msg.warn { color: var(--error); }
+/* Isaac open item 1 (shipped 2026-12-09, Jordan approved the before/after):
+   error text never relies on red alone. Both error messages gain the
+   warning-triangle marker in the page's own line-icon style (24x24 grid,
+   stroke 2, round caps/joins — the feather-style set the buttons use).
+   It is a CSS mask tinted by the --error token, so it tracks light/dark
+   automatically and no string or JS changes: the spoken live-region
+   text is untouched. */
+.hud-msg.warn::before,
+.board-status.error::before {
+  content: ""; display: inline-block; flex: none;
+  width: 1.05em; height: 1.05em;
+  background-color: var(--error);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+.hud-msg.warn::before { margin-right: 6px; vertical-align: -0.18em; }
+/* .board-status is inline-flex with gap: 8px — the gap spaces the marker. */
 
 /* Board */
 .board-wrap {
