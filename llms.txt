@@ -1,0 +1,20 @@
+# Sixways
+
+> Sixways is a hex number-path logic puzzle game: chain the numbers in order across the honeycomb, each touching the next, and fill every hex. A built-in solver checks every board before it is served, so every puzzle has exactly one solution. The app is free with a single optional $3.99 full unlock — no ads, no subscription, no tracking — and it works offline. The Daily Race is one new puzzle a day, the same for every player, against the clock.
+
+## The game
+
+- [Sixways home](https://sixways.app/): What Sixways is, how it plays, pricing, and answers to common questions.
+- [Play Sixways free in the browser](https://sixways.app/play): The free web version — play the demo boards and the Daily Race with no download or account.
+
+## Get the app
+
+- [Sixways on the App Store](https://apps.apple.com/app/id6838450390): The full game for iPhone and iPad, live now. Free download; the $3.99 one-time Full Unlock adds the 60- and 90-hex boards and includes Family Sharing.
+- [Get Sixways (smart link)](https://sixways.app/get): One link that sends each visitor to the right place for their device — the App Store on iPhone/iPad, the Android test on Android, the home page on desktop.
+- [Join the Android test](https://sixways.app/test): Sixways is not on the Play Store yet; Android players join the free closed test here. Invitations are sent by email, and founding testers receive the full game free at launch.
+
+## Support and policies
+
+- [Support](https://sixways.app/support.html): Help and frequently asked questions. Support email: support@sixways.app.
+- [Privacy policy](https://sixways.app/privacy.html): What data Sixways does and does not collect — no ads, no tracking, no account required to play.
+- [Public play statistics](https://sixways.app/stats): Daily aggregate counts only (visits, plays, wins by solve-time bucket). No cookies, no identifiers, nothing per-visitor is stored.
