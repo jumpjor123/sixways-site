@@ -43,6 +43,21 @@
 .perk { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; }
 .perk p { margin: 0; }
 @media (min-width: 768px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+/* Signup form (Phase 2 tester intake) — page-local, injected by
+   scripts/build-page.mjs. Uses the shared styles.css variables. */
+.signup-form { max-width: 520px; }
+.sf-label { display: block; font-weight: 700; margin: 14px 0 6px; }
+.sf-input {
+  width: 100%; box-sizing: border-box; font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 11px 14px;
+}
+.sf-fieldset { border: none; margin: 0; padding: 0; }
+.sf-fieldset .sf-label { margin-bottom: 2px; }
+.sf-radio { display: inline-block; margin: 4px 16px 4px 0; font-size: 1rem; }
+.sf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.signup-form .cf-turnstile { margin: 16px 0 4px; }
+.signup-msg { min-height: 1.2em; color: var(--ink-soft); }
 </style>
 </head>
 <body>
@@ -64,6 +79,33 @@
       <li><span>3</span><div><strong data-i18n="step3Title">Join the test on Google Play</strong><br><span data-i18n="step3">Open the opt-in link in our email and tap “Become a tester”. Open it while signed in with the same email address you gave us.</span><p class="cta-row left"><a class="cta-button" href="https://play.google.com/apps/testing/com.sixways.app" data-i18n="testerBtn">Become a tester</a></p></div></li>
       <li><span>4</span><div><strong data-i18n="step4Title">Tap Install, play, and tell us what you think</strong><br><span data-i18n="step4">Tap “Install”, play a game or two — try the Daily Race — then tell us what you think: one quick form, about 60 seconds, for anything that confused you or felt broken. Honest answers help the team most. Please stay in the test for two weeks if you can — that is what helps Sixways launch.</span><p class="cta-row left"><a class="cta-button" href="https://forms.gle/CnrMy43Wm1rvMJFg9" data-i18n="feedbackBtn">Give feedback (60 seconds)</a></p></div></li>
     </ol>
+  </section>
+
+  <section id="signup">
+    <h2 data-i18n="formH">Sign up here</h2>
+    <p data-i18n="formIntro">Fill in the form right here — no other site, no extra account. We will email you your invitation.</p>
+    <form id="signup-form" class="signup-form" novalidate>
+      <label class="sf-label" for="sf-email" data-i18n="formEmail">Email address</label>
+      <input class="sf-input" id="sf-email" name="email" type="email" autocomplete="email" required>
+      <fieldset class="sf-fieldset">
+        <legend class="sf-label" data-i18n="formPlatform">Your phone</legend>
+        <label class="sf-radio"><input type="radio" name="platform" value="android"> <span data-i18n="formAndroid">Android</span></label>
+        <label class="sf-radio"><input type="radio" name="platform" value="iphone"> <span data-i18n="formIphone">iPhone</span></label>
+        <label class="sf-radio"><input type="radio" name="platform" value="both"> <span data-i18n="formBoth">Both</span></label>
+      </fieldset>
+      <label class="sf-label" for="sf-name" data-i18n="formName">Name (optional)</label>
+      <input class="sf-input" id="sf-name" name="name" type="text" autocomplete="name">
+      <label class="sf-label" for="sf-country" data-i18n="formCountry">Country (optional)</label>
+      <input class="sf-input" id="sf-country" name="country" type="text" autocomplete="country-name">
+      <p class="sf-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGoLxAeIcXaqxxn0"></div>
+      <p class="cta-row left"><button class="cta-button" type="submit" id="sf-submit" data-i18n="formSubmit">Sign me up</button></p>
+      <p class="signup-msg" id="signup-msg" role="status" aria-live="polite"></p>
+    </form>
+    <div class="perk" id="signup-done" hidden>
+      <p data-i18n="formDone">You are on the list — thank you! Watch your inbox: your invitation will come from Sixways, usually within the hour.</p>
+    </div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   </section>
 
   <section>
@@ -128,6 +170,19 @@ var STR = {
     step4Title: "Tap Install, play, and tell us what you think",
     step4: "Tap \u201cInstall\u201d, play a game or two \u2014 try the Daily Race \u2014 then tell us what you think: one quick form, about 60 seconds, for anything that confused you or felt broken. Honest answers help the team most. Please stay in the test for two weeks if you can \u2014 that is what helps Sixways launch.",
     feedbackBtn: "Give feedback (60 seconds)",
+    formH: "Sign up here",
+    formIntro: "Fill in the form right here — no other site, no extra account. We will email you your invitation.",
+    formEmail: "Email address",
+    formPlatform: "Your phone",
+    formAndroid: "Android",
+    formIphone: "iPhone",
+    formBoth: "Both",
+    formName: "Name (optional)",
+    formCountry: "Country (optional)",
+    formSubmit: "Sign me up",
+    formSending: "Sending…",
+    formDone: "You are on the list — thank you! Watch your inbox: your invitation will come from Sixways, usually within the hour.",
+    formError: "Something went wrong — please check your email address and try again.",
     perkH: "A thank-you for founding testers",
     perk: "Founding testers receive the full game free at launch as a thank-you: we will send you a promo code for the one-time full unlock. No strings attached \u2014 and nothing is ever tied to ratings or reviews.",
     invitedH: "Already invited? Skip the form",
@@ -165,6 +220,19 @@ var STR = {
     step4Title: "Touche Installer, joue, et dis-nous ce que tu en penses",
     step4: "Touche \u00ab Installer \u00bb, joue une partie ou deux \u2014 essaie le D\u00e9fi du jour \u2014 puis dis-nous ce que tu en penses : un formulaire rapide, environ 60 secondes, pour tout ce qui t\u2019a sembl\u00e9 confus ou cass\u00e9. Les r\u00e9ponses honn\u00eates aident le plus l\u2019\u00e9quipe. Si tu peux, reste inscrit au test pendant deux semaines \u2014 c\u2019est ce qui aide le plus Sixways \u00e0 se lancer.",
     feedbackBtn: "Donner mon avis (60 secondes)",
+    formH: "Inscris-toi ici",
+    formIntro: "Remplis le formulaire ici même — aucun autre site, aucun compte à créer. On t’enverra ton invitation par e-mail.",
+    formEmail: "Adresse e-mail",
+    formPlatform: "Ton téléphone",
+    formAndroid: "Android",
+    formIphone: "iPhone",
+    formBoth: "Les deux",
+    formName: "Nom (facultatif)",
+    formCountry: "Pays (facultatif)",
+    formSubmit: "Je m’inscris",
+    formSending: "Envoi…",
+    formDone: "Tu es sur la liste — merci ! Surveille ta boîte mail : ton invitation arrivera de la part de Sixways, en général dans l’heure.",
+    formError: "Un souci est survenu — vérifie ton adresse e-mail et réessaie.",
     perkH: "Un merci pour les testeurs fondateurs",
     perk: "Les testeurs fondateurs recevront le jeu complet gratuitement au lancement, en remerciement : nous t\u2019enverrons un code promo pour le d\u00e9blocage complet (achat unique). Sans condition \u2014 et rien n\u2019est jamais li\u00e9 \u00e0 des notes ou des avis.",
     invitedH: "D\u00e9j\u00e0 invit\u00e9 ? Passe le formulaire",
@@ -222,7 +290,53 @@ document.getElementById("btn-lang-en").addEventListener("click", function () { s
 document.getElementById("btn-lang-fr").addEventListener("click", function () { setLang("fr"); });
 applyLanguage();
 </script>
-<script>window.SIXWAYS_COUNT_ENDPOINT="https://sixways-counter.sixways.workers.dev/api/count";</script>
+<script>window.SIXWAYS_COUNT_ENDPOINT="/api/count";</script>
 <script src="../assets/count.js" data-event="test"></script>
-</body>
+<script>
+"use strict";
+/* Signup form (Phase 2 tester intake) — injected by
+   scripts/build-page.mjs. Posts JSON to the intake Worker; success
+   and already-registered render identically (the formDone text). */
+(function () {
+  var form = document.getElementById("signup-form");
+  if (!form) return;
+  var msg = document.getElementById("signup-msg");
+  var done = document.getElementById("signup-done");
+  var btn = document.getElementById("sf-submit");
+  function s(key) {
+    var dict = window.STR && window.STR[window.lang || "en"];
+    return (dict && dict[key]) || "";
+  }
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var platform = form.querySelector('input[name="platform"]:checked');
+    var tsInput = document.querySelector('input[name="cf-turnstile-response"]');
+    var payload = {
+      email: document.getElementById("sf-email").value,
+      platform: platform ? platform.value : "",
+      name: document.getElementById("sf-name").value,
+      country: document.getElementById("sf-country").value,
+      website: form.querySelector('input[name="website"]').value,
+      turnstile_token: tsInput ? tsInput.value : ""
+    };
+    btn.disabled = true;
+    msg.textContent = s("formSending");
+    fetch("/api/tester/signup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      if (!res.ok) throw new Error("signup failed");
+      form.hidden = true;
+      done.hidden = false;
+      msg.textContent = "";
+    }).catch(function () {
+      msg.textContent = s("formError");
+      btn.disabled = false;
+      if (window.turnstile) { try { window.turnstile.reset(); } catch (e) {} }
+    });
+  });
+})();
+</script>
+</body></body>
 </html>
