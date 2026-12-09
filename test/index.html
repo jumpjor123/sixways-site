@@ -52,6 +52,7 @@
   background: var(--surface); border: 1px solid var(--border);
   border-radius: 12px; padding: 11px 14px;
 }
+.sf-hint { margin: 6px 0 0; font-size: 0.92rem; color: var(--ink-soft); }
 .sf-fieldset { border: none; margin: 0; padding: 0; }
 .sf-fieldset .sf-label { margin-bottom: 2px; }
 .sf-radio { display: inline-block; margin: 4px 16px 4px 0; font-size: 1rem; }
@@ -68,7 +69,7 @@
 <main>
   <section class="hero">
     <h1 data-i18n="h1">Join the founding tester team</h1>
-    <p class="lede" data-i18n="intro">You are helping launch Sixways on Android — welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us.</p>
+    <p class="lede" data-i18n="intro">You are helping launch Sixways on Android — welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us. Right now, the test is the only way to play Sixways on Android.</p>
   </section>
 
   <section id="signup">
@@ -77,6 +78,7 @@
     <form id="signup-form" class="signup-form" novalidate>
       <label class="sf-label" for="sf-email" data-i18n="formEmail">Email address</label>
       <input class="sf-input" id="sf-email" name="email" type="email" autocomplete="email" required>
+      <p class="sf-hint" data-i18n="formEmailHint">Use the email address on your Google Play profile (Android) or your Apple ID email (iPhone) — the invitation only works with that account.</p>
       <fieldset class="sf-fieldset">
         <legend class="sf-label" data-i18n="formPlatform">Your phone</legend>
         <label class="sf-radio"><input type="radio" name="platform" value="android"> <span data-i18n="formAndroid">Android</span></label>
@@ -155,7 +157,7 @@ var STR = {
   en: {
     docTitle: "Join the Sixways Founding Tester Team \u2014 Sixways",
     h1: "Join the founding tester team",
-    intro: "You are helping launch Sixways on Android \u2014 welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us.",
+    intro: "You are helping launch Sixways on Android \u2014 welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us. Right now, the test is the only way to play Sixways on Android.",
     qrAlt: "QR code linking to the Google Play test opt-in page",
     testerBtn: "Become a tester",
     stepsH: "Join in four quick steps",
@@ -172,6 +174,7 @@ var STR = {
     formH: "Sign up here",
     formIntro: "Fill in the form right here. We will email you your invitation.",
     formEmail: "Email address",
+    formEmailHint: "Use the email address on your Google Play profile (Android) or your Apple ID email (iPhone) — the invitation only works with that account.",
     formPlatform: "Your phone",
     formAndroid: "Android",
     formIphone: "iPhone",
@@ -205,7 +208,7 @@ var STR = {
   fr: {
     docTitle: "Rejoindre l\u2019\u00e9quipe des testeurs fondateurs Sixways \u2014 Sixways",
     h1: "Rejoins l\u2019\u00e9quipe des testeurs fondateurs",
-    intro: "Tu aides \u00e0 lancer Sixways sur Android \u2014 bienvenue dans l\u2019\u00e9quipe. C\u2019est gratuit et \u00e7a prend environ deux minutes : il nous faut seulement ton e-mail et le type de ton t\u00e9l\u00e9phone, puis un toucher dans un e-mail de notre part.",
+    intro: "Tu aides \u00e0 lancer Sixways sur Android \u2014 bienvenue dans l\u2019\u00e9quipe. C\u2019est gratuit et \u00e7a prend environ deux minutes : il nous faut seulement ton e-mail et le type de ton t\u00e9l\u00e9phone, puis un toucher dans un e-mail de notre part. Pour le moment, le test est le seul moyen de jouer \u00e0 Sixways sur Android.",
     qrAlt: "Code QR menant \u00e0 la page d\u2019inscription au test Google Play",
     testerBtn: "Devenir testeur",
     stepsH: "Quatre \u00e9tapes rapides",
@@ -222,6 +225,7 @@ var STR = {
     formH: "Inscris-toi ici",
     formIntro: "Remplis le formulaire ici même. On t’enverra ton invitation par e-mail.",
     formEmail: "Adresse e-mail",
+    formEmailHint: "Utilisez l'adresse e-mail de votre profil Google Play (Android) ou l'e-mail de votre identifiant Apple (iPhone) : l'invitation ne fonctionne qu'avec ce compte.",
     formPlatform: "Ton téléphone",
     formAndroid: "Android",
     formIphone: "iPhone",
