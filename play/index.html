@@ -583,6 +583,21 @@ text.cellnum.bad { fill: var(--error); }
 .win-upsell a.badge-link { display: inline-flex; line-height: 0; }
 .win-upsell img { height: 32px; width: auto; display: block; }
 .win-upsell a.android-test { color: var(--accent-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* C1 experiment (STAGED on branch c1-winscreen-prompt, NOT LIVE):
+   the win-screen store prompt. In the treatment arm it takes the
+   upsell's slot in the win card body — one specific reason, one
+   primary store button, a quiet permanent dismissal. The passive
+   upsell returns once the prompt is dismissed. See
+   C1-STAGING.md in the conversion workstream folder. */
+.win-prompt { margin: 0 0 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.win-prompt[hidden] { display: none; }
+.win-prompt p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.45; }
+.win-prompt-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.win-prompt .btn { text-decoration: none; display: inline-flex; align-items: center; }
+.win-prompt-dismiss {
+  border: 0; background: transparent; color: var(--ink-soft); cursor: pointer;
+  font-size: 13.5px; padding: 6px 2px; text-decoration: underline; text-underline-offset: 3px;
+}
 
 .btn {
   font-size: 15px; font-weight: 700; cursor: pointer;
@@ -1328,6 +1343,13 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
         <a class="badge-link" id="win-upsell-store" href="https://apps.apple.com/app/id6838450390" aria-label="Download on the App Store"><img id="win-upsell-badge" src="../assets/app-store-badge-en.svg" alt="Download on the App Store" height="32"></a>
         <a class="android-test" id="win-upsell-android" href="../test/">Android? Join the free test</a>
       </div>
+      <div class="win-prompt" id="win-prompt" hidden>
+        <p id="win-prompt-text"></p>
+        <div class="win-prompt-row">
+          <a class="btn primary" id="win-prompt-store" href="https://apps.apple.com/app/id6838450390">Get the app</a>
+          <button type="button" class="win-prompt-dismiss" id="btn-win-prompt-dismiss">Not now</button>
+        </div>
+      </div>
     </div>
     <div class="win-foot">
       <div class="win-share" id="win-share" hidden>
@@ -1945,6 +1967,16 @@ var STR = {
     "storeUpsell": "The full game is in the app",
     "storeBadgeAlt": "Download on the App Store",
     "androidTestCta": "Android? Join the free test",
+    /* C1 experiment copy (STAGED, branch c1-winscreen-prompt): the
+       36-cell line is the plan's test A verbatim; the 60/90/daily
+       variants are drafted to the same structure for approval. */
+    "c1Prompt36": "That was a 36-cell board. The app has 60- and 90-cell boards, a daily race, and this board saved.",
+    "c1Prompt60": "That was a 60-cell board. The app has 90-cell boards, a daily race, and this board saved.",
+    "c1Prompt90": "That was a 90-cell board \u2014 the biggest there is. The app has a daily race, and this board saved.",
+    "c1PromptDaily": "That's today's Daily Race board. The app has 60- and 90-cell boards, your streak and full history, and this board saved.",
+    "c1PromptStore": "Get the app",
+    "c1PromptAndroid": "Join the free Android test",
+    "c1PromptDismiss": "Not now",
     "cellPrefix": "Cell {n}: ",
     "cellEmpty": "empty",
     "cellFixed": "number {n}, fixed number",
@@ -2181,6 +2213,16 @@ var STR = {
     "storeUpsell": "Le jeu complet est dans l'application",
     "storeBadgeAlt": "Télécharger sur l'App Store",
     "androidTestCta": "Android ? Test gratuit",
+    /* DRAFT FR (C1 experiment, STAGED) — draft translations of the
+       c1Prompt* copy, pending Alexandre's QA; do not treat as final
+       FR copy. */
+    "c1Prompt36": "C'\u00e9tait un plateau de 36 cases. L'application propose des plateaux de 60 et 90 cases, une course quotidienne, et ce plateau y est enregistr\u00e9.",
+    "c1Prompt60": "C'\u00e9tait un plateau de 60 cases. L'application propose des plateaux de 90 cases, une course quotidienne, et ce plateau y est enregistr\u00e9.",
+    "c1Prompt90": "C'\u00e9tait un plateau de 90 cases \u2014 le plus grand. L'application propose une course quotidienne, et ce plateau y est enregistr\u00e9.",
+    "c1PromptDaily": "C'\u00e9tait le plateau de la course quotidienne du jour. L'application propose des plateaux de 60 et 90 cases, ta s\u00e9rie et tout ton historique, et ce plateau y est enregistr\u00e9.",
+    "c1PromptStore": "Obtenir l'application",
+    "c1PromptAndroid": "Rejoindre le test Android gratuit",
+    "c1PromptDismiss": "Pas maintenant",
     "cellPrefix": "Case {n} : ",
     "cellEmpty": "vide",
     "cellFixed": "nombre {n}, nombre fixe",
@@ -3521,6 +3563,7 @@ function placeNum(num, cell, isHint) {
   if (!isHint && !window.__swPlayFired) {
     window.__swPlayFired = true;
     if (window.SixwaysCount) window.SixwaysCount("play");
+    c1Count("play"); // C1: arm-tagged game start
   }
   snapshot(num); // captures hintsUsed BEFORE a hint increments it
   if (isHint) hintsUsed++;
@@ -3984,6 +4027,7 @@ function renderWinText() {
   document.getElementById("btn-again").textContent = mode === "daily" ? t("playAgain") : t("newPuzzle");
   document.getElementById("btn-change-size").textContent = mode === "daily" ? t("modeFree") : t("changeSize");
   renderShareButton();
+  renderC1Prompt();
 }
 /* Share text (mirrors the app's ShareText, Batch 8): built ONLY
    from the result facts the win card itself displays — for the
@@ -4095,7 +4139,87 @@ function countComplete() {
   if (completeCounted) return;
   completeCounted = true;
   if (window.SixwaysCount) window.SixwaysCount("complete");
+  c1Count("show"); // C1: win-card exposure, same write-once gate
 }
+/* ============ C1 experiment (STAGED — branch c1-winscreen-prompt, NOT LIVE) ============
+   Win-screen store prompt with board-size hook (Outreach Plan
+   \u00a73.3\u20133.4, test A). Design summary (full record: C1-STAGING.md):
+   - Arm: a persistent per-visitor flag in localStorage
+     ("sixways.c1.arm" = "c" | "t"), rolled 50/50 at the first
+     counted event and never re-rolled (lsGet/lsSet, the site's
+     existing storage helpers). Control sees today's win card,
+     byte-for-byte; treatment sees the prompt in the upsell slot.
+   - Prompt: one size-specific reason, ONE primary store button
+     routed by the /get smart-link rule (Android -> the tester
+     page, everyone else -> the App Store), and a quiet "Not now"
+     that dismisses PERMANENTLY ("sixways.c1.dismissed") \u2014 the
+     passive upsell returns and the prompt never shows again.
+   - Counting: the counter is event-name-only, so the arm rides in
+     the event name: c1_play_<arm>, c1_show_<arm>, c1_store_<arm>,
+     c1_share_<arm> (allowlisted in counter/worker.js + server.js
+     on this branch). Same privacy contract: names only, no
+     identifiers \u2014 the arm flag never leaves the device except
+     as the suffix of an aggregate count. */
+var C1_ARM_KEY = "sixways.c1.arm";
+var C1_DISMISS_KEY = "sixways.c1.dismissed";
+function c1Arm() {
+  var a = lsGet(C1_ARM_KEY);
+  if (a !== "c" && a !== "t") {
+    a = Math.random() < 0.5 ? "c" : "t";
+    lsSet(C1_ARM_KEY, a);
+  }
+  return a;
+}
+function c1Count(name) {
+  if (window.SixwaysCount) window.SixwaysCount("c1_" + name + "_" + c1Arm());
+}
+function c1Dismissed() { return lsGet(C1_DISMISS_KEY) === "1"; }
+function renderC1Prompt() {
+  var block = document.getElementById("win-prompt");
+  var upsell = document.getElementById("win-upsell");
+  if (!block || !upsell || !G) return;
+  var showPrompt = c1Arm() === "t" && !c1Dismissed();
+  block.hidden = !showPrompt;
+  upsell.style.display = showPrompt ? "none" : "";
+  if (!showPrompt) return;
+  var key;
+  if (mode === "daily") key = "c1PromptDaily";
+  else if (G.N === 60) key = "c1Prompt60";
+  else if (G.N === 90) key = "c1Prompt90";
+  else key = "c1Prompt36";
+  document.getElementById("win-prompt-text").textContent = t(key);
+  // The one store button follows the site's smart-link rule (the
+  // /get page): Android goes to the closed-test route, never a
+  // dead-end store button; everyone else goes to the App Store.
+  var btn = document.getElementById("win-prompt-store");
+  if (/Android/i.test(navigator.userAgent || "")) {
+    btn.setAttribute("href", "../test/");
+    btn.textContent = t("c1PromptAndroid");
+    btn.removeAttribute("aria-label");
+  } else {
+    btn.setAttribute("href", "https://apps.apple.com/app/id6838450390");
+    btn.textContent = t("c1PromptStore");
+    btn.removeAttribute("aria-label");
+  }
+  document.getElementById("btn-win-prompt-dismiss").textContent = t("c1PromptDismiss");
+}
+/* C1 store attribution: count.js counts store clicks globally;
+   this capture-phase twin mirrors its host detection so every
+   store/tester click is ALSO tagged with the visitor's arm. The
+   click is never intercepted. */
+document.addEventListener("click", function (ev) {
+  var node = ev.target;
+  var a = node && node.closest ? node.closest("a[href]") : null;
+  if (!a) return;
+  var url;
+  try { url = new URL(a.getAttribute("href"), window.location.href); } catch (e) { return; }
+  var host = url.hostname;
+  if (host === "apps.apple.com" || host === "play.google.com" ||
+      host === "testflight.apple.com" ||
+      (host === "sixways.app" && /^\/test\/?$/.test(url.pathname))) {
+    c1Count("store");
+  }
+}, true);
 function showWin() {
   won = true;
   armedCell = -1; pendingReplaceNum = -1;
@@ -5585,6 +5709,7 @@ document.getElementById("btn-share-puzzle").addEventListener("click", function (
   // before the share sheet / clipboard fallback — never the
   // sheet's completion. See counter/README.md.
   if (window.SixwaysCount) window.SixwaysCount("share");
+  c1Count("share"); // C1 guardrail: arm-tagged share click
   var url = currentBoardLink();
   if (!url) { syncSharePuzzleRow(); return; }
   // One text block carries the invitation AND the link (share-package
@@ -5790,6 +5915,7 @@ document.getElementById("btn-share").addEventListener("click", function () {
   // before the share sheet / clipboard fallback — never the
   // sheet's completion. See counter/README.md.
   if (window.SixwaysCount) window.SixwaysCount("share");
+  c1Count("share"); // C1 guardrail: arm-tagged share click
   var text = buildShareText();
   if (!text) return;
   if (navigator.share) {
@@ -5819,6 +5945,13 @@ document.getElementById("btn-win-dismiss").addEventListener("click", function ()
 document.getElementById("btn-win-reopen").addEventListener("click", function () {
   document.getElementById("btn-win-reopen").classList.remove("show");
   document.getElementById("win").classList.add("show");
+});
+/* C1: "Not now" dismisses the prompt permanently for this visitor
+   (plan \u00a73.3: easy to dismiss permanently, no re-nag on later
+   wins). The passive upsell returns in its place. */
+document.getElementById("btn-win-prompt-dismiss").addEventListener("click", function () {
+  lsSet(C1_DISMISS_KEY, "1");
+  renderC1Prompt();
 });
 
 /* ---------- Generation status / mistakes pill / coach ---------- */
@@ -6668,7 +6801,7 @@ function drawCommit() {
   if (!st || !st.trail.length) return;
   var cellsToPlace = st.trail.filter(function (c) { return !G.givens.has(c); });
   if (!cellsToPlace.length) return;
-  if (!window.__swPlayFired) { window.__swPlayFired = true; if (window.SixwaysCount) window.SixwaysCount("play"); }
+  if (!window.__swPlayFired) { window.__swPlayFired = true; if (window.SixwaysCount) window.SixwaysCount("play"); c1Count("play"); }
   snapshot(st.nums.get(cellsToPlace[0])); // ONE undo step per stroke
   cellsToPlace.forEach(function (c) {
     var num = st.nums.get(c);

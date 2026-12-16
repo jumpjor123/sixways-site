@@ -49,6 +49,10 @@ const path = require("path");
 // counts a click on either share control — the click itself,
 // never whether the share sheet completed. "shared" remains the
 // inbound side (a landing that dealt a shared board).
+//
+// The "c1_*" events (STAGED on branch c1-winscreen-prompt, not yet
+// live) are the C1 win-screen-prompt experiment's arm-tagged twins
+// of play / show / store / share — see C1-STAGING.md.
 const WIN_BUCKETS = ["lt60", "60to120", "120to300", "300to600", "gt600"];
 const WIN_EVENTS = [];
 [36, 60, 90].forEach(function (n) {
@@ -61,6 +65,13 @@ const WIN_EVENTS = [];
 WIN_BUCKETS.forEach(function (b) { WIN_EVENTS.push("win_daily_" + b); });
 
 const EVENTS = ["visit", "play", "complete", "store", "test", "shared", "share",
+  // C1 experiment (STAGED on branch c1-winscreen-prompt, NOT LIVE):
+  // arm-tagged twins of play / win-card exposure / store / share.
+  // The arm ("c" control | "t" treatment) is a persistent on-device
+  // flag; only its suffix rides the beacon, as an aggregate count —
+  // the same event-name-only privacy contract as every other name.
+  "c1_play_c", "c1_play_t", "c1_show_c", "c1_show_t",
+  "c1_store_c", "c1_store_t", "c1_share_c", "c1_share_t",
   // Field performance vitals (2026-12-05, assets/vitals.js): one
   // event per metric per rating bucket; the beacon carries the
   // bucketed event name and nothing else (never the metric value).

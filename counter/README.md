@@ -16,6 +16,10 @@ buckets per event name, nothing else:
 | `inp_good` / `inp_mid` / `inp_poor` | one page view's INP rating bucket (likewise `lcp_*`, `cls_*`) |
 | `win_<size>_<tier>_<bucket>` | a ranked Free Play win in the web player (likewise shared-board plays, at their size and tier) |
 | `win_daily_<bucket>` | a Daily Race win in the web player (first completion of the day only) |
+| `c1_play_c` / `c1_play_t` | C1 experiment (STAGED, not live): a game start, tagged with the visitor's arm — `c` control, `t` treatment |
+| `c1_show_c` / `c1_show_t` | C1: a win-card exposure (once per completed board, same gate as `complete`), by arm |
+| `c1_store_c` / `c1_store_t` | C1: a store/tester click anywhere on `/play`, by arm |
+| `c1_share_c` / `c1_share_t` | C1: a share-control click, by arm (guardrail metric) |
 
 The vitals events (added 2026-12-05) carry ONLY the bucket name —
 never the measured value. The worker must be redeployed for the new
