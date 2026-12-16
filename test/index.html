@@ -71,11 +71,21 @@
   <section class="hero">
     <h1 data-i18n="h1">Join the founding tester team</h1>
     <p class="lede" data-i18n="intro">You are helping launch Sixways on Android — welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us. Right now, the test is the only way to play Sixways on Android.</p>
+    <p data-i18n="targetNote">We are recruiting 15 to 16 founding testers. Google Play will only let Sixways launch publicly once at least 12 testers are opted in, each for 14 days in a row — and if someone drops out, their 14 days start over. The extra seats are our safety margin, so a couple of dropouts cannot stall the launch.</p>
+  </section>
+
+  <section>
+    <h2 data-i18n="stepsH">Three steps — in this order</h2>
+    <ol class="steps">
+      <li><span>1</span><div><strong data-i18n="step1Title">Join — fill in the short form</strong><br><span data-i18n="step1">Only two things are required: your email address and the type of phone you use. On Android, use the email address on your Google Play profile — every later step has to use that same account. We add your email to the tester list and email you your invitation, usually within the hour.</span><p class="cta-row left"><a class="cta-button" href="#signup" data-i18n="signupBtn">Open the short form</a></p></div></li>
+      <li><span>2</span><div><strong data-i18n="step2Title">Opt in — from your invitation email</strong><br><span data-i18n="step2">Wait for the invitation email, then open the opt-in link in it and tap “Become a tester”. Please do not open that link before the email arrives: until your email is on the list, Google Play shows an error. If you see that error, just come back once the email has arrived.</span></div></li>
+      <li><span>3</span><div><strong data-i18n="step3Title">Install — then stay in the test for two weeks</strong><br><span data-i18n="step3">On the same Google Play page, tap “Install”. Play a game or two — try the Daily Race — and tell us what you think: one quick form, about 60 seconds. Please keep the app installed and stay in the test for the full two weeks if you can — that is what helps Sixways launch.</span><p class="cta-row left"><a class="cta-button" href="https://forms.gle/CnrMy43Wm1rvMJFg9" data-i18n="feedbackBtn">Give feedback (60 seconds)</a></p></div></li>
+    </ol>
   </section>
 
   <section id="signup">
-    <h2 data-i18n="formH">Sign up here</h2>
-    <p data-i18n="formIntro">Fill in the form right here. We will email you your invitation.</p>
+    <h2 data-i18n="formH">Step 1 — Join: sign up here</h2>
+    <p data-i18n="formIntro">Fill in the form right here. We will add you to the tester list and email you your invitation — the opt-in link in step 2 only works after that.</p>
     <form id="signup-form" class="signup-form" novalidate>
       <label class="sf-label" for="sf-email" data-i18n="formEmail">Email address</label>
       <input class="sf-input" id="sf-email" name="email" type="email" autocomplete="email" required>
@@ -102,21 +112,13 @@
   </section>
 
   <section>
-    <h2 data-i18n="invitedH">Already invited? Skip the form</h2>
-    <p data-i18n="invitedCaption">If we have already emailed you, this is the alternative way in: on your Android phone, scan this code with your camera — or tap the button below to open the opt-in page directly.</p>
+    <h2 data-i18n="invitedH">Step 2 — Opt in: already invited?</h2>
+    <p data-i18n="invitedCaption">Only use this once your invitation email has arrived — that is what puts your email on the tester list. On your Android phone, scan this code with your camera — or tap the button below — then tap “Become a tester” on Google Play, signed in with the same email address you gave us.</p>
     <div class="qr-card"><img src="qr-optin.png" width="410" height="410" alt="QR code linking to the Google Play test opt-in page" id="qr-img"></div>
     <p class="cta-row"><a class="cta-button" href="https://play.google.com/apps/testing/com.sixways.app" data-i18n="testerBtn">Become a tester</a></p>
   </section>
 
-  <section>
-    <h2 data-i18n="stepsH">Join in four quick steps</h2>
-    <ol class="steps">
-      <li><span>1</span><div><strong data-i18n="step1Title">Fill in the short form</strong><br><span data-i18n="step1">Only two things are required: your email address and the type of phone you use. On Android, use the email address on your Google Play profile — every later step has to use that same account.</span></div></li>
-      <li><span>2</span><div><strong data-i18n="step2Title">We add you and email you — watch your inbox</strong><br><span data-i18n="step2">We add your email to the test, then email you from Sixways with your invitation. It usually arrives within the hour — check your spam folder if you do not see it.</span></div></li>
-      <li><span>3</span><div><strong data-i18n="step3Title">Join the test on Google Play</strong><br><span data-i18n="step3">Open the opt-in link in our email and tap “Become a tester”. Open it while signed in with the same email address you gave us.</span><p class="cta-row left"><a class="cta-button" href="https://play.google.com/apps/testing/com.sixways.app" data-i18n="testerBtn">Become a tester</a></p></div></li>
-      <li><span>4</span><div><strong data-i18n="step4Title">Tap Install, play, and tell us what you think</strong><br><span data-i18n="step4">Tap “Install”, play a game or two — try the Daily Race — then tell us what you think: one quick form, about 60 seconds, for anything that confused you or felt broken. Honest answers help the team most. Please stay in the test for two weeks if you can — that is what helps Sixways launch.</span><p class="cta-row left"><a class="cta-button" href="https://forms.gle/CnrMy43Wm1rvMJFg9" data-i18n="feedbackBtn">Give feedback (60 seconds)</a></p></div></li>
-    </ol>
-  </section>
+
 
   <section>
     <div class="perk">
@@ -159,21 +161,22 @@ var STR = {
     docTitle: "Join the Sixways Founding Tester Team \u2014 Sixways",
     h1: "Join the founding tester team",
     intro: "You are helping launch Sixways on Android \u2014 welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us. Right now, the test is the only way to play Sixways on Android.",
+    targetNote: "We are recruiting 15 to 16 founding testers. Google Play will only let Sixways launch publicly once at least 12 testers are opted in, each for 14 days in a row \u2014 and if someone drops out, their 14 days start over. The extra seats are our safety margin, so a couple of dropouts cannot stall the launch.",
     qrAlt: "QR code linking to the Google Play test opt-in page",
     testerBtn: "Become a tester",
-    stepsH: "Join in four quick steps",
-    step1Title: "Fill in the short form",
-    step1: "Only two things are required: your email address and the type of phone you use. On Android, use the email address on your Google Play profile \u2014 every later step has to use that same account.",
+    stepsH: "Three steps \u2014 in this order",
+    step1Title: "Join \u2014 fill in the short form",
+    step1: "Only two things are required: your email address and the type of phone you use. On Android, use the email address on your Google Play profile \u2014 every later step has to use that same account. We add your email to the tester list and email you your invitation, usually within the hour.",
     signupBtn: "Open the short form",
-    step2Title: "We add you and email you \u2014 watch your inbox",
-    step2: "We add your email to the test, then email you from Sixways with your invitation. It usually arrives within the hour \u2014 check your spam folder if you do not see it.",
-    step3Title: "Join the test on Google Play",
-    step3: "Open the opt-in link in our email and tap \u201cBecome a tester\u201d. Open it while signed in with the same email address you gave us.",
+    step2Title: "Opt in \u2014 from your invitation email",
+    step2: "Wait for the invitation email, then open the opt-in link in it and tap \u201cBecome a tester\u201d. Please do not open that link before the email arrives: until your email is on the list, Google Play shows an error. If you see that error, just come back once the email has arrived.",
+    step3Title: "Install \u2014 then stay in the test for two weeks",
+    step3: "On the same Google Play page, tap \u201cInstall\u201d. Play a game or two \u2014 try the Daily Race \u2014 and tell us what you think: one quick form, about 60 seconds. Please keep the app installed and stay in the test for the full two weeks if you can \u2014 that is what helps Sixways launch.",
     step4Title: "Tap Install, play, and tell us what you think",
     step4: "Tap \u201cInstall\u201d, play a game or two \u2014 try the Daily Race \u2014 then tell us what you think: one quick form, about 60 seconds, for anything that confused you or felt broken. Honest answers help the team most. Please stay in the test for two weeks if you can \u2014 that is what helps Sixways launch.",
     feedbackBtn: "Give feedback (60 seconds)",
-    formH: "Sign up here",
-    formIntro: "Fill in the form right here. We will email you your invitation.",
+    formH: "Step 1 \u2014 Join: sign up here",
+    formIntro: "Fill in the form right here. We will add you to the tester list and email you your invitation \u2014 the opt-in link in step 2 only works after that.",
     formEmail: "Email address",
     formEmailHint: "Use the email address on your Google Play profile (Android) or your Apple ID email (iPhone) — the invitation only works with that account.",
     formPlatform: "Your phone",
@@ -188,8 +191,8 @@ var STR = {
     formError: "Something went wrong — please check your email address and try again.",
     perkH: "A thank-you for founding testers",
     perk: "Founding testers receive the full game free at launch as a thank-you: we will send you a promo code for the one-time full unlock. No strings attached \u2014 and nothing is ever tied to ratings or reviews.",
-    invitedH: "Already invited? Skip the form",
-    invitedCaption: "If we have already emailed you, this is the alternative way in: on your Android phone, scan this code with your camera \u2014 or tap the button below to open the opt-in page directly.",
+    invitedH: "Step 2 \u2014 Opt in: already invited?",
+    invitedCaption: "Only use this once your invitation email has arrived \u2014 that is what puts your email on the tester list. On your Android phone, scan this code with your camera \u2014 or tap the button below \u2014 then tap \u201cBecome a tester\u201d on Google Play, signed in with the same email address you gave us.",
     iphoneH: "On iPhone?",
     iphoneBody: "Sixways is already live on the App Store \u2014 you can play the full game today.",
     appStoreBtn: "Get it on the App Store",
@@ -210,21 +213,22 @@ var STR = {
     docTitle: "Rejoindre l\u2019\u00e9quipe des testeurs fondateurs Sixways \u2014 Sixways",
     h1: "Rejoins l\u2019\u00e9quipe des testeurs fondateurs",
     intro: "Tu aides \u00e0 lancer Sixways sur Android \u2014 bienvenue dans l\u2019\u00e9quipe. C\u2019est gratuit et \u00e7a prend environ deux minutes : il nous faut seulement ton e-mail et le type de ton t\u00e9l\u00e9phone, puis un toucher dans un e-mail de notre part. Pour le moment, le test est le seul moyen de jouer \u00e0 Sixways sur Android.",
+    targetNote: "Nous recrutons 15 \u00e0 16 testeurs fondateurs. Google Play n\u2019autorisera le lancement public de Sixways que lorsque 12 testeurs au moins seront inscrits au test, chacun pendant 14 jours d\u2019affil\u00e9e \u2014 et si quelqu\u2019un abandonne, ses 14 jours repartent de z\u00e9ro. Les places suppl\u00e9mentaires sont notre marge de s\u00e9curit\u00e9, pour que quelques abandons ne bloquent pas le lancement.",
     qrAlt: "Code QR menant \u00e0 la page d\u2019inscription au test Google Play",
     testerBtn: "Devenir testeur",
-    stepsH: "Quatre \u00e9tapes rapides",
-    step1Title: "Remplis le court formulaire",
-    step1: "Deux choses seulement sont requises : ton adresse e-mail et le type de t\u00e9l\u00e9phone que tu utilises. Sur Android, utilise l\u2019adresse e-mail de ton profil Google Play \u2014 toutes les \u00e9tapes suivantes doivent utiliser ce m\u00eame compte.",
+    stepsH: "Trois \u00e9tapes \u2014 dans cet ordre",
+    step1Title: "Rejoindre \u2014 remplis le court formulaire",
+    step1: "Deux choses seulement sont requises : ton adresse e-mail et le type de t\u00e9l\u00e9phone que tu utilises. Sur Android, utilise l\u2019adresse e-mail de ton profil Google Play \u2014 toutes les \u00e9tapes suivantes doivent utiliser ce m\u00eame compte. Nous ajoutons ton e-mail \u00e0 la liste des testeurs et nous t\u2019envoyons ton invitation, en g\u00e9n\u00e9ral dans l\u2019heure.",
     signupBtn: "Ouvrir le court formulaire",
-    step2Title: "On t\u2019ajoute et on t\u2019\u00e9crit \u2014 surveille ta bo\u00eete mail",
-    step2: "On ajoute ton e-mail au test, puis on t\u2019envoie ton invitation par e-mail, de la part de Sixways. Elle arrive en g\u00e9n\u00e9ral dans l\u2019heure \u2014 pense \u00e0 v\u00e9rifier tes spams si tu ne la vois pas.",
-    step3Title: "Rejoins le test sur Google Play",
-    step3: "Ouvre le lien d\u2019inscription dans notre e-mail et touche \u00ab Devenir testeur \u00bb. Ouvre-le en \u00e9tant connect\u00e9 avec la m\u00eame adresse e-mail que celle que tu nous as donn\u00e9e.",
+    step2Title: "S\u2019inscrire au test \u2014 depuis ton e-mail d\u2019invitation",
+    step2: "Attends l\u2019e-mail d\u2019invitation, puis ouvre le lien d\u2019inscription qu\u2019il contient et touche \u00ab Devenir testeur \u00bb. N\u2019ouvre pas ce lien avant l\u2019arriv\u00e9e de l\u2019e-mail : tant que ton adresse n\u2019est pas sur la liste, Google Play affiche une erreur. Si tu vois cette erreur, reviens simplement une fois l\u2019e-mail re\u00e7u.",
+    step3Title: "Installer \u2014 puis rester dans le test deux semaines",
+    step3: "Sur la m\u00eame page Google Play, touche \u00ab Installer \u00bb. Joue une partie ou deux \u2014 essaie le D\u00e9fi du jour \u2014 puis dis-nous ce que tu en penses : un formulaire rapide, environ 60 secondes. Si tu peux, garde l\u2019application install\u00e9e et reste dans le test pendant les deux semaines compl\u00e8tes \u2014 c\u2019est ce qui aide Sixways \u00e0 se lancer.",
     step4Title: "Touche Installer, joue, et dis-nous ce que tu en penses",
     step4: "Touche \u00ab Installer \u00bb, joue une partie ou deux \u2014 essaie le D\u00e9fi du jour \u2014 puis dis-nous ce que tu en penses : un formulaire rapide, environ 60 secondes, pour tout ce qui t\u2019a sembl\u00e9 confus ou cass\u00e9. Les r\u00e9ponses honn\u00eates aident le plus l\u2019\u00e9quipe. Si tu peux, reste inscrit au test pendant deux semaines \u2014 c\u2019est ce qui aide le plus Sixways \u00e0 se lancer.",
     feedbackBtn: "Donner mon avis (60 secondes)",
-    formH: "Inscris-toi ici",
-    formIntro: "Remplis le formulaire ici même. On t’enverra ton invitation par e-mail.",
+    formH: "\u00c9tape 1 \u2014 Rejoindre : inscris-toi ici",
+    formIntro: "Remplis le formulaire ici m\u00eame. Nous t\u2019ajouterons \u00e0 la liste des testeurs et nous t\u2019enverrons ton invitation par e-mail \u2014 le lien de l\u2019\u00e9tape 2 ne fonctionne qu\u2019apr\u00e8s cela.",
     formEmail: "Adresse e-mail",
     formEmailHint: "Utilisez l'adresse e-mail de votre profil Google Play (Android) ou l'e-mail de votre identifiant Apple (iPhone) : l'invitation ne fonctionne qu'avec ce compte.",
     formPlatform: "Ton téléphone",
@@ -239,8 +243,8 @@ var STR = {
     formError: "Un souci est survenu — vérifie ton adresse e-mail et réessaie.",
     perkH: "Un merci pour les testeurs fondateurs",
     perk: "Les testeurs fondateurs recevront le jeu complet gratuitement au lancement, en remerciement : nous t\u2019enverrons un code promo pour le d\u00e9blocage complet (achat unique). Sans condition \u2014 et rien n\u2019est jamais li\u00e9 \u00e0 des notes ou des avis.",
-    invitedH: "D\u00e9j\u00e0 invit\u00e9 ? Passe le formulaire",
-    invitedCaption: "Si on t\u2019a d\u00e9j\u00e0 envoy\u00e9 l\u2019e-mail, voici l\u2019autre moyen d\u2019entrer : avec ton t\u00e9l\u00e9phone Android, scanne ce code avec l\u2019appareil photo \u2014 ou touche le bouton ci-dessous pour ouvrir directement la page d\u2019inscription.",
+    invitedH: "\u00c9tape 2 \u2014 S\u2019inscrire au test : d\u00e9j\u00e0 invit\u00e9 ?",
+    invitedCaption: "\u00c0 utiliser seulement une fois ton e-mail d\u2019invitation re\u00e7u \u2014 c\u2019est lui qui met ton adresse sur la liste des testeurs. Avec ton t\u00e9l\u00e9phone Android, scanne ce code avec l\u2019appareil photo \u2014 ou touche le bouton ci-dessous \u2014 puis touche \u00ab Devenir testeur \u00bb sur Google Play, connect\u00e9 avec la m\u00eame adresse e-mail que celle que tu nous as donn\u00e9e.",
     iphoneH: "Sur iPhone ?",
     iphoneBody: "Sixways est d\u00e9j\u00e0 disponible sur l\u2019App Store \u2014 tu peux jouer au jeu complet d\u00e8s aujourd\u2019hui.",
     appStoreBtn: "T\u00e9l\u00e9charger sur l\u2019App Store",

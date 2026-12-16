@@ -4,27 +4,26 @@
 
 You are helping launch Sixways on Android — welcome to the team. Joining is free and takes about two minutes: all we need is your email and your phone type, then one tap in an email from us. Right now, the test is the only way to play Sixways on Android.
 
-## Sign up here
+We are recruiting 15 to 16 founding testers. Google Play will only let Sixways launch publicly once at least 12 testers are opted in, each for 14 days in a row — and if someone drops out, their 14 days start over. The extra seats are our safety margin, so a couple of dropouts cannot stall the launch.
 
-Fill in the form on the canonical page — we will email you your invitation. The form asks for:
+## Three steps — in this order
+
+1. **Join — fill in the short form.** Only two things are required: your email address and the type of phone you use. On Android, use the email address on your Google Play profile — every later step has to use that same account. We add your email to the tester list and email you your invitation, usually within the hour.
+2. **Opt in — from your invitation email.** Wait for the invitation email, then open the opt-in link in it and tap "Become a tester". Please do not open that link before the email arrives: until your email is on the list, Google Play shows an error. If you see that error, just come back once the email has arrived.
+3. **Install — then stay in the test for two weeks.** On the same Google Play page, tap "Install". Play a game or two — try the Daily Race — and tell us what you think: [one quick form, about 60 seconds](https://forms.gle/CnrMy43Wm1rvMJFg9). Please keep the app installed and stay in the test for the full two weeks if you can — that is what helps Sixways launch.
+
+## Step 1 — Join: sign up here
+
+Fill in the form on the canonical page. We will add you to the tester list and email you your invitation — the opt-in link in step 2 only works after that. The form asks for:
 
 - **Email address** — use the email address on your Google Play profile (Android) or your Apple ID email (iPhone): the invitation only works with that account.
 - **Your phone** — Android, iPhone, or Both.
 - **Name** (optional)
 - **Country** (optional)
 
-Once you are on the list: watch your inbox — your invitation will come from Sixways, usually within the hour.
+## Step 2 — Opt in: already invited?
 
-## Already invited? Skip the form
-
-If we have already emailed you, this is the alternative way in: on your Android phone, open the opt-in page directly and tap "Become a tester": https://play.google.com/apps/testing/com.sixways.app
-
-## Join in four quick steps
-
-1. **Fill in the short form.** Only two things are required: your email address and the type of phone you use. On Android, use the email address on your Google Play profile — every later step has to use that same account.
-2. **We add you and email you — watch your inbox.** We add your email to the test, then email you from Sixways with your invitation. It usually arrives within the hour — check your spam folder if you do not see it.
-3. **Join the test on Google Play.** Open the opt-in link in our email and tap "Become a tester". Open it while signed in with the same email address you gave us: https://play.google.com/apps/testing/com.sixways.app
-4. **Tap Install, play, and tell us what you think.** Tap "Install", play a game or two — try the Daily Race — then tell us what you think: [one quick form, about 60 seconds](https://forms.gle/CnrMy43Wm1rvMJFg9), for anything that confused you or felt broken. Honest answers help the team most. Please stay in the test for two weeks if you can — that is what helps Sixways launch.
+Only use this once your invitation email has arrived — that is what puts your email on the tester list. On your Android phone, open the opt-in page and tap "Become a tester", signed in with the same email address you gave us: https://play.google.com/apps/testing/com.sixways.app
 
 ## A thank-you for founding testers
 
