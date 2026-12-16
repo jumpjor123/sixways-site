@@ -13,6 +13,11 @@
  *             the bucket being the game's own elapsed clock in
  *             coarse bands (see play/index.html countWin and
  *             counter/README.md)
+ *   "complete" — any board completion on /play, ranked or
+ *             unranked, once per board (2026-12-16; see
+ *             play/index.html countComplete)
+ *   "share" — a click on a /play share control, counted at click
+ *             time (2026-12-16; "shared" remains the inbound side)
  *
  * Privacy contract (this is a brand promise, not a detail):
  *   - the request carries the event name and NOTHING else;

@@ -16,6 +16,15 @@
  * win in the WEB player only, bucketed by the game's own elapsed
  * clock — the event name and nothing else: never which board, never
  * the time itself. The native apps send nothing, as before.
+ * The "complete" event (2026-12-16, conversion instrumentation)
+ * counts EVERY board completion in the web player — ranked or
+ * unranked (guided starter, all-links floor, fallback boards) —
+ * once per board, at the moment the result is recorded; daily
+ * replays and restored boards fire nothing. The "share" event
+ * (same date) counts a click on either share control (win-card
+ * "Share Result", menu "Share This Puzzle") — the click itself,
+ * never whether the share sheet completed; "shared" remains the
+ * inbound side (a landing that dealt a shared board).
  * The worker never reads or stores IPs, user agents or referrers.
  *
  * Deploy sketch (see README.md): create a KV namespace, bind it as
@@ -47,7 +56,7 @@ const WIN_EVENTS = [];
 });
 WIN_BUCKETS.forEach(function (b) { WIN_EVENTS.push("win_daily_" + b); });
 
-const EVENTS = ["visit", "play", "store", "test", "shared",
+const EVENTS = ["visit", "play", "complete", "store", "test", "shared", "share",
   // Field performance vitals (2026-12-05, assets/vitals.js): one
   // event per metric per rating bucket — the beacon carries the
   // bucketed event name and nothing else (never the metric value).

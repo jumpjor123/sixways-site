@@ -1753,6 +1753,7 @@ var mode = "free";           // "free" | "daily"
 var dailyDay = null;         // day number of the committed daily board
 var mistakesCharged = 0;
 var winRecord = null;        // this board's recorded result (once per board)
+var completeCounted = false; // the `complete` beacon fired for this board (2026-12-16)
 // Desired (UI) settings vs committed settings: the committed pair only
 // changes when a new board actually arrives, atomically with it.
 /* Zero-completed-puzzle players start on Easy (item: gentle
@@ -4083,6 +4084,18 @@ function countWin(elapsedSec) {
   if (mode === "daily") window.SixwaysCount("win_daily_" + bucket);
   else window.SixwaysCount("win_" + G.N + "_" + G.diff + "_" + bucket);
 }
+/* Completion rollup (2026-12-16, conversion instrumentation): one
+   `complete` beacon per board completion — ranked or unranked —
+   fired from showWin() at the recording point, under the same
+   write-once discipline as countWin. The flag is reset with
+   winRecord when a new board commits, and the daily restore sets
+   it before re-showing a restored won board, so replays and
+   restores never count. See counter/README.md. */
+function countComplete() {
+  if (completeCounted) return;
+  completeCounted = true;
+  if (window.SixwaysCount) window.SixwaysCount("complete");
+}
 function showWin() {
   won = true;
   armedCell = -1; pendingReplaceNum = -1;
@@ -4118,6 +4131,7 @@ function showWin() {
       // Solve-time capture: the official (first) completion only —
       // a restored or replayed daily records nothing new.
       if (!winWasOfficial) countWin(elapsedSec);
+      if (!winWasOfficial) countComplete(); // completion rollup, same guard
       noteCompletedPuzzle();
     }
     saveDailyProgress();
@@ -4135,8 +4149,14 @@ function showWin() {
       winRecord = { score: score, best: isNewBest ? score : prevBest, isNewBest: isNewBest,
         bestTime: isNewBestTime ? elapsedSec : prevBestTime, isNewBestTime: isNewBestTime };
       countWin(elapsedSec); // solve-time capture (see countWin above)
+      countComplete(); // completion rollup, same write-once gate
       noteCompletedPuzzle();
     }
+  } else if (winUnranked) {
+    // Unranked boards (guided starter, all-links floor, fallback)
+    // record nothing — no best, no daily result — but the
+    // completion itself counts, once per board (2026-12-16).
+    countComplete();
   }
   renderWinText();
   document.getElementById("btn-win-reopen").classList.remove("show");
@@ -4224,7 +4244,7 @@ function commitPuzzle(puzzle) {
   committedDiff = puzzle.diff;
   computeLinkNbrs(G);
   placed = new Map(); placedByNum = new Map();
-  undoStack = []; hintsUsed = 0; mistakesCharged = 0; winRecord = null; won = false; armedCell = -1; pendingReplaceNum = -1;
+  undoStack = []; hintsUsed = 0; mistakesCharged = 0; winRecord = null; completeCounted = false; won = false; armedCell = -1; pendingReplaceNum = -1;
   setShowBestTime(false);
   // Zoom is a transient view of one board: a new puzzle (or a size /
   // difficulty change, which commits a new puzzle) starts at 1x.
@@ -5025,7 +5045,9 @@ function restoreDailyProgress(day) {
     resumeTimerFrom(saved.elapsedMs || 0);
     conflictBaseline = true; // a restored board's conflicts are state, not news
     refresh();
-      if (won) { showWin(); return; }
+      // A restored won board counted its `complete` in the session
+      // that earned it — showWin must not count it again.
+      if (won) { completeCounted = true; showWin(); return; }
     setMsg(official ? "dailyInBooks" : "dailyRestored", { label: dailyDateLabel(day) });
     return;
   }
@@ -5559,6 +5581,10 @@ function flashSharePuzzleCopied() {
   }, 1600);
 }
 document.getElementById("btn-share-puzzle").addEventListener("click", function () {
+  // Share counting (2026-12-16): the click itself counts, fired
+  // before the share sheet / clipboard fallback — never the
+  // sheet's completion. See counter/README.md.
+  if (window.SixwaysCount) window.SixwaysCount("share");
   var url = currentBoardLink();
   if (!url) { syncSharePuzzleRow(); return; }
   // One text block carries the invitation AND the link (share-package
@@ -5760,6 +5786,10 @@ document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
 document.addEventListener("gesturechange", function (e) { e.preventDefault(); });
 
 document.getElementById("btn-share").addEventListener("click", function () {
+  // Share counting (2026-12-16): the click itself counts, fired
+  // before the share sheet / clipboard fallback — never the
+  // sheet's completion. See counter/README.md.
+  if (window.SixwaysCount) window.SixwaysCount("share");
   var text = buildShareText();
   if (!text) return;
   if (navigator.share) {

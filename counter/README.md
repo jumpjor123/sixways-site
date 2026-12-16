@@ -8,9 +8,11 @@ buckets per event name, nothing else:
 |---------|-----------------------------------------------------|
 | `visit` | a landing page view (`/` or `/fr/`)                 |
 | `play`  | a game start on `/play` (first move of a new board) |
+| `complete` | a board completion on `/play` — every completion, ranked or unranked, once per board (added 2026-12-16) |
 | `store` | a click to the App Store, Google Play or `/test/`   |
 | `test`  | a `/test` page view or tester-form click            |
 | `shared` | a landing that dealt a shared board                |
+| `share` | a click on a share control on `/play` (win-card Share Result or menu Share This Puzzle) — the click, not sheet completion (added 2026-12-16) |
 | `inp_good` / `inp_mid` / `inp_poor` | one page view's INP rating bucket (likewise `lcp_*`, `cls_*`) |
 | `win_<size>_<tier>_<bucket>` | a ranked Free Play win in the web player (likewise shared-board plays, at their size and tier) |
 | `win_daily_<bucket>` | a Daily Race win in the web player (first completion of the day only) |
@@ -26,7 +28,22 @@ game's own elapsed clock at the moment the result is recorded:
 Only the bucketed event name is sent — never a board, never a time
 value, never an identifier. Unranked boards (the guided starter,
 all-links-floor and fallback boards), abandoned games and daily
-replays fire nothing, and the native apps send nothing at all.
+replays fire no win event, and the native apps send nothing at all.
+
+The `complete` and `share` events (added 2026-12-16, conversion
+instrumentation) close the two gaps the win family leaves: `complete`
+fires for EVERY board completion — ranked or unranked, including the
+guided starter, floor and fallback boards — once per board at the
+moment the result is recorded, mirroring the win events' write-once
+guards (daily replays and restored boards fire nothing), so the
+funnel's completion step is one number instead of a 65-name sum.
+`share` fires at click time in both share handlers (the win card's
+Share Result and the menu's Share This Puzzle), before the share
+sheet or clipboard fallback: it counts the click (intent), not sheet
+completion, because the clipboard path has no completion signal.
+`shared` is unchanged — the pair reads as shares sent vs shares
+opened. Both events carry only the event name, like everything else
+here, and the native apps send neither.
 The full 65 win names are built programmatically in worker.js and
 server.js (identical lists) so they cannot drift by a typo.
 

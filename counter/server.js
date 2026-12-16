@@ -5,9 +5,9 @@
  * /api/) or on a counter subdomain.
  *
  *   POST /api/count?e=<event>            -> 204, increments today's bucket
- *        (funnel events visit/play/store/test/shared plus the vitals
- *         bucket names inp_*, lcp_*, cls_* and the solve-time names
- *         win_* — see EVENTS)
+ *        (funnel events visit/play/complete/store/test/shared/share
+ *         plus the vitals bucket names inp_*, lcp_*, cls_* and the
+ *         solve-time names win_* — see EVENTS)
  *   GET  /api/counts                     -> JSON, last 30 days + totals
  *
  * Privacy contract:
@@ -40,6 +40,15 @@ const path = require("path");
 // replays fire nothing. Built programmatically so the 65 names
 // cannot drift by a typo; worker.js and server.js build the
 // identical list.
+//
+// The "complete" and "share" events (2026-12-16, conversion
+// instrumentation) sit in the plain EVENTS list below: "complete"
+// counts every board completion in the web player (ranked or
+// unranked, once per board, at the moment the result is recorded;
+// daily replays and restored boards fire nothing), and "share"
+// counts a click on either share control — the click itself,
+// never whether the share sheet completed. "shared" remains the
+// inbound side (a landing that dealt a shared board).
 const WIN_BUCKETS = ["lt60", "60to120", "120to300", "300to600", "gt600"];
 const WIN_EVENTS = [];
 [36, 60, 90].forEach(function (n) {
@@ -51,7 +60,7 @@ const WIN_EVENTS = [];
 });
 WIN_BUCKETS.forEach(function (b) { WIN_EVENTS.push("win_daily_" + b); });
 
-const EVENTS = ["visit", "play", "store", "test", "shared",
+const EVENTS = ["visit", "play", "complete", "store", "test", "shared", "share",
   // Field performance vitals (2026-12-05, assets/vitals.js): one
   // event per metric per rating bucket; the beacon carries the
   // bucketed event name and nothing else (never the metric value).
