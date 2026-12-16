@@ -18,6 +18,9 @@
  *             play/index.html countComplete)
  *   "share" — a click on a /play share control, counted at click
  *             time (2026-12-16; "shared" remains the inbound side)
+ *   "c1_*"  — the C1 win-screen-prompt experiment's arm-tagged
+ *             events (play/show/store/share × arm c|t), fired by
+ *             the game (STAGED on branch c1-winscreen-prompt)
  *
  * Privacy contract (this is a brand promise, not a detail):
  *   - the request carries the event name and NOTHING else;
