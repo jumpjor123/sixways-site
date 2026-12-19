@@ -84,3 +84,56 @@ describe("malformed board codes", () => {
     assert.equal(core.encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: 1.5 }), null);
   });
 });
+
+describe("board-code liberal decode boundaries", () => {
+  it("accepts dashes, lowercase, and Crockford O/0 I/L aliases on the worked example", () => {
+    const canonical = "44xdwt5hm";
+    for (const input of ["44X-DWT-5HM", "44xdwt5hm", "44xdwt5hm".replace(/d/g, "D")]) {
+      const dec = core.decodeBoardCode(input);
+      assert.equal(dec.ok, true, "decode failed for " + input);
+      assert.equal(dec.code, canonical);
+    }
+    assert.equal(core.formatBoardCode("44xdwt5hm"), "44X-DWT-5HM");
+    const aliased = "44xdwt5hm".replace(/x/g, "X").replace(/1/g, "I");
+    assert.equal(core.decodeBoardCode(aliased).ok, true);
+  });
+
+  it("rejects wrong-length payloads without throwing", () => {
+    for (const input of ["44xdwt5h", "44xdwt5hmx", "44xdwt5"]) {
+      const dec = core.decodeBoardCode(input);
+      assert.equal(dec.ok, false);
+      assert.equal(dec.reason, "invalid");
+    }
+  });
+
+  it("decodes free-play version 3 payloads as future-version even when encode accepts the fields", () => {
+    const minted = core.encodeBoardCode({ mode: "free", side: 4, diffKey: "medium", seed32: 42, version: 3 });
+    assert.equal(typeof minted, "string");
+    const fromMint = core.decodeBoardCode(minted);
+    assert.equal(fromMint.ok, false);
+    assert.equal(fromMint.reason, "future-version");
+
+    const P = (((3 * 2 + 0) * 4 + 0) * 4 + 1) * 4294967296 + 42;
+    let x = P;
+    const digits = [];
+    for (let i = 7; i >= 0; i--) { digits[i] = x % 32; x = Math.floor(x / 32); }
+    const forged = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") +
+      core.BOARD_CODE_ALPHABET[core.boardCodeChecksum(digits)];
+    const dec = core.decodeBoardCode(forged);
+    assert.equal(dec.ok, false);
+    assert.equal(dec.reason, "future-version");
+  });
+
+  it("canonicalizes daily aliases across cutover days and post-horizon", () => {
+    for (const day of [4, 5, 61, 62, 793]) {
+      const version = core.dailyVersionForDay(day);
+      const code = core.encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day, version });
+      const fancy = core.formatBoardCode(code);
+      const dec = core.decodeBoardCode(fancy);
+      assert.equal(dec.ok, true, "day " + day);
+      assert.equal(dec.day, day);
+      assert.equal(dec.version, version);
+      assert.equal(dec.code, core.encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day, version }));
+    }
+  });
+});

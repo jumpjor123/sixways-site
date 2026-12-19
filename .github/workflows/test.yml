@@ -7,8 +7,11 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          # node:sqlite is a release candidate on Node 24 (Stability 1.2);
+          # Node 22 still emits ExperimentalWarning. True Stability-2 sqlite
+          # lands in Node 27+ — not yet available as an Actions default.
+          node-version: "24"
       - run: npm test
