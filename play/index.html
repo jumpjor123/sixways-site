@@ -1604,6 +1604,26 @@ function freePoolEligibleIndices(side, diff) {
     if (recent.indexOf(i) !== -1) continue;
     out.push(i);
   }
+  if (out.length) return out;
+  /* No-repeat window exhausted: RECYCLE the verified pool, never
+     fall through to the live generator. A pool board is proven
+     offline (unique, full gate set, difficulty band); a generator
+     board is not — v2's deal check never runs gate 4, and its
+     best-effort rung can fail gates 2/3/6 too (2026-12-20 audit).
+     A repeat the player last saw dozens of deals ago beats an
+     unverified board that takes up to minutes to produce. This
+     matters most where the cell is no larger than the recent-100
+     list (6-expert carries 75, 6-hard 100): there the old policy
+     exhausted PERMANENTLY, because the recent list only slides on
+     a pool deal and no pool deal could ever happen again.
+     Tier 2 keeps the session exclusion and drops the recent one,
+     so a session still never repeats itself while it can avoid it.
+     Tier 3 (the session has dealt the whole cell) allows the cell
+     again, minus the board dealt most recently. */
+  for (var j = 0; j < n; j++) if (!session || !session.has(j)) out.push(j);
+  if (out.length) return out;
+  var last = recent.length ? recent[recent.length - 1] : -1;
+  for (var k = 0; k < n; k++) if (n === 1 || k !== last) out.push(k);
   return out;
 }
 /* Deal one Free Play board from the pool for these settings, or
@@ -1626,6 +1646,10 @@ function dealFromFreePool(side, diff) {
   (freePoolSessionDealt[key] || (freePoolSessionDealt[key] = new Set())).add(pick);
   var map = freePoolRecentMap();
   var arr = map[key] || (map[key] = []);
+  // A recycled board re-enters as the most recent deal rather than
+  // duplicating its old slot, so the list stays a true recency order.
+  var dup = arr.indexOf(pick);
+  if (dup !== -1) arr.splice(dup, 1);
   arr.push(pick);
   while (arr.length > 100) arr.shift();
   try { localStorage.setItem("swFreeRecentV1", JSON.stringify(map)); } catch (e) {}
