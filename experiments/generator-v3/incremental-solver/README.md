@@ -33,3 +33,5 @@ node experiments/generator-v3/self-test.mjs
 node experiments/generator-v3/incremental-solver/solver-check.mjs
 node experiments/generator-v3/harness.mjs --mode stage2 --generator experiments/generator-v3/incremental-solver/generator.mjs --json-out experiments/generator-v3/incremental-solver/results/stage2.json
 ```
+
+Measured Stage 2 numbers are in `RESULTS.md`.

@@ -20,8 +20,7 @@
  * The finder and the cache can change which alternative solution the
  * v2 repair loop sees, and a finished exhaustive search can return a
  * different first/second pair than the core solver because of the
- * distance prune and the second Warnsdorff-high ordering. Boards are
- * therefore not v2-bit-identical.
+ * distance prune. Boards are therefore not v2-bit-identical.
  */
 
 function edgeEnds(ek) {

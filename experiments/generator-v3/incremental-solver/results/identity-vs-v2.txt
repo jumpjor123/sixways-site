@@ -1,0 +1,26 @@
+Bit-identity vs v2 baseline on stage2 finished boards
+4-expert 3124685441 identical v2=accepted inc=accepted
+4-expert 2193366540 identical v2=accepted inc=accepted
+4-expert 1826530746 identical v2=gate6 inc=gate6
+4-expert 1819423777 identical v2=accepted inc=accepted
+4-expert 3198234065 DIFF v2=gate6 inc=gate6
+4-expert 3785951238 identical v2=accepted inc=accepted
+5-medium 3124685441 identical v2=accepted inc=accepted
+5-medium 2193366540 DIFF v2=accepted inc=accepted
+5-medium 1826530746 DIFF v2=accepted inc=accepted
+5-medium 1819423777 DIFF v2=accepted inc=accepted
+5-hard 3124685441 DIFF v2=accepted inc=accepted
+5-hard 2193366540 DIFF v2=accepted inc=accepted
+5-hard 1826530746 DIFF v2=gate6 inc=gate6
+5-hard 1819423777 DIFF v2=accepted inc=gate6
+6-medium 3124685441 DIFF v2=accepted inc=accepted
+6-medium 2193366540 DIFF v2=accepted inc=accepted
+6-medium 1826530746 missing fingerprint timeout accepted
+6-hard 3124685441 DIFF v2=gate6 inc=accepted
+6-hard 2193366540 DIFF v2=gate6 inc=accepted
+6-hard 1826530746 DIFF v2=gate6 inc=gate6
+6-hard 1819423777 DIFF v2=gate6 inc=accepted
+6-expert 3124685441 DIFF v2=accepted inc=gate6
+6-expert 2193366540 DIFF v2=gate6 inc=gate6
+6-expert 1826530746 DIFF v2=gate6 inc=gate6
+identical 6 diff 17 missing 1
