@@ -95,7 +95,7 @@ async function runCell(gen, cellKey, modeSpec, seeds, opts) {
   const stageRollup = {
     pathOnlyRejects: 0, carveFails: 0, postFailsCheap: 0, postFailsGate4: 0,
     pathMs: 0, pathOnlyMs: 0, carveMs: 0, minimizeMs: 0, corridorMs: 0,
-    spreadMs: 0, remminimizeMs: 0, a3Ms: 0, givenMinMs: 0, postMs: 0,
+    spreadMs: 0, reminimizeMs: 0, a3Ms: 0, givenMinMs: 0, postMs: 0,
     carveNodes: 0, postNodes: 0, minimizeNodes: 0, corridorNodes: 0,
   };
   const cellStart = performance.now();
