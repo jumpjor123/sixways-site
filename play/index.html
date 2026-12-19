@@ -1495,6 +1495,12 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
     </div>
   </div>
 </div>
+<!-- The counter loads BEFORE the game on purpose (2026-12-19):
+     boot canonicalizes a board link with replaceState, which drops
+     &src=, and a shared-board intake that settles during boot would
+     otherwise find no SixwaysCount and drop its beacon. -->
+<script>window.SIXWAYS_COUNT_ENDPOINT="/api/count";</script>
+<script src="../assets/count.js" data-event="playpage"></script>
 <script src="sixways-core.js"></script>
 <script>
 "use strict";
@@ -3563,6 +3569,9 @@ function placeNum(num, cell, isHint) {
   if (!isHint && !window.__swPlayFired) {
     window.__swPlayFired = true;
     if (window.SixwaysCount) window.SixwaysCount("play");
+    // Daily starts weren't separable from free-play starts before
+    // 2026-12-19; the twin keeps "play" meaning what it always did.
+    if (mode === "daily" && window.SixwaysCount) window.SixwaysCount("play_daily");
     c1Count("play"); // C1: arm-tagged game start
   }
   snapshot(num); // captures hintsUsed BEFORE a hint increments it
@@ -4160,7 +4169,17 @@ function countComplete() {
      on this branch). Same privacy contract: names only, no
      identifiers \u2014 the arm flag never leaves the device except
      as the suffix of an aggregate count. */
-var C1_ARM_KEY = "sixways.c1.arm";
+/* C1 RESTART (2026-12-19). The first run (16-19 Dec) is unreadable:
+   the counter stored a whole day as one KV object, so the arm-tagged
+   twin and its original overwrote each other — 9 treatment plays and
+   0 control against 47 recorded plays. The counter is fixed (D1,
+   atomic increments), and the restart gets a fresh event namespace
+   (c1r_*) and a fresh arm roll, so no date arithmetic can pull
+   pre-fix data into the readout and the handful of players who may
+   all have landed in treatment get re-randomized. The DISMISSAL key
+   deliberately doesn't change: "Not now" was promised as permanent,
+   and a measurement restart isn't a reason to re-nag anyone. */
+var C1_ARM_KEY = "sixways.c1r.arm";
 var C1_DISMISS_KEY = "sixways.c1.dismissed";
 function c1Arm() {
   var a = lsGet(C1_ARM_KEY);
@@ -4171,7 +4190,7 @@ function c1Arm() {
   return a;
 }
 function c1Count(name) {
-  if (window.SixwaysCount) window.SixwaysCount("c1_" + name + "_" + c1Arm());
+  if (window.SixwaysCount) window.SixwaysCount("c1r_" + name + "_" + c1Arm());
 }
 function c1Dismissed() { return lsGet(C1_DISMISS_KEY) === "1"; }
 function renderC1Prompt() {
@@ -4864,7 +4883,7 @@ function finishLinkOpen() {
   // shared board — fired here, at successful intake. Resuming an
   // already-dealt board from sixways.link.session does NOT
   // re-fire (SPEC §6.6), and a rejected code never reaches here.
-  if (wasPending && !resumed && window.SixwaysCount) window.SixwaysCount("shared");
+  if (wasPending && !resumed && window.SixwaysCount) { window.SixwaysCount("shared"); if (window.SixwaysCountSrc) window.SixwaysCountSrc("shared"); }
 }
 /* A link open that fails on every lane (generateSeeded returned
    null — the catastrophic case): the player keeps a coherent
@@ -5141,7 +5160,7 @@ function restoreDailyProgress(day) {
     // A stored record for the day — even one with zero entries
     // (played, then undone) — makes this a resume, not a landing.
     var hadProgress = !!saved;
-    if (!hadProgress && window.SixwaysCount) window.SixwaysCount("shared");
+    if (!hadProgress && window.SixwaysCount) { window.SixwaysCount("shared"); if (window.SixwaysCountSrc) window.SixwaysCountSrc("shared"); }
   }
   if (genNoteState.kind === "puzzle") { genNoteState.daily = true; renderGenNote(); }
   // The day's working direction rides the same save (2026-11-29):
@@ -5950,6 +5969,9 @@ document.getElementById("btn-win-reopen").addEventListener("click", function () 
    (plan \u00a73.3: easy to dismiss permanently, no re-nag on later
    wins). The passive upsell returns in its place. */
 document.getElementById("btn-win-prompt-dismiss").addEventListener("click", function () {
+  // Counted from the restart on: the first run could only estimate
+  // its dismissal rate, and a prompt people swat away is a result.
+  if (window.SixwaysCount) window.SixwaysCount("c1r_dismiss_t");
   lsSet(C1_DISMISS_KEY, "1");
   renderC1Prompt();
 });
@@ -6801,7 +6823,7 @@ function drawCommit() {
   if (!st || !st.trail.length) return;
   var cellsToPlace = st.trail.filter(function (c) { return !G.givens.has(c); });
   if (!cellsToPlace.length) return;
-  if (!window.__swPlayFired) { window.__swPlayFired = true; if (window.SixwaysCount) window.SixwaysCount("play"); c1Count("play"); }
+  if (!window.__swPlayFired) { window.__swPlayFired = true; if (window.SixwaysCount) window.SixwaysCount("play"); if (mode === "daily" && window.SixwaysCount) window.SixwaysCount("play_daily"); c1Count("play"); }
   snapshot(st.nums.get(cellsToPlace[0])); // ONE undo step per stroke
   cellsToPlace.forEach(function (c) {
     var num = st.nums.get(c);
@@ -7287,8 +7309,6 @@ if (!pendingLinkOpen && pendingDailyLinkDay == null) bootLinkParam = false;
 
 </script>
 <script src="web-landscape.js"></script>
-<script>window.SIXWAYS_COUNT_ENDPOINT="/api/count";</script>
-<script src="../assets/count.js"></script>
 <script src="../assets/install.js"></script>
 <script src="../assets/web-vitals.js"></script>
 <script src="../assets/vitals.js"></script>

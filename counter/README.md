@@ -20,6 +20,13 @@ buckets per event name, nothing else:
 | `c1_show_c` / `c1_show_t` | C1: a win-card exposure (once per completed board, same gate as `complete`), by arm |
 | `c1_store_c` / `c1_store_t` | C1: a store/tester click anywhere on `/play`, by arm |
 | `c1_share_c` / `c1_share_t` | C1: a share-control click, by arm (guardrail metric) |
+| `playpage` | a `/play` page load (2026-12-19; arrivals were invisible before, because `visit` only counts the homepage) |
+| `play_daily` | a Daily Race start, twinning `play` at the same call sites |
+| `store_apple` / `store_google` / `store_tester` | which door a `store` click went through |
+| `src_<page>_<bucket>` | coarse source of an arrival (`visit`/`playpage`/`test`/`shared` × reddit/youtube/instagram/x/search/direct/share/other) |
+| `player_new` / `player_returning` | one per browser per day on `/play`, from a date that stays on the device |
+| `c1r_*` | the C1 restart's arm-tagged events, plus `c1r_dismiss_t` |
+| `test_beacon` | our own verification fires, so a proof never has to pollute a real event |
 
 The vitals events (added 2026-12-05) carry ONLY the bucket name —
 never the measured value. The worker must be redeployed for the new
@@ -51,14 +58,75 @@ here, and the native apps send neither.
 The full 65 win names are built programmatically in worker.js and
 server.js (identical lists) so they cannot drift by a typo.
 
+## The 2026-12-19 race fix, and how to read older days
+
+The Worker used to store a whole UTC day as one KV object and do
+read-increment-write, so simultaneous beacons overwrote each other.
+Cloudflare's edge log showed 94/86/99 beacon requests on 17–19 Dec
+against 47/51/59 recorded events, and experiment C1 — which fires an
+arm-tagged twin in the same instant as every play and completion —
+came out unreadable (9 treatment plays, 0 control, against 47
+recorded plays). Writes now go to D1 as a single atomic upsert per
+(day, event), awaited, so a 204 means the count landed. A live proof
+fired 210 beacons in parallel and recorded 210.
+
+**Every day before 19 Dec 2026 is a floor, not a figure.** Roughly 40%
+of beacons were lost on 17–19 Dec; the loss was smaller before C1
+started firing twins on the 16th, but it wasn't zero, because a win
+has always fired several events at once. The 19th is a mixed day (KV
+floor up to 13:34Z, exact after). Nothing was migrated: the read path
+sums the frozen KV object and the D1 rows, so history reads exactly as
+it always did and the response shape never changed.
+
+C1 restarted the same day under a fresh namespace (`c1r_*`) and a fresh
+arm roll, so no date arithmetic can pull pre-fix data into the readout.
+`c1_*` stays in place, archived by disuse. The dismissal key didn't
+change: "Not now" was promised as permanent.
+
+## Source buckets and tagged links
+
+`assets/count.js` derives one of eight words on the device — `reddit`,
+`youtube`, `instagram`, `x`, `search`, `direct`, `share`, `other` —
+from a `?src=` tag if there is one, otherwise from the referrer's
+hostname, which it then discards. An untagged board link counts as
+`share` unless a known site sent it. Only internal navigation inherits
+the session's bucket.
+
+**Tag every link we post.** The tag is the only signal that survives
+Reddit's app and Instagram's in-app browser, both of which strip
+referrers:
+
+| Where | Link shape |
+|---|---|
+| Reddit board or comment | `https://sixways.app/play/?b=CODE&src=reddit` |
+| Reddit tester ask | `https://sixways.app/test/?src=reddit` |
+| YouTube description or pinned comment | `https://sixways.app/play/?src=youtube` (or `/test/?src=youtube`) |
+| Instagram bio or story | `https://sixways.app/play/?src=instagram` |
+| X post | `https://sixways.app/play/?src=x` |
+| Anything else we place by hand | `?src=other` if it isn't one of the above |
+
+Only those eight values are accepted; anything else is ignored by the
+page and rejected by the intake Worker's allowlist, so a campaign name
+or a board number can't end up in the data. Share strings stay
+untagged because they're frozen, which is why `share` is inferred.
+
 ## Privacy contract
 
-- The beacon request carries **only the event name**. No cookies, no web
-  storage, no identifiers, no fingerprinting, nothing cross-site.
-- The counter stores **only** `{ "YYYY-MM-DD": {visit, play, store} }`
+- The beacon request carries **only the event name**, and it goes out
+  with `referrerPolicy: "no-referrer"`, so the page's own URL — board
+  code and source tag included — isn't in the headers either. No
+  cookies, no identifiers, no fingerprinting, nothing cross-site.
+- Two on-device values, both described on the privacy page: the
+  session's source bucket (sessionStorage, gone with the tab) and the
+  date this browser last opened `/play` (localStorage). Neither value
+  is sent anywhere. The server hears "reddit" or "player_returning",
+  never a URL and never a date.
+- The counter stores **only** daily aggregate counts per event name
   (UTC days). It never reads, logs or stores IP addresses, user agents
   or referrers — the code literally never looks at them.
 - Aggregate daily counts cannot identify or profile anyone.
+  `player_new`/`player_returning` count browsers, not people, and
+  should always be reported that way.
 
 ## Why this exists as a separate service
 
@@ -85,15 +153,18 @@ node server.js            # listens on $PORT (default 8787)
 - Put it behind your reverse proxy so `https://sixways.app/api/`
   reaches it, or on a subdomain (see the endpoint note above).
 
-## Variant B — Cloudflare Worker + KV
+## Variant B — Cloudflare Worker + D1 (what's live)
 
-1. Create a KV namespace and bind it to the worker as `COUNTS`.
-2. Deploy `worker.js`.
+1. Create a D1 database with `counts(day, event, n, PRIMARY KEY(day,
+   event))` and bind it as `DB`. Bind the historical KV namespace as
+   `COUNTS` too — it's read-only history now, and the read path sums it.
+2. Deploy `worker.js` (the `COUNTS_KEY` secret has to be re-supplied on
+   every API PUT; see the deploy script in the job workdir).
 3. Add the route `sixways.app/api/*` (requires the sixways.app zone to
    be on Cloudflare with the site proxied), or use a workers.dev /
    subdomain URL plus `SIXWAYS_COUNT_ENDPOINT`.
 
-Counts live in KV, one key per UTC day.
+Counts live in D1, one row per UTC day and event.
 
 ## Reading the counts
 

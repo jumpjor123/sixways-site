@@ -7,8 +7,28 @@
  *   GET  /api/counts?k=<key>             -> JSON, last 30 days + totals
  *        (requires the COUNTS_KEY secret; without it the route is 404)
  *
- * Storage: a Workers KV namespace bound as COUNTS, one key per UTC day
- * ("2026-11-30") holding { "visit": n, "play": n, "store": n, "test": n, "shared": n, ... }.
+ * Storage (2026-12-19 race fix): D1, bound as DB, one row per
+ * (UTC day, event), incremented with a single atomic upsert. The
+ * original design stored the whole day as one KV object and did
+ * read-increment-write in the Worker, so simultaneous beacons
+ * overwrote each other — Cloudflare's edge log showed 94/86/99
+ * beacon requests on 17-19 Dec against 47/51/59 recorded events,
+ * and experiment C1, which fires an arm-tagged twin in the same
+ * instant as every play/complete, came out unreadable. SQLite
+ * serializes writers, so the increment now happens inside the
+ * database and cannot be lost to a concurrent beacon.
+ * Historical KV days stay exactly where they are. Nothing writes
+ * KV any more, so the read path simply SUMS the KV object and the
+ * D1 rows for each day: pre-fix days read as they always did, the
+ * cutover day is its frozen KV snapshot plus everything since, and
+ * later days are D1 alone. (Cutover isn't instant: an old
+ * invocation can land a waitUntil KV write just after the deploy,
+ * and KV needs a minute to converge, so the cutover day's KV half
+ * is part of the legacy floor rather than a settled baseline the
+ * moment the deploy returns.) No migration, no double count, and the
+ * /api/counts shape doesn't change. Pre-fix figures are FLOORS —
+ * roughly 40% of beacons were lost on 17-19 Dec, less before C1
+ * started firing twins on 16 Dec.
  * The "shared" event (2026-11-30, share-link launch) counts a landing
  * that dealt a shared board — the event name and nothing else: never
  * which code, never any identifier.
@@ -59,6 +79,21 @@ const WIN_EVENTS = [];
 });
 WIN_BUCKETS.forEach(function (b) { WIN_EVENTS.push("win_daily_" + b); });
 
+
+// Coarse source attribution (2026-12-19): assets/count.js derives
+// ONE of these buckets on-device from a ?src= tag or
+// document.referrer's hostname, then discards the referrer. The
+// beacon still carries only an event name — never a URL, never an
+// identifier. src_<page>_<bucket> twins the arrival events
+// (visit / playpage / test / shared) so "did Reddit send players,
+// or just homepage visits?" is answerable in aggregate.
+const SRC_BUCKETS = ["reddit", "youtube", "instagram", "x", "search",
+  "direct", "share", "other"];
+const SRC_EVENTS = [];
+["visit", "playpage", "test", "shared"].forEach(function (p) {
+  SRC_BUCKETS.forEach(function (b) { SRC_EVENTS.push("src_" + p + "_" + b); });
+});
+
 const EVENTS = ["visit", "play", "complete", "store", "test", "shared", "share",
   // C1 experiment (STAGED on branch c1-winscreen-prompt, NOT LIVE):
   // arm-tagged twins of play / win-card exposure / store / share.
@@ -72,7 +107,31 @@ const EVENTS = ["visit", "play", "complete", "store", "test", "shared", "share",
   // bucketed event name and nothing else (never the metric value).
   "inp_good", "inp_mid", "inp_poor",
   "lcp_good", "lcp_mid", "lcp_poor",
-  "cls_good", "cls_mid", "cls_poor"].concat(WIN_EVENTS);
+  "cls_good", "cls_mid", "cls_poor",
+  // 2026-12-19 (race fix + attribution + C1 restart):
+  // playpage = a /play page load (arrivals were invisible before);
+  // play_daily = a Daily Race start (twin of play, same call sites);
+  // store_* = which destination a store click went to (twin of
+  // store); player_new / player_returning = one per browser per
+  // day on /play, from an on-device last-visit date the server
+  // never sees (devices, not people; same-day reloads fire
+  // neither); test_beacon = our own verification fires, kept in
+  // the allowlist so a proof never has to pollute a real event.
+  "playpage", "play_daily",
+  "store_apple", "store_google", "store_tester",
+  "player_new", "player_returning", "test_beacon",
+  // C1 RESTART (c1r_*): the original c1_* run (16-19 Dec) is
+  // unreadable — the counter race ate roughly half its beacons
+  // (9 treatment plays, 0 control, against 47 recorded plays).
+  // The restart gets a fresh event namespace AND a fresh arm roll
+  // (sixways.c1r.arm), so pre-fix data cannot contaminate the
+  // readout by any date arithmetic; c1_* stays in place, archived
+  // by disuse. c1r_dismiss_t is new: the dismissal the first run
+  // could only estimate. A dismissal from the first run still
+  // counts — "Not now" was permanent, and the restart honors it.
+  "c1r_play_c", "c1r_play_t", "c1r_show_c", "c1r_show_t",
+  "c1r_store_c", "c1r_store_t", "c1r_share_c", "c1r_share_t",
+  "c1r_dismiss_t"].concat(WIN_EVENTS, SRC_EVENTS);
 const READ_ORIGIN = "https://sixways.app";
 
 function today() {
@@ -93,27 +152,56 @@ export default {
         (request.method === "POST" || request.method === "GET")) {
       const event = url.searchParams.get("e");
       if (!EVENTS.includes(event)) return new Response(null, { status: 400 });
-      const day = today();
-      const current = (await env.COUNTS.get(day, "json")) || blank();
-      // (… || 0): a bucket written before a new event existed has
-      // no key for it — undefined + 1 would store NaN/null.
-      current[event] = (current[event] || 0) + 1;
-      ctx.waitUntil(env.COUNTS.put(day, JSON.stringify(current)));
+      // One atomic statement. Awaiting it (rather than waitUntil)
+      // is deliberate: a 204 now means the count landed, which is
+      // what lets a concurrency proof mean anything. A D1 failure
+      // answers 500 instead of lying with a 204; the beacon client
+      // swallows either way.
+      try {
+        await env.DB.prepare(
+          "INSERT INTO counts (day, event, n) VALUES (?, ?, 1) " +
+          "ON CONFLICT(day, event) DO UPDATE SET n = n + 1"
+        ).bind(today(), event).run();
+      } catch (err) {
+        // Observable in Workers logs, with no request metadata.
+        // No retry: an increment whose commit status is unknown
+        // could double-count, and a dropped beacon is the cheaper
+        // error here.
+        console.error("counter D1 write failed:", err && err.message);
+        return new Response(null, { status: 500 });
+      }
       return new Response(null, { status: 204 });
     }
 
     if (url.pathname === "/api/counts" && request.method === "GET" &&
         env.COUNTS_KEY && url.searchParams.get("k") === env.COUNTS_KEY) {
-      const days = [];
       const now = new Date();
+      const keys = [];
       for (let i = 29; i >= 0; i--) {
         const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
-        const key = d.toISOString().slice(0, 10);
-        const c = (await env.COUNTS.get(key, "json")) || blank();
-        const row = { date: key };
-        EVENTS.forEach((e) => { row[e] = c[e] || 0; });
-        days.push(row);
+        keys.push(d.toISOString().slice(0, 10));
       }
+      // KV holds the frozen pre-fix history; D1 holds everything
+      // since the cutover. Nothing writes KV any more, so summing
+      // the two is exact for every day, cutover day included.
+      const kvDays = await Promise.all(
+        keys.map((k) => env.COUNTS.get(k, "json"))
+      );
+      const d1 = await env.DB.prepare(
+        "SELECT day, event, n FROM counts WHERE day >= ? AND day <= ?"
+      ).bind(keys[0], keys[keys.length - 1]).all();
+      const d1ByDay = {};
+      (d1.results || []).forEach((r) => {
+        if (!d1ByDay[r.day]) d1ByDay[r.day] = {};
+        d1ByDay[r.day][r.event] = r.n;
+      });
+      const days = keys.map((key, i) => {
+        const c = kvDays[i] || {};
+        const d = d1ByDay[key] || {};
+        const row = { date: key };
+        EVENTS.forEach((e) => { row[e] = (c[e] || 0) + (d[e] || 0); });
+        return row;
+      });
       const totals = blank();
       days.forEach((d) => EVENTS.forEach((e) => { totals[e] += d[e]; }));
       return new Response(JSON.stringify({ days, totals }), {

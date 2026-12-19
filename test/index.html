@@ -334,6 +334,12 @@ applyLanguage();
       platform: platform ? platform.value : "",
       name: document.getElementById("sf-name").value,
       country: document.getElementById("sf-country").value,
+      lang: (window.lang === "fr" ? "fr" : "en"),
+      // Coarse source bucket only ("reddit", "youtube", ...), set
+      // by assets/count.js, which loads just before this script.
+      // The signup POST carries that bucket, never a URL, and
+      // suppresses its own Referer header (below).
+      src: (typeof window.SixwaysSrc === "string" ? window.SixwaysSrc : ""),
       website: form.querySelector('input[name="website"]').value,
       turnstile_token: ""
     };
@@ -354,6 +360,7 @@ applyLanguage();
     fetch("/api/tester/signup", {
       method: "POST",
       headers: { "content-type": "application/json" },
+      referrerPolicy: "no-referrer", // the payload carries a bucket, never a URL
       body: JSON.stringify(payload)
     }).then(function (res) {
       if (!res.ok) throw new Error("signup failed");

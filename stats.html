@@ -27,6 +27,13 @@ form clicks), shared-board openings (a count of landings that dealt
 a shared board — never which board), and wins in the web player
 bucketed by solve time (below). No cookies, no identifiers, nothing
 per-visitor is stored. Days are UTC.</p>
+<p class="note"><strong>Read days before 19 December 2026 as floors.</strong>
+The counter used to lose beacons that arrived in the same instant —
+about 40% of them on 17–19 December, less before that, but never none,
+because a win fires several events at once. It's fixed, and 19 December
+is exact from 13:34 UTC onward. Source buckets, /play arrivals, Daily
+starts, store destinations and returning browsers all start on the 19th
+too, so a zero before then means "not measured", not "nobody came".</p>
 <div id="status">Loading…</div>
 <table id="tbl" hidden>
   <thead>
