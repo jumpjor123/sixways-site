@@ -92,18 +92,39 @@ hostname, which it then discards. An untagged board link counts as
 `share` unless a known site sent it. Only internal navigation inherits
 the session's bucket.
 
-**Tag every link we post.** The tag is the only signal that survives
-Reddit's app and Instagram's in-app browser, both of which strip
-referrers:
+**If people can see the address, it stays clean.** That's Jordan's rule
+(2026-12-19), and it outranks tagging: a `?src=` tag belongs only where
+the display text hides the destination — Reddit markdown, a button on
+our own site, an email, a document. Anywhere a human reads the raw
+address (an Instagram bio or caption, a YouTube description, an X post,
+a video caption, anything spoken or printed), use a clean alias instead:
+
+| Visible address | Lands on | Bucket |
+|---|---|---|
+| `sixways.app/ig` | `/play/` | instagram |
+| `sixways.app/yt` | `/play/` | youtube |
+| `sixways.app/x` | `/play/` | x |
+| `sixways.app/ig/test` (likewise `yt/test`, `x/test`) | `/test/` | as above |
+
+An alias is a tiny static page (`ig/index.html` and friends, generated
+by `make_aliases.py` in the 19 Dec job workdir). It stores the bucket in
+sessionStorage under count.js's own key and `replace()`s to the real
+page, which sees a same-origin referrer and inherits it. No counter
+loads on the alias, so the arrival counts exactly once, and no tag ever
+shows in the address bar — the one exception is a browser that blocks
+sessionStorage, where the alias falls back to `?src=` after the click
+rather than losing the visit. A board code may ride along (`/ig?b=CODE`),
+though a board link is rarely something you'd print. Reddit gets no
+alias, because markdown already hides the destination there.
+
+Where the destination *is* hidden, tag it — the tag is the only signal
+that survives apps that strip referrers:
 
 | Where | Link shape |
 |---|---|
-| Reddit board or comment | `https://sixways.app/play/?b=CODE&src=reddit` |
-| Reddit tester ask | `https://sixways.app/test/?src=reddit` |
-| YouTube description or pinned comment | `https://sixways.app/play/?src=youtube` (or `/test/?src=youtube`) |
-| Instagram bio or story | `https://sixways.app/play/?src=instagram` |
-| X post | `https://sixways.app/play/?src=x` |
-| Anything else we place by hand | `?src=other` if it isn't one of the above |
+| Reddit board or comment (markdown text, never a bare URL) | `[words](https://sixways.app/play/?b=CODE&src=reddit)` |
+| Reddit tester ask (markdown text, never a bare URL) | `[words](https://sixways.app/test/?src=reddit)` |
+| Email, document, our own buttons | `?src=other` unless a bucket fits |
 
 Only those eight values are accepted; anything else is ignored by the
 page and rejected by the intake Worker's allowlist, so a campaign name

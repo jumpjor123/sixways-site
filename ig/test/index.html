@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sixways</title>
+<script>
+/* Clean source alias (2026-12-19). Jordan's rule: if people can see
+   the address, it stays clean -- ?src= tags belong only where the
+   display text hides the destination. This page stores the one-word
+   source bucket in sessionStorage (assets/count.js's own key) and
+   hands off to the real page, which sees a same-origin referrer and
+   inherits the bucket. No counter loads here, so the arrival counts
+   exactly once, on the destination. See counter/README.md. */
+(function () {
+  var bucket = "instagram";
+  var dest = "/test/";
+  var stored = false;
+  try {
+    window.sessionStorage.setItem("sixways.src", bucket);
+    stored = window.sessionStorage.getItem("sixways.src") === bucket;
+  } catch (e) { /* storage blocked: fall back below */ }
+  var q = new URLSearchParams(window.location.search);
+  var out = new URLSearchParams();
+  // A board code may ride along (/ig?b=CODE); nothing else does, and
+  // a stray src= on an alias never overrides the alias itself.
+  if (dest === "/play/" && q.get("b")) out.set("b", q.get("b"));
+  // Only if the bucket couldn't be stored on the device does the tag
+  // appear in the address bar after the click -- never in posted text.
+  if (!stored) out.set("src", bucket);
+  var s = out.toString();
+  location.replace(dest + (s ? "?" + s : "") + window.location.hash);
+})();
+</script>
+</head>
+<body>
+<p>Taking you to <a href="/test/">the Android test</a>&hellip;</p>
+</body>
+</html>
