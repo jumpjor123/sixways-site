@@ -92,7 +92,10 @@
   function bucketForHost(host) {
     host = String(host || "").toLowerCase().replace(/^www\./, "");
     if (!host) return "direct";
-    if (host === "sixways.app" || host.endsWith(".sixways.app")) return null;
+    // Internal means this very host (plus the production name, for
+    // the www redirect), so the rule also holds in local testing.
+    var here = String(window.location.hostname || "").toLowerCase().replace(/^www\./, "");
+    if (host === here || host === "sixways.app" || host.endsWith(".sixways.app")) return null;
     var has = function (d) { return host === d || host.endsWith("." + d); };
     if (has("reddit.com") || has("redd.it")) return "reddit";
     if (has("youtube.com") || has("youtu.be")) return "youtube";
