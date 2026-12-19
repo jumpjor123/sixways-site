@@ -1,0 +1,30 @@
+Independent verification of accepted boards
+harness: shape + uncapped uniqueness + evaluateGates
+
+4-expert independentVerification=true accepted=4
+{"seed32":3124685441,"verifyMs":4.443269999999984,"uniquenessNodes":630,"givens":8,"links":0,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":4,"gate6Limit":6}}
+{"seed32":2193366540,"verifyMs":4.984216999999944,"uniquenessNodes":566,"givens":7,"links":1,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":3.4,"longestRun":5,"gate6Limit":6}}
+{"seed32":1819423777,"verifyMs":1.2341169999999693,"uniquenessNodes":733,"givens":8,"links":0,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":5,"gate6Limit":6}}
+{"seed32":3785951238,"verifyMs":0.4039629999997487,"uniquenessNodes":143,"givens":7,"links":0,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":4,"gate6Limit":6}}
+
+5-medium independentVerification=true accepted=4
+{"seed32":3124685441,"verifyMs":20.071720000000823,"uniquenessNodes":5463,"givens":13,"links":2,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":10,"gate6Limit":12}}
+{"seed32":2193366540,"verifyMs":14.846262000000024,"uniquenessNodes":2035,"givens":14,"links":4,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":10,"gate6Limit":12}}
+{"seed32":1826530746,"verifyMs":25.60279399999945,"uniquenessNodes":6246,"givens":13,"links":3,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":9,"gate6Limit":12}}
+{"seed32":1819423777,"verifyMs":10.020097999999052,"uniquenessNodes":2007,"givens":14,"links":1,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":9,"gate6Limit":12}}
+
+5-hard independentVerification=true accepted=2
+{"seed32":3124685441,"verifyMs":3.860020000000077,"uniquenessNodes":1921,"givens":14,"links":0,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":7,"gate6Limit":8}}
+{"seed32":2193366540,"verifyMs":3.3332659999978205,"uniquenessNodes":2045,"givens":16,"links":0,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":6,"gate6Limit":8}}
+
+6-medium independentVerification=true accepted=3
+{"seed32":3124685441,"verifyMs":29.534419000003254,"uniquenessNodes":6154,"givens":22,"links":2,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":1.5,"longestRun":12,"gate6Limit":14}}
+{"seed32":2193366540,"verifyMs":15.294616999992286,"uniquenessNodes":2449,"givens":21,"links":2,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":7,"gate6Limit":14}}
+{"seed32":1826530746,"verifyMs":45.546449999994365,"uniquenessNodes":8695,"givens":25,"links":1,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":13,"gate6Limit":14}}
+
+6-hard independentVerification=true accepted=3
+{"seed32":3124685441,"verifyMs":11.776266999993823,"uniquenessNodes":1973,"givens":20,"links":3,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":8,"gate6Limit":9}}
+{"seed32":2193366540,"verifyMs":45.39195499999914,"uniquenessNodes":8386,"givens":21,"links":2,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":2.9,"longestRun":7,"gate6Limit":9}}
+{"seed32":1819423777,"verifyMs":18.7736819999991,"uniquenessNodes":2669,"givens":22,"links":3,"gates":{"pass":true,"gate2":true,"gate3":true,"gate4":true,"gate6":true,"forwardPct":0,"backwardPct":0,"longestRun":8,"gate6Limit":9}}
+
+6-expert independentVerification=true accepted=0
