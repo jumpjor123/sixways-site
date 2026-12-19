@@ -1,0 +1,2372 @@
+{
+  "generator": {
+    "id": "v3-approach-b",
+    "label": "By-construction clue placement (approach B)",
+    "outputKind": "v3-seeded",
+    "notes": "A seed names a board, but not today's v2 board. A share code would need a v3 version stamp (today BOARD_CODE_VERSION is 3 and free-play version 3 is rejected as future). Pool fill can instead store the finished record: cell, generator id v3-approach-b, seed32, solution, givens, links, and measured metrics. JS/Swift bit-exactness is untested; treat this as an offline pool filler until a Swift port matches.",
+    "path": "/agent/repos/sixways-site/experiments/generator-v3/approach-b/generate.mjs"
+  },
+  "mode": "stage2",
+  "masterSeed": 1371602926,
+  "seeds": [
+    3124685441,
+    2193366540,
+    1826530746,
+    1819423777,
+    3198234065,
+    3785951238,
+    1171531342,
+    1381200013,
+    1043710572,
+    1508462216,
+    192139554,
+    3318579216
+  ],
+  "wallMs": 217599.200254,
+  "cells": [
+    {
+      "cell": "4-expert",
+      "side": 4,
+      "diff": "expert",
+      "attempts": 6,
+      "accepted": 6,
+      "cellMs": 356.401722,
+      "timeToAcceptedMs": {
+        "median": 51.79593200000001,
+        "range": {
+          "min": 18.69352200000003,
+          "max": 137.56094499999998
+        },
+        "samples": [
+          53.463881,
+          50.127983000000015,
+          137.56094499999998,
+          18.69352200000003,
+          73.04583199999996,
+          23.500046999999995
+        ]
+      },
+      "acceptedGenMs": {
+        "median": 48.67876149999999,
+        "range": {
+          "min": 17.90948199999997,
+          "max": 110.14033800000001
+        },
+        "samples": [
+          51.985828,
+          45.37169499999999,
+          110.14033800000001,
+          17.90948199999997,
+          66.31044399999996,
+          22.946546000000012
+        ]
+      },
+      "rejects": {
+        "gate1": 0,
+        "gate2": 0,
+        "gate3": 0,
+        "gate4": 0,
+        "gate6": 0,
+        "timeout": 0,
+        "exhausted": 0,
+        "malformed": 0,
+        "error": 0
+      },
+      "solverNodes": {
+        "perCandidate": {
+          "median": 5963,
+          "range": {
+            "min": 3492,
+            "max": 40101
+          },
+          "n": 6
+        },
+        "perAcceptedGeneration": {
+          "median": 5963,
+          "range": {
+            "min": 3492,
+            "max": 40101
+          },
+          "n": 6
+        },
+        "perAcceptedVerify": {
+          "median": 330,
+          "range": {
+            "min": 157,
+            "max": 8120
+          },
+          "n": 6
+        }
+      },
+      "stageRollup": {
+        "pathOnlyRejects": 108,
+        "carveFails": 0,
+        "postFailsCheap": 0,
+        "postFailsGate4": 0,
+        "pathMs": 30.992312000000428,
+        "pathOnlyMs": 15.172524999999652,
+        "carveMs": 0,
+        "minimizeMs": 81.11505399999997,
+        "corridorMs": 0,
+        "spreadMs": 0,
+        "reminimizeMs": 0,
+        "a3Ms": 0,
+        "givenMinMs": 0,
+        "postMs": 0,
+        "carveNodes": 51667,
+        "postNodes": 28612,
+        "minimizeNodes": 61052,
+        "corridorNodes": 0
+      },
+      "acceptedBoards": [
+        {
+          "seed32": 3124685441,
+          "genMs": 51.985828,
+          "verifyMs": 1.1725090000000051,
+          "fingerprint": "3:27,4:20,7:28,14:33,17:18,20:35,22:13,24:6,25:1,26:36,33:8|0-1|25,31,35,34,30,24,29,33,32,27,28,23,22,21,15,9,16,17,10,4,0,1,5,11,6,2,3,7,12,18,13,8,14,19,20,26",
+          "givens": 11,
+          "links": 1,
+          "uniquenessNodes": 239,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 4,
+            "longestRun": 5,
+            "gate6Limit": 6
+          }
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 45.37169499999999,
+          "verifyMs": 4.4707209999999975,
+          "fingerprint": "3:11,9:5,12:15,15:36,21:34,22:33,23:1,25:23|0-4,25-31,28-32,29-33,29-34,31-35,32-33|23,17,11,10,9,4,0,5,1,2,3,8,7,6,12,13,14,20,26,19,18,24,25,31,35,30,34,29,33,32,28,27,22,21,16,15",
+          "givens": 8,
+          "links": 7,
+          "uniquenessNodes": 421,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 3.6,
+            "longestRun": 5,
+            "gate6Limit": 6
+          }
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 110.14033800000001,
+          "verifyMs": 27.329264999999992,
+          "fingerprint": "0:20,1:24,8:36,16:16,19:33,29:1,34:3|14-19,22-27|29,33,34,35,31,30,24,23,28,32,27,22,21,15,9,16,17,10,4,0,5,11,6,1,2,3,7,12,18,25,26,20,19,14,13,8",
+          "givens": 7,
+          "links": 2,
+          "uniquenessNodes": 8120,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 4,
+            "gate6Limit": 6
+          }
+        },
+        {
+          "seed32": 1819423777,
+          "genMs": 17.90948199999997,
+          "verifyMs": 0.7234780000000001,
+          "fingerprint": "1:20,2:22,4:15,13:27,22:10,24:1,29:3,30:36|19-20,19-26,32-33|24,23,29,34,33,32,28,27,21,22,17,16,15,9,4,10,11,5,0,1,6,2,3,7,12,18,13,8,14,20,19,26,25,31,35,30",
+          "givens": 8,
+          "links": 3,
+          "uniquenessNodes": 158,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 3.6,
+            "backwardPct": 0,
+            "longestRun": 5,
+            "gate6Limit": 6
+          }
+        },
+        {
+          "seed32": 3198234065,
+          "genMs": 66.31044399999996,
+          "verifyMs": 6.664142000000027,
+          "fingerprint": "1:32,3:36,4:29,15:23,17:26,23:1,26:10,31:12,32:18|0-4,14-20,2-6,2-7,22-27,27-28,30-34,30-35|23,24,18,12,13,8,14,20,19,26,25,31,35,30,34,29,33,32,28,27,22,21,15,9,16,17,11,10,4,0,5,1,6,2,7,3",
+          "givens": 9,
+          "links": 8,
+          "uniquenessNodes": 1755,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 4,
+            "gate6Limit": 6
+          }
+        },
+        {
+          "seed32": 3785951238,
+          "genMs": 22.946546000000012,
+          "verifyMs": 0.49254300000001194,
+          "fingerprint": "3:9,11:18,12:12,14:4,17:23,22:36,25:1,29:26,34:30|32-33|25,26,20,14,19,18,13,8,3,2,7,12,6,1,0,4,5,11,10,9,15,16,17,23,24,29,30,31,35,34,33,32,28,27,21,22",
+          "givens": 9,
+          "links": 1,
+          "uniquenessNodes": 157,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 5,
+            "gate6Limit": 6
+          }
+        }
+      ],
+      "attemptLog": [
+        {
+          "seed32": 3124685441,
+          "genMs": 51.985828,
+          "reason": "board",
+          "fingerprint": "3:27,4:20,7:28,14:33,17:18,20:35,22:13,24:6,25:1,26:36,33:8|0-1|25,31,35,34,30,24,29,33,32,27,28,23,22,21,15,9,16,17,10,4,0,1,5,11,6,2,3,7,12,18,13,8,14,19,20,26",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 239,
+              "ms": 0.3433610000000016,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 4,
+              "longestRun": 5,
+              "gate6Limit": 6
+            },
+            "ms": 1.1725090000000051
+          },
+          "nodes": {
+            "generation": 5116,
+            "verifyUniqueness": 239
+          },
+          "stats": {
+            "pathsTried": 2,
+            "pathFails": 0,
+            "pathOnlyRejects": 0,
+            "acceptedInternal": 1,
+            "pathMs": 0.5685929999999964,
+            "pathOnlyMs": 0.8253210000000024,
+            "minimizeMs": 12.684374000000005,
+            "carveNodes": 2395,
+            "postNodes": 2721,
+            "minimizeNodes": 3636,
+            "solverCalls": 41,
+            "ms": 51.739914,
+            "deathCounts": {
+              "skeleton-gate6": 1
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 53.463881
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 45.37169499999999,
+          "reason": "board",
+          "fingerprint": "3:11,9:5,12:15,15:36,21:34,22:33,23:1,25:23|0-4,25-31,28-32,29-33,29-34,31-35,32-33|23,17,11,10,9,4,0,5,1,2,3,8,7,6,12,13,14,20,26,19,18,24,25,31,35,30,34,29,33,32,28,27,22,21,16,15",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 421,
+              "ms": 1.4063219999999887,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 3.6,
+              "longestRun": 5,
+              "gate6Limit": 6
+            },
+            "ms": 4.4707209999999975
+          },
+          "nodes": {
+            "generation": 6810,
+            "verifyUniqueness": 421
+          },
+          "stats": {
+            "pathsTried": 16,
+            "pathFails": 0,
+            "pathOnlyRejects": 9,
+            "acceptedInternal": 1,
+            "pathMs": 1.5646519999999953,
+            "pathOnlyMs": 1.481336000000013,
+            "minimizeMs": 7.9147000000000105,
+            "carveNodes": 2878,
+            "postNodes": 3932,
+            "minimizeNodes": 5083,
+            "solverCalls": 79,
+            "ms": 45.340019,
+            "deathCounts": {
+              "path-only-gate6": 9,
+              "skeleton-gate6": 6
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 50.127983000000015
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 110.14033800000001,
+          "reason": "board",
+          "fingerprint": "0:20,1:24,8:36,16:16,19:33,29:1,34:3|14-19,22-27|29,33,34,35,31,30,24,23,28,32,27,22,21,15,9,16,17,10,4,0,5,11,6,1,2,3,7,12,18,25,26,20,19,14,13,8",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 8120,
+              "ms": 10.519328999999999,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 4,
+              "gate6Limit": 6
+            },
+            "ms": 27.329264999999992
+          },
+          "nodes": {
+            "generation": 40101,
+            "verifyUniqueness": 8120
+          },
+          "stats": {
+            "pathsTried": 66,
+            "pathFails": 0,
+            "pathOnlyRejects": 44,
+            "acceptedInternal": 1,
+            "pathMs": 25.217917999999997,
+            "pathOnlyMs": 6.355346999999995,
+            "minimizeMs": 34.21816200000001,
+            "carveNodes": 28765,
+            "postNodes": 11336,
+            "minimizeNodes": 29708,
+            "solverCalls": 22,
+            "ms": 110.10615000000001,
+            "deathCounts": {
+              "path-only-gate6": 44,
+              "skeleton-gate6": 21
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 137.56094499999998
+        },
+        {
+          "seed32": 1819423777,
+          "genMs": 17.90948199999997,
+          "reason": "board",
+          "fingerprint": "1:20,2:22,4:15,13:27,22:10,24:1,29:3,30:36|19-20,19-26,32-33|24,23,29,34,33,32,28,27,21,22,17,16,15,9,4,10,11,5,0,1,6,2,3,7,12,18,13,8,14,20,19,26,25,31,35,30",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 158,
+              "ms": 0.171999000000028,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 3.6,
+              "backwardPct": 0,
+              "longestRun": 5,
+              "gate6Limit": 6
+            },
+            "ms": 0.7234780000000001
+          },
+          "nodes": {
+            "generation": 3492,
+            "verifyUniqueness": 158
+          },
+          "stats": {
+            "pathsTried": 11,
+            "pathFails": 0,
+            "pathOnlyRejects": 7,
+            "acceptedInternal": 1,
+            "pathMs": 0.7704980000000887,
+            "pathOnlyMs": 1.0504089999998314,
+            "minimizeMs": 3.079826999999966,
+            "carveNodes": 2218,
+            "postNodes": 1274,
+            "minimizeNodes": 2526,
+            "solverCalls": 39,
+            "ms": 17.888742999999977,
+            "deathCounts": {
+              "path-only-gate6": 7,
+              "skeleton-gate6": 3
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 18.69352200000003
+        },
+        {
+          "seed32": 3198234065,
+          "genMs": 66.31044399999996,
+          "reason": "board",
+          "fingerprint": "1:32,3:36,4:29,15:23,17:26,23:1,26:10,31:12,32:18|0-4,14-20,2-6,2-7,22-27,27-28,30-34,30-35|23,24,18,12,13,8,14,20,19,26,25,31,35,30,34,29,33,32,28,27,22,21,15,9,16,17,11,10,4,0,5,1,6,2,7,3",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 1755,
+              "ms": 2.2266500000000065,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 4,
+              "gate6Limit": 6
+            },
+            "ms": 6.664142000000027
+          },
+          "nodes": {
+            "generation": 20721,
+            "verifyUniqueness": 1755
+          },
+          "stats": {
+            "pathsTried": 50,
+            "pathFails": 0,
+            "pathOnlyRejects": 39,
+            "acceptedInternal": 1,
+            "pathMs": 2.6655630000003043,
+            "pathOnlyMs": 4.512221999999895,
+            "minimizeMs": 19.92102799999998,
+            "carveNodes": 13113,
+            "postNodes": 7608,
+            "minimizeNodes": 17253,
+            "solverCalls": 80,
+            "ms": 66.29009000000002,
+            "deathCounts": {
+              "path-only-gate6": 39,
+              "skeleton-gate6": 10
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 73.04583199999996
+        },
+        {
+          "seed32": 3785951238,
+          "genMs": 22.946546000000012,
+          "reason": "board",
+          "fingerprint": "3:9,11:18,12:12,14:4,17:23,22:36,25:1,29:26,34:30|32-33|25,26,20,14,19,18,13,8,3,2,7,12,6,1,0,4,5,11,10,9,15,16,17,23,24,29,30,31,35,34,33,32,28,27,21,22",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 157,
+              "ms": 0.16475000000002638,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 5,
+              "gate6Limit": 6
+            },
+            "ms": 0.49254300000001194
+          },
+          "nodes": {
+            "generation": 4039,
+            "verifyUniqueness": 157
+          },
+          "stats": {
+            "pathsTried": 11,
+            "pathFails": 0,
+            "pathOnlyRejects": 9,
+            "acceptedInternal": 1,
+            "pathMs": 0.20508800000004612,
+            "pathOnlyMs": 0.9478899999999157,
+            "minimizeMs": 3.296963000000005,
+            "carveNodes": 2298,
+            "postNodes": 1741,
+            "minimizeNodes": 2846,
+            "solverCalls": 37,
+            "ms": 22.92681299999998,
+            "deathCounts": {
+              "path-only-gate6": 9,
+              "skeleton-gate6": 1
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 23.500046999999995
+        }
+      ],
+      "independentVerification": true
+    },
+    {
+      "cell": "5-medium",
+      "side": 5,
+      "diff": "medium",
+      "attempts": 4,
+      "accepted": 4,
+      "cellMs": 8515.78723,
+      "timeToAcceptedMs": {
+        "median": 1641.238876,
+        "range": {
+          "min": 342.04077100000006,
+          "max": 4891.264744
+        },
+        "samples": [
+          342.04077100000006,
+          859.7819939999999,
+          2422.695758,
+          4891.264744
+        ]
+      },
+      "acceptedGenMs": {
+        "median": 1411.0125150000001,
+        "range": {
+          "min": 284.04107,
+          "max": 4019.8523360000004
+        },
+        "samples": [
+          284.04107,
+          741.390559,
+          2080.6344710000003,
+          4019.8523360000004
+        ]
+      },
+      "rejects": {
+        "gate1": 0,
+        "gate2": 0,
+        "gate3": 0,
+        "gate4": 0,
+        "gate6": 0,
+        "timeout": 0,
+        "exhausted": 0,
+        "malformed": 0,
+        "error": 0
+      },
+      "solverNodes": {
+        "perCandidate": {
+          "median": 619155,
+          "range": {
+            "min": 103545,
+            "max": 2027050
+          },
+          "n": 4
+        },
+        "perAcceptedGeneration": {
+          "median": 619155,
+          "range": {
+            "min": 103545,
+            "max": 2027050
+          },
+          "n": 4
+        },
+        "perAcceptedVerify": {
+          "median": 40235,
+          "range": {
+            "min": 14695,
+            "max": 144578
+          },
+          "n": 4
+        }
+      },
+      "stageRollup": {
+        "pathOnlyRejects": 6,
+        "carveFails": 0,
+        "postFailsCheap": 0,
+        "postFailsGate4": 0,
+        "pathMs": 30.92498500000039,
+        "pathOnlyMs": 3.38828799999942,
+        "carveMs": 0,
+        "minimizeMs": 4460.207891,
+        "corridorMs": 0,
+        "spreadMs": 0,
+        "reminimizeMs": 0,
+        "a3Ms": 0,
+        "givenMinMs": 0,
+        "postMs": 0,
+        "carveNodes": 2282162,
+        "postNodes": 1086743,
+        "minimizeNodes": 3093423,
+        "corridorNodes": 0
+      },
+      "acceptedBoards": [
+        {
+          "seed32": 3124685441,
+          "genMs": 284.04107,
+          "verifyMs": 57.86461700000007,
+          "fingerprint": "4:34,13:27,16:39,30:47,35:21,37:24,39:56,45:59,51:6,52:60,57:1|38-39|57,56,55,49,50,51,44,43,42,34,26,18,11,5,0,1,6,12,19,27,35,28,36,37,29,20,13,21,22,14,7,2,3,4,10,9,8,15,16,17,25,33,41,32,24,23,30,31,40,48,54,59,58,53,47,39,38,46,45,52",
+          "givens": 11,
+          "links": 1,
+          "uniquenessNodes": 14695,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 7,
+            "gate6Limit": 12
+          }
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 741.390559,
+          "verifyMs": 118.26406499999985,
+          "fingerprint": "0:60,3:17,4:21,6:58,18:54,19:55,20:1,31:30,36:5,43:48,44:7,48:36,49:47,52:41,55:45,58:40|24-25,26-34,34-35,52-57,54-59|20,21,29,28,36,37,44,45,38,30,22,14,13,7,1,2,3,8,15,9,4,10,17,16,23,24,25,33,32,31,39,46,47,40,41,48,54,59,53,58,52,57,51,56,55,50,49,43,42,35,34,26,27,18,19,11,12,6,5,0",
+          "givens": 16,
+          "links": 5,
+          "uniquenessNodes": 16727,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 7,
+            "gate6Limit": 12
+          }
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 2080.6344710000003,
+          "verifyMs": 341.85105299999987,
+          "fingerprint": "5:23,7:19,8:1,14:11,32:44,39:53,44:60,53:50,57:36|11-19,18-19,27-34,34-35,43-50,5-6,9-10|8,2,3,4,9,10,17,16,15,22,14,21,29,37,36,28,20,13,7,1,0,6,5,12,11,19,18,26,27,34,35,42,49,55,56,57,58,59,54,48,41,33,25,32,24,23,31,40,47,53,52,46,39,30,38,45,51,50,43,44",
+          "givens": 9,
+          "links": 7,
+          "uniquenessNodes": 63743,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 10,
+            "gate6Limit": 12
+          }
+        },
+        {
+          "seed32": 1819423777,
+          "genMs": 4019.8523360000004,
+          "verifyMs": 871.3030209999997,
+          "fingerprint": "9:14,13:33,15:30,29:36,33:4,37:56,40:1,44:60,52:53,54:46|13-21,17-24,32-33,53-54|40,48,41,33,32,25,17,24,31,23,16,10,4,9,3,2,1,0,5,11,18,26,34,27,19,12,6,7,8,15,22,14,13,21,20,29,28,35,42,49,55,56,57,58,59,54,53,47,39,30,38,46,52,51,45,37,36,43,50,44",
+          "givens": 10,
+          "links": 4,
+          "uniquenessNodes": 144578,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 11,
+            "gate6Limit": 12
+          }
+        }
+      ],
+      "attemptLog": [
+        {
+          "seed32": 3124685441,
+          "genMs": 284.04107,
+          "reason": "board",
+          "fingerprint": "4:34,13:27,16:39,30:47,35:21,37:24,39:56,45:59,51:6,52:60,57:1|38-39|57,56,55,49,50,51,44,43,42,34,26,18,11,5,0,1,6,12,19,27,35,28,36,37,29,20,13,21,22,14,7,2,3,4,10,9,8,15,16,17,25,33,41,32,24,23,30,31,40,48,54,59,58,53,47,39,38,46,45,52",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 14695,
+              "ms": 27.956750000000056,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 7,
+              "gate6Limit": 12
+            },
+            "ms": 57.86461700000007
+          },
+          "nodes": {
+            "generation": 103545,
+            "verifyUniqueness": 14695
+          },
+          "stats": {
+            "pathsTried": 6,
+            "pathFails": 0,
+            "pathOnlyRejects": 2,
+            "acceptedInternal": 1,
+            "pathMs": 0.38886800000005906,
+            "pathOnlyMs": 1.1879259999999476,
+            "minimizeMs": 170.93805700000001,
+            "carveNodes": 98896,
+            "postNodes": 4649,
+            "minimizeNodes": 86489,
+            "solverCalls": 39,
+            "ms": 284.015722,
+            "deathCounts": {
+              "path-only-gate6": 2,
+              "skeleton-gate6": 3
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 342.04077100000006
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 741.390559,
+          "reason": "board",
+          "fingerprint": "0:60,3:17,4:21,6:58,18:54,19:55,20:1,31:30,36:5,43:48,44:7,48:36,49:47,52:41,55:45,58:40|24-25,26-34,34-35,52-57,54-59|20,21,29,28,36,37,44,45,38,30,22,14,13,7,1,2,3,8,15,9,4,10,17,16,23,24,25,33,32,31,39,46,47,40,41,48,54,59,53,58,52,57,51,56,55,50,49,43,42,35,34,26,27,18,19,11,12,6,5,0",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 16727,
+              "ms": 30.406920000000127,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 7,
+              "gate6Limit": 12
+            },
+            "ms": 118.26406499999985
+          },
+          "nodes": {
+            "generation": 302596,
+            "verifyUniqueness": 16727
+          },
+          "stats": {
+            "pathsTried": 2,
+            "pathFails": 0,
+            "pathOnlyRejects": 0,
+            "acceptedInternal": 1,
+            "pathMs": 0.07743299999992814,
+            "pathOnlyMs": 0.4073769999998831,
+            "minimizeMs": 413.4680279999999,
+            "carveNodes": 172465,
+            "postNodes": 130131,
+            "minimizeNodes": 266102,
+            "solverCalls": 91,
+            "ms": 741.3671489999999,
+            "deathCounts": {
+              "skeleton-gate6": 1
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 859.7819939999999
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 2080.6344710000003,
+          "reason": "board",
+          "fingerprint": "5:23,7:19,8:1,14:11,32:44,39:53,44:60,53:50,57:36|11-19,18-19,27-34,34-35,43-50,5-6,9-10|8,2,3,4,9,10,17,16,15,22,14,21,29,37,36,28,20,13,7,1,0,6,5,12,11,19,18,26,27,34,35,42,49,55,56,57,58,59,54,48,41,33,25,32,24,23,31,40,47,53,52,46,39,30,38,45,51,50,43,44",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 63743,
+              "ms": 106.88155799999959,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 10,
+              "gate6Limit": 12
+            },
+            "ms": 341.85105299999987
+          },
+          "nodes": {
+            "generation": 935714,
+            "verifyUniqueness": 63743
+          },
+          "stats": {
+            "pathsTried": 7,
+            "pathFails": 0,
+            "pathOnlyRejects": 4,
+            "acceptedInternal": 1,
+            "pathMs": 30.37555300000008,
+            "pathOnlyMs": 1.3973739999996724,
+            "minimizeMs": 1352.201011,
+            "carveNodes": 741192,
+            "postNodes": 194522,
+            "minimizeNodes": 864865,
+            "solverCalls": 134,
+            "ms": 2080.604539,
+            "deathCounts": {
+              "path-only-gate6": 4,
+              "skeleton-gate6": 2
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 2422.695758
+        },
+        {
+          "seed32": 1819423777,
+          "genMs": 4019.8523360000004,
+          "reason": "board",
+          "fingerprint": "9:14,13:33,15:30,29:36,33:4,37:56,40:1,44:60,52:53,54:46|13-21,17-24,32-33,53-54|40,48,41,33,32,25,17,24,31,23,16,10,4,9,3,2,1,0,5,11,18,26,34,27,19,12,6,7,8,15,22,14,13,21,20,29,28,35,42,49,55,56,57,58,59,54,53,47,39,30,38,46,52,51,45,37,36,43,50,44",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 144578,
+              "ms": 226.16858199999933,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 11,
+              "gate6Limit": 12
+            },
+            "ms": 871.3030209999997
+          },
+          "nodes": {
+            "generation": 2027050,
+            "verifyUniqueness": 144578
+          },
+          "stats": {
+            "pathsTried": 2,
+            "pathFails": 0,
+            "pathOnlyRejects": 0,
+            "acceptedInternal": 1,
+            "pathMs": 0.08313100000032136,
+            "pathOnlyMs": 0.3956109999999171,
+            "minimizeMs": 2523.6007950000003,
+            "carveNodes": 1269609,
+            "postNodes": 757441,
+            "minimizeNodes": 1875967,
+            "solverCalls": 119,
+            "ms": 4019.8256669999996,
+            "deathCounts": {
+              "skeleton-gate6": 1
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 4891.264744
+        }
+      ],
+      "independentVerification": true
+    },
+    {
+      "cell": "5-hard",
+      "side": 5,
+      "diff": "hard",
+      "attempts": 4,
+      "accepted": 4,
+      "cellMs": 14678.987313,
+      "timeToAcceptedMs": {
+        "median": 491.0922620000001,
+        "range": {
+          "min": 141.7022419999994,
+          "max": 13555.089978999998
+        },
+        "samples": [
+          755.9754749999993,
+          226.20904900000096,
+          13555.089978999998,
+          141.7022419999994
+        ]
+      },
+      "acceptedGenMs": {
+        "median": 423.38160999999945,
+        "range": {
+          "min": 129.1072869999989,
+          "max": 11504.049457
+        },
+        "samples": [
+          631.3366449999994,
+          215.4265749999995,
+          11504.049457,
+          129.1072869999989
+        ]
+      },
+      "rejects": {
+        "gate1": 0,
+        "gate2": 0,
+        "gate3": 0,
+        "gate4": 0,
+        "gate6": 0,
+        "timeout": 0,
+        "exhausted": 0,
+        "malformed": 0,
+        "error": 0
+      },
+      "solverNodes": {
+        "perCandidate": {
+          "median": 143354.5,
+          "range": {
+            "min": 35393,
+            "max": 5536999
+          },
+          "n": 4
+        },
+        "perAcceptedGeneration": {
+          "median": 143354.5,
+          "range": {
+            "min": 35393,
+            "max": 5536999
+          },
+          "n": 4
+        },
+        "perAcceptedVerify": {
+          "median": 16710.5,
+          "range": {
+            "min": 1706,
+            "max": 498506
+          },
+          "n": 4
+        }
+      },
+      "stageRollup": {
+        "pathOnlyRejects": 30,
+        "carveFails": 0,
+        "postFailsCheap": 0,
+        "postFailsGate4": 0,
+        "pathMs": 72.73449199999595,
+        "pathOnlyMs": 9.424036999995224,
+        "carveMs": 0,
+        "minimizeMs": 9699.009884,
+        "corridorMs": 0,
+        "spreadMs": 0,
+        "reminimizeMs": 0,
+        "a3Ms": 0,
+        "givenMinMs": 0,
+        "postMs": 0,
+        "carveNodes": 5426196,
+        "postNodes": 432905,
+        "minimizeNodes": 5303049,
+        "corridorNodes": 0
+      },
+      "acceptedBoards": [
+        {
+          "seed32": 3124685441,
+          "genMs": 631.3366449999994,
+          "verifyMs": 124.56480399999964,
+          "fingerprint": "0:60,1:59,2:56,9:53,10:51,14:42,16:49,20:35,27:32,30:44,37:26,38:16,48:3,59:1|3-9,39-46,49-50|59,54,48,41,33,25,32,40,47,53,58,57,52,46,39,38,45,51,56,55,50,49,42,43,44,37,36,35,34,26,18,27,28,29,20,19,11,5,12,13,21,14,22,30,31,24,23,15,16,17,10,4,9,3,8,2,7,6,1,0",
+          "givens": 14,
+          "links": 3,
+          "uniquenessNodes": 30452,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 2.2,
+            "backwardPct": 0,
+            "longestRun": 6,
+            "gate6Limit": 8
+          }
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 215.4265749999995,
+          "verifyMs": 10.69001599999865,
+          "fingerprint": "5:25,8:12,17:4,19:29,20:19,23:14,31:46,32:1,34:33,36:41,47:51,49:36,52:60,57:58|0-1,0-6,4-10,4-9|32,33,25,17,24,16,10,4,9,3,2,8,15,23,22,14,21,29,20,13,7,1,0,6,5,12,11,18,19,28,27,26,34,35,42,49,55,56,50,43,36,44,37,38,30,31,39,40,41,48,47,54,59,53,46,45,51,57,58,52",
+          "givens": 14,
+          "links": 4,
+          "uniquenessNodes": 1706,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 7,
+            "gate6Limit": 8
+          }
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 11504.049457,
+          "verifyMs": 2050.950362000003,
+          "fingerprint": "4:1,11:37,16:18,18:39,21:34,22:31,29:58,35:56,37:60,40:22,50:53,58:26|18-26|4,3,2,1,0,5,6,7,8,9,10,17,25,33,41,32,24,16,15,23,31,40,48,54,59,58,53,47,39,30,22,14,13,21,20,12,11,19,18,26,27,34,42,49,55,56,57,52,46,38,45,51,50,44,43,35,28,29,36,37",
+          "givens": 12,
+          "links": 1,
+          "uniquenessNodes": 498506,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 4.2,
+            "longestRun": 7,
+            "gate6Limit": 8
+          }
+        },
+        {
+          "seed32": 1819423777,
+          "genMs": 129.1072869999989,
+          "verifyMs": 12.527442000002338,
+          "fingerprint": "6:31,10:37,19:24,20:21,21:1,23:57,24:59,32:60,36:4,38:7,40:54,49:15,50:14|1-6,52-57|21,29,37,36,44,45,38,46,52,57,51,56,55,50,49,43,42,34,35,28,20,13,12,19,27,26,18,11,5,0,6,1,7,2,3,4,10,9,8,14,22,15,16,17,25,33,41,48,54,59,58,53,47,40,39,30,23,31,24,32",
+          "givens": 13,
+          "links": 2,
+          "uniquenessNodes": 2969,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 7,
+            "gate6Limit": 8
+          }
+        }
+      ],
+      "attemptLog": [
+        {
+          "seed32": 3124685441,
+          "genMs": 631.3366449999994,
+          "reason": "board",
+          "fingerprint": "0:60,1:59,2:56,9:53,10:51,14:42,16:49,20:35,27:32,30:44,37:26,38:16,48:3,59:1|3-9,39-46,49-50|59,54,48,41,33,25,32,40,47,53,58,57,52,46,39,38,45,51,56,55,50,49,42,43,44,37,36,35,34,26,18,27,28,29,20,19,11,5,12,13,21,14,22,30,31,24,23,15,16,17,10,4,9,3,8,2,7,6,1,0",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 30452,
+              "ms": 59.67087999999967,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 2.2,
+              "backwardPct": 0,
+              "longestRun": 6,
+              "gate6Limit": 8
+            },
+            "ms": 124.56480399999964
+          },
+          "nodes": {
+            "generation": 246296,
+            "verifyUniqueness": 30452
+          },
+          "stats": {
+            "pathsTried": 5,
+            "pathFails": 0,
+            "pathOnlyRejects": 4,
+            "acceptedInternal": 1,
+            "pathMs": 0.19361100000060105,
+            "pathOnlyMs": 1.0370199999997567,
+            "minimizeMs": 398.20716899999934,
+            "carveNodes": 135732,
+            "postNodes": 110564,
+            "minimizeNodes": 209119,
+            "solverCalls": 64,
+            "ms": 631.3162700000012,
+            "deathCounts": {
+              "path-only-gate6": 4
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 755.9754749999993
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 215.4265749999995,
+          "reason": "board",
+          "fingerprint": "5:25,8:12,17:4,19:29,20:19,23:14,31:46,32:1,34:33,36:41,47:51,49:36,52:60,57:58|0-1,0-6,4-10,4-9|32,33,25,17,24,16,10,4,9,3,2,8,15,23,22,14,21,29,20,13,7,1,0,6,5,12,11,18,19,28,27,26,34,35,42,49,55,56,50,43,36,44,37,38,30,31,39,40,41,48,47,54,59,53,46,45,51,57,58,52",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 1706,
+              "ms": 2.771428999998534,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 7,
+              "gate6Limit": 8
+            },
+            "ms": 10.69001599999865
+          },
+          "nodes": {
+            "generation": 35393,
+            "verifyUniqueness": 1706
+          },
+          "stats": {
+            "pathsTried": 3,
+            "pathFails": 0,
+            "pathOnlyRejects": 1,
+            "acceptedInternal": 1,
+            "pathMs": 15.310910999998669,
+            "pathOnlyMs": 0.6284889999988081,
+            "minimizeMs": 37.58705799999916,
+            "carveNodes": 19604,
+            "postNodes": 15789,
+            "minimizeNodes": 26134,
+            "solverCalls": 87,
+            "ms": 215.41113899999982,
+            "deathCounts": {
+              "path-only-gate6": 1,
+              "skeleton-gate6": 1
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 226.20904900000096
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 11504.049457,
+          "reason": "board",
+          "fingerprint": "4:1,11:37,16:18,18:39,21:34,22:31,29:58,35:56,37:60,40:22,50:53,58:26|18-26|4,3,2,1,0,5,6,7,8,9,10,17,25,33,41,32,24,16,15,23,31,40,48,54,59,58,53,47,39,30,22,14,13,21,20,12,11,19,18,26,27,34,42,49,55,56,57,52,46,38,45,51,50,44,43,35,28,29,36,37",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 498506,
+              "ms": 930.0403529999967,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 4.2,
+              "longestRun": 7,
+              "gate6Limit": 8
+            },
+            "ms": 2050.950362000003
+          },
+          "nodes": {
+            "generation": 5536999,
+            "verifyUniqueness": 498506
+          },
+          "stats": {
+            "pathsTried": 33,
+            "pathFails": 0,
+            "pathOnlyRejects": 22,
+            "acceptedInternal": 1,
+            "pathMs": 56.995524999994814,
+            "pathOnlyMs": 6.555837999998403,
+            "minimizeMs": 9212.540923,
+            "carveNodes": 5248914,
+            "postNodes": 288085,
+            "minimizeNodes": 5035690,
+            "solverCalls": 42,
+            "ms": 11504.030993999999,
+            "deathCounts": {
+              "path-only-gate6": 22,
+              "skeleton-gate6": 10
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 13555.089978999998
+        },
+        {
+          "seed32": 1819423777,
+          "genMs": 129.1072869999989,
+          "reason": "board",
+          "fingerprint": "6:31,10:37,19:24,20:21,21:1,23:57,24:59,32:60,36:4,38:7,40:54,49:15,50:14|1-6,52-57|21,29,37,36,44,45,38,46,52,57,51,56,55,50,49,43,42,34,35,28,20,13,12,19,27,26,18,11,5,0,6,1,7,2,3,4,10,9,8,14,22,15,16,17,25,33,41,48,54,59,58,53,47,40,39,30,23,31,24,32",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 2969,
+              "ms": 5.075379999998404,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 7,
+              "gate6Limit": 8
+            },
+            "ms": 12.527442000002338
+          },
+          "nodes": {
+            "generation": 40413,
+            "verifyUniqueness": 2969
+          },
+          "stats": {
+            "pathsTried": 6,
+            "pathFails": 0,
+            "pathOnlyRejects": 3,
+            "acceptedInternal": 1,
+            "pathMs": 0.23444500000186963,
+            "pathOnlyMs": 1.202689999998256,
+            "minimizeMs": 50.67473400000017,
+            "carveNodes": 21946,
+            "postNodes": 18467,
+            "minimizeNodes": 32106,
+            "solverCalls": 43,
+            "ms": 129.0896759999996,
+            "deathCounts": {
+              "path-only-gate6": 3,
+              "skeleton-gate6": 2
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 141.7022419999994
+        }
+      ],
+      "independentVerification": true
+    },
+    {
+      "cell": "6-medium",
+      "side": 6,
+      "diff": "medium",
+      "attempts": 3,
+      "accepted": 3,
+      "cellMs": 36174.909830000004,
+      "timeToAcceptedMs": {
+        "median": 12839.058955000004,
+        "range": {
+          "min": 5957.076843999996,
+          "max": 17378.770138
+        },
+        "samples": [
+          12839.058955000004,
+          17378.770138,
+          5957.076843999996
+        ]
+      },
+      "acceptedGenMs": {
+        "median": 12319.411109,
+        "range": {
+          "min": 5474.139936,
+          "max": 15674.971442000002
+        },
+        "samples": [
+          12319.411109,
+          15674.971442000002,
+          5474.139936
+        ]
+      },
+      "rejects": {
+        "gate1": 0,
+        "gate2": 0,
+        "gate3": 0,
+        "gate4": 0,
+        "gate6": 0,
+        "timeout": 0,
+        "exhausted": 0,
+        "malformed": 0,
+        "error": 0
+      },
+      "solverNodes": {
+        "perCandidate": {
+          "median": 5347760,
+          "range": {
+            "min": 2577673,
+            "max": 5585179
+          },
+          "n": 3
+        },
+        "perAcceptedGeneration": {
+          "median": 5347760,
+          "range": {
+            "min": 2577673,
+            "max": 5585179
+          },
+          "n": 3
+        },
+        "perAcceptedVerify": {
+          "median": 240431,
+          "range": {
+            "min": 213255,
+            "max": 243912
+          },
+          "n": 3
+        }
+      },
+      "stageRollup": {
+        "pathOnlyRejects": 6,
+        "carveFails": 0,
+        "postFailsCheap": 0,
+        "postFailsGate4": 0,
+        "pathMs": 32.486981999994896,
+        "pathOnlyMs": 4.2529019999929005,
+        "carveMs": 0,
+        "minimizeMs": 29338.600436,
+        "corridorMs": 0,
+        "spreadMs": 0,
+        "reminimizeMs": 0,
+        "a3Ms": 0,
+        "givenMinMs": 0,
+        "postMs": 0,
+        "carveNodes": 12897849,
+        "postNodes": 612763,
+        "minimizeNodes": 12760136,
+        "corridorNodes": 0
+      },
+      "acceptedBoards": [
+        {
+          "seed32": 3124685441,
+          "genMs": 12319.411109,
+          "verifyMs": 519.5766739999963,
+          "fingerprint": "3:1,7:12,8:13,17:16,21:37,26:23,31:40,35:27,41:44,54:31,58:67,59:63,61:52,67:70,71:83,74:79,82:75,84:86,85:88,86:90||3,4,5,12,11,10,9,2,1,0,6,7,8,15,16,17,18,19,20,29,28,27,26,25,24,34,35,36,45,55,54,44,33,23,14,13,21,22,32,31,30,40,50,41,42,43,53,52,51,60,69,61,62,63,64,65,56,46,37,38,39,49,59,48,47,57,58,68,76,67,66,75,83,89,82,88,87,81,74,73,80,72,71,70,77,84,78,85,79,86",
+          "givens": 20,
+          "links": 0,
+          "uniquenessNodes": 240431,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 5.7,
+            "longestRun": 10,
+            "gate6Limit": 14
+          }
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 15674.971442000002,
+          "verifyMs": 1703.6994760000016,
+          "fingerprint": "2:1,17:67,22:22,24:27,25:68,28:74,30:17,33:28,39:62,44:30,45:71,46:80,55:48,56:90,58:78,65:88,69:35,71:45,74:87,80:53,81:85,84:37|0-1,0-6,1-8|2,3,4,5,12,11,10,9,8,1,0,6,7,14,13,21,30,40,50,41,31,22,32,23,15,16,24,33,34,44,43,42,51,60,69,77,84,85,78,70,61,52,53,62,71,63,54,55,64,72,79,86,80,87,88,89,83,76,68,59,49,39,29,20,19,18,17,25,26,35,45,36,27,28,37,38,48,58,47,46,57,67,75,82,81,73,74,65,66,56",
+          "givens": 22,
+          "links": 3,
+          "uniquenessNodes": 243912,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 1.5,
+            "longestRun": 12,
+            "gate6Limit": 14
+          }
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 5474.139936,
+          "verifyMs": 482.8568940000041,
+          "fingerprint": "0:39,1:41,14:37,17:49,18:54,27:60,31:2,32:1,34:32,39:78,43:14,51:9,55:63,57:84,66:90,67:88,68:86,71:22||32,31,21,30,40,50,41,42,51,60,69,61,52,43,53,62,70,77,84,85,78,71,79,86,87,80,72,63,54,44,33,34,24,23,22,13,14,6,0,7,1,2,8,15,16,25,35,26,17,9,3,4,10,18,11,5,12,20,19,27,36,45,55,64,73,81,88,89,83,82,74,65,56,46,37,28,29,39,49,59,48,38,47,57,58,68,76,67,75,66",
+          "givens": 18,
+          "links": 0,
+          "uniquenessNodes": 213255,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 1.4,
+            "longestRun": 8,
+            "gate6Limit": 14
+          }
+        }
+      ],
+      "attemptLog": [
+        {
+          "seed32": 3124685441,
+          "genMs": 12319.411109,
+          "reason": "board",
+          "fingerprint": "3:1,7:12,8:13,17:16,21:37,26:23,31:40,35:27,41:44,54:31,58:67,59:63,61:52,67:70,71:83,74:79,82:75,84:86,85:88,86:90||3,4,5,12,11,10,9,2,1,0,6,7,8,15,16,17,18,19,20,29,28,27,26,25,24,34,35,36,45,55,54,44,33,23,14,13,21,22,32,31,30,40,50,41,42,43,53,52,51,60,69,61,62,63,64,65,56,46,37,38,39,49,59,48,47,57,58,68,76,67,66,75,83,89,82,88,87,81,74,73,80,72,71,70,77,84,78,85,79,86",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 240431,
+              "ms": 519.1188209999964,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 5.7,
+              "longestRun": 10,
+              "gate6Limit": 14
+            },
+            "ms": 519.5766739999963
+          },
+          "nodes": {
+            "generation": 5585179,
+            "verifyUniqueness": 240431
+          },
+          "stats": {
+            "pathsTried": 1,
+            "pathFails": 0,
+            "pathOnlyRejects": 0,
+            "acceptedInternal": 1,
+            "pathMs": 0.06623599999875296,
+            "pathOnlyMs": 0.3977610000001732,
+            "minimizeMs": 11776.864587000004,
+            "carveNodes": 5585179,
+            "postNodes": 0,
+            "minimizeNodes": 5334484,
+            "solverCalls": 49,
+            "ms": 12319.393001999997,
+            "deathCounts": {}
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 12839.058955000004
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 15674.971442000002,
+          "reason": "board",
+          "fingerprint": "2:1,17:67,22:22,24:27,25:68,28:74,30:17,33:28,39:62,44:30,45:71,46:80,55:48,56:90,58:78,65:88,69:35,71:45,74:87,80:53,81:85,84:37|0-1,0-6,1-8|2,3,4,5,12,11,10,9,8,1,0,6,7,14,13,21,30,40,50,41,31,22,32,23,15,16,24,33,34,44,43,42,51,60,69,77,84,85,78,70,61,52,53,62,71,63,54,55,64,72,79,86,80,87,88,89,83,76,68,59,49,39,29,20,19,18,17,25,26,35,45,36,27,28,37,38,48,58,47,46,57,67,75,82,81,73,74,65,66,56",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 243912,
+              "ms": 596.2943830000004,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 1.5,
+              "longestRun": 12,
+              "gate6Limit": 14
+            },
+            "ms": 1703.6994760000016
+          },
+          "nodes": {
+            "generation": 5347760,
+            "verifyUniqueness": 243912
+          },
+          "stats": {
+            "pathsTried": 3,
+            "pathFails": 0,
+            "pathOnlyRejects": 2,
+            "acceptedInternal": 1,
+            "pathMs": 15.685852999995404,
+            "pathOnlyMs": 1.1584359999978915,
+            "minimizeMs": 12629.821154999998,
+            "carveNodes": 4734997,
+            "postNodes": 612763,
+            "minimizeNodes": 5075468,
+            "solverCalls": 155,
+            "ms": 15674.954320999997,
+            "deathCounts": {
+              "path-only-gate6": 2
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 17378.770138
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 5474.139936,
+          "reason": "board",
+          "fingerprint": "0:39,1:41,14:37,17:49,18:54,27:60,31:2,32:1,34:32,39:78,43:14,51:9,55:63,57:84,66:90,67:88,68:86,71:22||32,31,21,30,40,50,41,42,51,60,69,61,52,43,53,62,70,77,84,85,78,71,79,86,87,80,72,63,54,44,33,34,24,23,22,13,14,6,0,7,1,2,8,15,16,25,35,26,17,9,3,4,10,18,11,5,12,20,19,27,36,45,55,64,73,81,88,89,83,82,74,65,56,46,37,28,29,39,49,59,48,38,47,57,58,68,76,67,75,66",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 213255,
+              "ms": 482.42086199999903,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 1.4,
+              "longestRun": 8,
+              "gate6Limit": 14
+            },
+            "ms": 482.8568940000041
+          },
+          "nodes": {
+            "generation": 2577673,
+            "verifyUniqueness": 213255
+          },
+          "stats": {
+            "pathsTried": 7,
+            "pathFails": 0,
+            "pathOnlyRejects": 4,
+            "acceptedInternal": 1,
+            "pathMs": 16.73489300000074,
+            "pathOnlyMs": 2.696704999994836,
+            "minimizeMs": 4931.914693999999,
+            "carveNodes": 2577673,
+            "postNodes": 0,
+            "minimizeNodes": 2350184,
+            "solverCalls": 46,
+            "ms": 5474.077960000002,
+            "deathCounts": {
+              "path-only-gate6": 4,
+              "skeleton-gate6": 2
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 5957.076843999996
+        }
+      ],
+      "independentVerification": true
+    },
+    {
+      "cell": "6-hard",
+      "side": 6,
+      "diff": "hard",
+      "attempts": 4,
+      "accepted": 4,
+      "cellMs": 54617.80012199999,
+      "timeToAcceptedMs": {
+        "median": 14030.382023000002,
+        "range": {
+          "min": 4274.531200999991,
+          "max": 22282.500444999998
+        },
+        "samples": [
+          7064.0808590000015,
+          22282.500444999998,
+          20996.683187000002,
+          4274.531200999991
+        ]
+      },
+      "acceptedGenMs": {
+        "median": 12598.969805500008,
+        "range": {
+          "min": 4171.778231000004,
+          "max": 20183.50280399999
+        },
+        "samples": [
+          6274.216839000008,
+          18923.72277200001,
+          20183.50280399999,
+          4171.778231000004
+        ]
+      },
+      "rejects": {
+        "gate1": 0,
+        "gate2": 0,
+        "gate3": 0,
+        "gate4": 0,
+        "gate6": 0,
+        "timeout": 0,
+        "exhausted": 0,
+        "malformed": 0,
+        "error": 0
+      },
+      "solverNodes": {
+        "perCandidate": {
+          "median": 5040522.5,
+          "range": {
+            "min": 1229264,
+            "max": 8103413
+          },
+          "n": 4
+        },
+        "perAcceptedGeneration": {
+          "median": 5040522.5,
+          "range": {
+            "min": 1229264,
+            "max": 8103413
+          },
+          "n": 4
+        },
+        "perAcceptedVerify": {
+          "median": 154483,
+          "range": {
+            "min": 19377,
+            "max": 391113
+          },
+          "n": 4
+        }
+      },
+      "stageRollup": {
+        "pathOnlyRejects": 69,
+        "carveFails": 0,
+        "postFailsCheap": 0,
+        "postFailsGate4": 0,
+        "pathMs": 124.91075400004775,
+        "pathOnlyMs": 38.04959300001792,
+        "carveMs": 0,
+        "minimizeMs": 36852.47006399999,
+        "corridorMs": 0,
+        "spreadMs": 0,
+        "reminimizeMs": 0,
+        "a3Ms": 0,
+        "givenMinMs": 0,
+        "postMs": 0,
+        "carveNodes": 9471090,
+        "postNodes": 9942632,
+        "minimizeNodes": 18523594,
+        "corridorNodes": 0
+      },
+      "acceptedBoards": [
+        {
+          "seed32": 3124685441,
+          "genMs": 6274.216839000008,
+          "verifyMs": 789.7540239999944,
+          "fingerprint": "4:22,7:80,17:76,20:1,22:83,28:8,32:90,41:64,43:88,46:16,53:53,69:56,74:37,77:46,83:31,88:34|3-10,51-52,60-69,72-79,78-79,83-89,9-10|20,29,39,49,59,48,38,28,37,47,58,68,76,67,57,46,36,27,19,12,5,4,11,18,26,35,45,56,66,75,83,89,82,88,87,81,74,65,55,64,73,80,86,85,84,77,78,79,72,71,63,54,53,62,70,69,60,61,52,51,50,40,30,41,42,31,21,13,6,0,1,2,3,10,9,17,25,16,8,7,15,14,22,23,24,34,44,43,33,32",
+          "givens": 16,
+          "links": 7,
+          "uniquenessNodes": 154015,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 7,
+            "gate6Limit": 9
+          }
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 18923.72277200001,
+          "verifyMs": 3358.6759410000086,
+          "fingerprint": "9:36,10:28,29:19,30:80,32:83,34:40,36:5,45:1,51:90,52:88,62:86,68:13,70:75,74:60,81:62,82:59,84:68|12-19,16-25,19-20,35-36,39-48,48-49,75-83|45,55,56,46,36,35,26,27,37,47,57,58,68,59,49,48,39,38,29,28,20,19,12,5,4,11,18,10,3,2,1,0,6,7,8,9,17,16,25,34,24,15,14,13,21,22,23,33,44,54,64,65,66,67,76,75,83,89,82,74,73,81,88,87,80,86,85,84,77,78,79,72,63,71,70,69,60,50,40,30,41,31,32,43,53,62,61,52,42,51",
+          "givens": 17,
+          "links": 7,
+          "uniquenessNodes": 391113,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 8,
+            "gate6Limit": 9
+          }
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 20183.50280399999,
+          "verifyMs": 813.088923999996,
+          "fingerprint": "1:25,2:23,14:32,16:20,27:90,31:40,43:14,44:12,50:38,55:3,62:44,63:1,67:69,74:65,75:66,79:55,81:60,85:50|11-19,18-19,37-38,45-56,48-49,58-68|63,54,55,64,65,56,45,46,36,35,34,44,53,43,33,24,25,26,17,16,9,3,2,8,1,0,7,15,23,32,22,14,6,13,21,30,40,50,41,31,42,51,52,62,61,60,69,77,84,85,78,70,71,72,79,86,87,80,73,81,88,89,83,82,74,75,66,57,67,76,68,58,59,49,48,47,37,38,39,29,28,20,12,5,4,10,11,19,18,27",
+          "givens": 18,
+          "links": 6,
+          "uniquenessNodes": 154951,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 8,
+            "gate6Limit": 9
+          }
+        },
+        {
+          "seed32": 1819423777,
+          "genMs": 4171.778231000004,
+          "verifyMs": 102.66604799999914,
+          "fingerprint": "1:3,7:6,8:1,10:71,18:73,21:10,24:32,26:74,31:15,38:88,44:34,47:90,48:81,49:80,50:13,52:29,66:59,71:37,73:48,78:26,89:51|55-64,55-65,75-83|8,2,1,0,6,7,15,14,13,21,30,40,50,41,31,22,23,32,42,51,60,69,77,84,85,78,70,61,52,43,33,24,34,44,53,62,71,79,86,87,80,72,63,54,64,55,65,73,81,88,89,82,74,75,83,76,68,67,66,56,45,35,25,16,9,3,4,5,12,11,10,17,18,26,36,46,57,58,59,49,48,39,29,20,19,27,28,38,37,47",
+          "givens": 21,
+          "links": 3,
+          "uniquenessNodes": 19377,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 4.3,
+            "backwardPct": 1.4,
+            "longestRun": 8,
+            "gate6Limit": 9
+          }
+        }
+      ],
+      "attemptLog": [
+        {
+          "seed32": 3124685441,
+          "genMs": 6274.216839000008,
+          "reason": "board",
+          "fingerprint": "4:22,7:80,17:76,20:1,22:83,28:8,32:90,41:64,43:88,46:16,53:53,69:56,74:37,77:46,83:31,88:34|3-10,51-52,60-69,72-79,78-79,83-89,9-10|20,29,39,49,59,48,38,28,37,47,58,68,76,67,57,46,36,27,19,12,5,4,11,18,26,35,45,56,66,75,83,89,82,88,87,81,74,65,55,64,73,80,86,85,84,77,78,79,72,71,63,54,53,62,70,69,60,61,52,51,50,40,30,41,42,31,21,13,6,0,1,2,3,10,9,17,25,16,8,7,15,14,22,23,24,34,44,43,33,32",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 154015,
+              "ms": 368.1272590000008,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 7,
+              "gate6Limit": 9
+            },
+            "ms": 789.7540239999944
+          },
+          "nodes": {
+            "generation": 2006451,
+            "verifyUniqueness": 154015
+          },
+          "stats": {
+            "pathsTried": 37,
+            "pathFails": 0,
+            "pathOnlyRejects": 21,
+            "acceptedInternal": 1,
+            "pathMs": 49.211870000006456,
+            "pathOnlyMs": 14.118528999984846,
+            "minimizeMs": 4327.2497619999995,
+            "carveNodes": 1913113,
+            "postNodes": 93338,
+            "minimizeNodes": 1841746,
+            "solverCalls": 178,
+            "ms": 6274.145316999995,
+            "deathCounts": {
+              "skeleton-gate6": 15,
+              "path-only-gate6": 21
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 7064.0808590000015
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 18923.72277200001,
+          "reason": "board",
+          "fingerprint": "9:36,10:28,29:19,30:80,32:83,34:40,36:5,45:1,51:90,52:88,62:86,68:13,70:75,74:60,81:62,82:59,84:68|12-19,16-25,19-20,35-36,39-48,48-49,75-83|45,55,56,46,36,35,26,27,37,47,57,58,68,59,49,48,39,38,29,28,20,19,12,5,4,11,18,10,3,2,1,0,6,7,8,9,17,16,25,34,24,15,14,13,21,22,23,33,44,54,64,65,66,67,76,75,83,89,82,74,73,81,88,87,80,86,85,84,77,78,79,72,63,71,70,69,60,50,40,30,41,31,32,43,53,62,61,52,42,51",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 391113,
+              "ms": 736.2663219999959,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 8,
+              "gate6Limit": 9
+            },
+            "ms": 3358.6759410000086
+          },
+          "nodes": {
+            "generation": 8103413,
+            "verifyUniqueness": 391113
+          },
+          "stats": {
+            "pathsTried": 21,
+            "pathFails": 0,
+            "pathOnlyRejects": 18,
+            "acceptedInternal": 1,
+            "pathMs": 17.2930760000163,
+            "pathOnlyMs": 8.100010000009206,
+            "minimizeMs": 11889.316716999994,
+            "carveNodes": 4523141,
+            "postNodes": 3580272,
+            "minimizeNodes": 7699007,
+            "solverCalls": 181,
+            "ms": 18923.704828999995,
+            "deathCounts": {
+              "path-only-gate6": 18,
+              "skeleton-gate6": 2
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 22282.500444999998
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 20183.50280399999,
+          "reason": "board",
+          "fingerprint": "1:25,2:23,14:32,16:20,27:90,31:40,43:14,44:12,50:38,55:3,62:44,63:1,67:69,74:65,75:66,79:55,81:60,85:50|11-19,18-19,37-38,45-56,48-49,58-68|63,54,55,64,65,56,45,46,36,35,34,44,53,43,33,24,25,26,17,16,9,3,2,8,1,0,7,15,23,32,22,14,6,13,21,30,40,50,41,31,42,51,52,62,61,60,69,77,84,85,78,70,71,72,79,86,87,80,73,81,88,89,83,82,74,75,66,57,67,76,68,58,59,49,48,47,37,38,39,29,28,20,12,5,4,10,11,19,18,27",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 154951,
+              "ms": 359.5330019999965,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 8,
+              "gate6Limit": 9
+            },
+            "ms": 813.088923999996
+          },
+          "nodes": {
+            "generation": 8074594,
+            "verifyUniqueness": 154951
+          },
+          "stats": {
+            "pathsTried": 28,
+            "pathFails": 0,
+            "pathOnlyRejects": 19,
+            "acceptedInternal": 1,
+            "pathMs": 41.85488600001554,
+            "pathOnlyMs": 10.550842999960878,
+            "minimizeMs": 17749.224103999994,
+            "carveNodes": 2311791,
+            "postNodes": 5762803,
+            "minimizeNodes": 7784521,
+            "solverCalls": 228,
+            "ms": 20183.484717999992,
+            "deathCounts": {
+              "path-only-gate6": 19,
+              "skeleton-gate6": 8
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 20996.683187000002
+        },
+        {
+          "seed32": 1819423777,
+          "genMs": 4171.778231000004,
+          "reason": "board",
+          "fingerprint": "1:3,7:6,8:1,10:71,18:73,21:10,24:32,26:74,31:15,38:88,44:34,47:90,48:81,49:80,50:13,52:29,66:59,71:37,73:48,78:26,89:51|55-64,55-65,75-83|8,2,1,0,6,7,15,14,13,21,30,40,50,41,31,22,23,32,42,51,60,69,77,84,85,78,70,61,52,43,33,24,34,44,53,62,71,79,86,87,80,72,63,54,64,55,65,73,81,88,89,82,74,75,83,76,68,67,66,56,45,35,25,16,9,3,4,5,12,11,10,17,18,26,36,46,57,58,59,49,48,39,29,20,19,27,28,38,37,47",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 19377,
+              "ms": 45.30620500000077,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 4.3,
+              "backwardPct": 1.4,
+              "longestRun": 8,
+              "gate6Limit": 9
+            },
+            "ms": 102.66604799999914
+          },
+          "nodes": {
+            "generation": 1229264,
+            "verifyUniqueness": 19377
+          },
+          "stats": {
+            "pathsTried": 14,
+            "pathFails": 0,
+            "pathOnlyRejects": 11,
+            "acceptedInternal": 1,
+            "pathMs": 16.55092200000945,
+            "pathOnlyMs": 5.280211000062991,
+            "minimizeMs": 2886.679480999999,
+            "carveNodes": 723045,
+            "postNodes": 506219,
+            "minimizeNodes": 1198320,
+            "solverCalls": 177,
+            "ms": 4171.761211999998,
+            "deathCounts": {
+              "path-only-gate6": 11,
+              "skeleton-gate6": 2
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 4274.531200999991
+        }
+      ],
+      "independentVerification": true
+    },
+    {
+      "cell": "6-expert",
+      "side": 6,
+      "diff": "expert",
+      "attempts": 3,
+      "accepted": 3,
+      "cellMs": 103252.197518,
+      "timeToAcceptedMs": {
+        "median": 35123.855185999986,
+        "range": {
+          "min": 11695.645287000007,
+          "max": 56432.692439000006
+        },
+        "samples": [
+          11695.645287000007,
+          35123.855185999986,
+          56432.692439000006
+        ]
+      },
+      "acceptedGenMs": {
+        "median": 31616.102893000018,
+        "range": {
+          "min": 9989.556045999998,
+          "max": 50151.918631999986
+        },
+        "samples": [
+          9989.556045999998,
+          31616.102893000018,
+          50151.918631999986
+        ]
+      },
+      "rejects": {
+        "gate1": 0,
+        "gate2": 0,
+        "gate3": 0,
+        "gate4": 0,
+        "gate6": 0,
+        "timeout": 0,
+        "exhausted": 0,
+        "malformed": 0,
+        "error": 0
+      },
+      "solverNodes": {
+        "perCandidate": {
+          "median": 12334121,
+          "range": {
+            "min": 3580938,
+            "max": 21265935
+          },
+          "n": 3
+        },
+        "perAcceptedGeneration": {
+          "median": 12334121,
+          "range": {
+            "min": 3580938,
+            "max": 21265935
+          },
+          "n": 3
+        },
+        "perAcceptedVerify": {
+          "median": 414445,
+          "range": {
+            "min": 243942,
+            "max": 542096
+          },
+          "n": 3
+        }
+      },
+      "stageRollup": {
+        "pathOnlyRejects": 36,
+        "carveFails": 0,
+        "postFailsCheap": 0,
+        "postFailsGate4": 0,
+        "pathMs": 58.503565000064555,
+        "pathOnlyMs": 18.49922699999297,
+        "carveMs": 0,
+        "minimizeMs": 61936.494404,
+        "corridorMs": 0,
+        "spreadMs": 0,
+        "reminimizeMs": 0,
+        "a3Ms": 0,
+        "givenMinMs": 0,
+        "postMs": 0,
+        "carveNodes": 21144799,
+        "postNodes": 16036195,
+        "minimizeNodes": 35717035,
+        "corridorNodes": 0
+      },
+      "acceptedBoards": [
+        {
+          "seed32": 3124685441,
+          "genMs": 9989.556045999998,
+          "verifyMs": 1706.0105249999906,
+          "fingerprint": "4:67,15:90,18:71,24:82,26:72,36:59,41:6,44:17,50:3,56:48,65:41,69:1,70:20,71:34|1-7,28-29,29-38,31-42,63-71,64-73,7-8,77-84,78-84|69,60,50,40,30,41,51,61,52,42,31,21,13,22,32,43,44,53,62,70,77,84,78,85,86,87,88,89,83,82,81,80,79,71,63,72,73,64,54,55,65,74,75,76,68,67,66,56,57,58,59,49,39,48,47,46,45,35,36,37,38,29,28,20,12,5,4,11,19,27,18,26,17,10,3,2,9,16,25,34,33,24,23,14,6,0,1,7,8,15",
+          "givens": 14,
+          "links": 9,
+          "uniquenessNodes": 243942,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 1.3,
+            "backwardPct": 0,
+            "longestRun": 7,
+            "gate6Limit": 9
+          }
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 31616.102893000018,
+          "verifyMs": 3507.6526139999914,
+          "fingerprint": "9:36,10:28,12:23,14:43,17:37,20:21,29:19,30:80,33:48,34:40,38:18,45:1,51:90,52:88,57:11,62:86,70:75,74:60,75:56,81:62,84:68|48-49,49-59|45,55,56,46,36,35,26,27,37,47,57,58,68,59,49,48,39,38,29,28,20,19,12,5,4,11,18,10,3,2,1,0,6,7,8,9,17,16,25,34,24,15,14,13,21,22,23,33,44,54,64,65,66,67,76,75,83,89,82,74,73,81,88,87,80,86,85,84,77,78,79,72,63,71,70,69,60,50,40,30,41,31,32,43,53,62,61,52,42,51",
+          "givens": 21,
+          "links": 2,
+          "uniquenessNodes": 542096,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 0,
+            "longestRun": 8,
+            "gate6Limit": 9
+          }
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 50151.918631999986,
+          "verifyMs": 6280.672869000002,
+          "fingerprint": "0:90,3:78,6:88,12:72,13:86,16:36,18:76,20:68,37:64,43:31,51:23,53:4,58:59,62:1,71:12,75:54,80:44,81:51|40-41,40-50,70-77,77-78|62,63,54,53,44,34,35,45,55,64,72,71,79,85,84,78,77,70,69,60,61,52,51,50,40,41,30,21,31,42,43,32,33,24,25,16,17,26,36,46,56,65,73,80,86,87,88,89,83,82,81,74,66,75,76,68,67,57,58,59,49,48,47,37,38,39,29,20,28,27,19,12,5,4,11,18,10,3,9,2,1,8,15,23,22,13,14,6,7,0",
+          "givens": 18,
+          "links": 4,
+          "uniquenessNodes": 414445,
+          "gates": {
+            "pass": true,
+            "gate2": true,
+            "gate3": true,
+            "gate4": true,
+            "gate6": true,
+            "forwardPct": 0,
+            "backwardPct": 2.8,
+            "longestRun": 7,
+            "gate6Limit": 9
+          }
+        }
+      ],
+      "attemptLog": [
+        {
+          "seed32": 3124685441,
+          "genMs": 9989.556045999998,
+          "reason": "board",
+          "fingerprint": "4:67,15:90,18:71,24:82,26:72,36:59,41:6,44:17,50:3,56:48,65:41,69:1,70:20,71:34|1-7,28-29,29-38,31-42,63-71,64-73,7-8,77-84,78-84|69,60,50,40,30,41,51,61,52,42,31,21,13,22,32,43,44,53,62,70,77,84,78,85,86,87,88,89,83,82,81,80,79,71,63,72,73,64,54,55,65,74,75,76,68,67,66,56,57,58,59,49,39,48,47,46,45,35,36,37,38,29,28,20,12,5,4,11,19,27,18,26,17,10,3,2,9,16,25,34,33,24,23,14,6,0,1,7,8,15",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 243942,
+              "ms": 503.44883000000846,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 1.3,
+              "backwardPct": 0,
+              "longestRun": 7,
+              "gate6Limit": 9
+            },
+            "ms": 1706.0105249999906
+          },
+          "nodes": {
+            "generation": 3580938,
+            "verifyUniqueness": 243942
+          },
+          "stats": {
+            "pathsTried": 4,
+            "pathFails": 0,
+            "pathOnlyRejects": 1,
+            "acceptedInternal": 1,
+            "pathMs": 0.22038400000019465,
+            "pathOnlyMs": 1.5277870000136318,
+            "minimizeMs": 6744.708123999997,
+            "carveNodes": 2194023,
+            "postNodes": 1386915,
+            "minimizeNodes": 3320601,
+            "solverCalls": 141,
+            "ms": 9989.538163999998,
+            "deathCounts": {
+              "skeleton-gate6": 2,
+              "path-only-gate6": 1
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 11695.645287000007
+        },
+        {
+          "seed32": 2193366540,
+          "genMs": 31616.102893000018,
+          "reason": "board",
+          "fingerprint": "9:36,10:28,12:23,14:43,17:37,20:21,29:19,30:80,33:48,34:40,38:18,45:1,51:90,52:88,57:11,62:86,70:75,74:60,75:56,81:62,84:68|48-49,49-59|45,55,56,46,36,35,26,27,37,47,57,58,68,59,49,48,39,38,29,28,20,19,12,5,4,11,18,10,3,2,1,0,6,7,8,9,17,16,25,34,24,15,14,13,21,22,23,33,44,54,64,65,66,67,76,75,83,89,82,74,73,81,88,87,80,86,85,84,77,78,79,72,63,71,70,69,60,50,40,30,41,31,32,43,53,62,61,52,42,51",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 542096,
+              "ms": 1256.4524910000036,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 0,
+              "longestRun": 8,
+              "gate6Limit": 9
+            },
+            "ms": 3507.6526139999914
+          },
+          "nodes": {
+            "generation": 12334121,
+            "verifyUniqueness": 542096
+          },
+          "stats": {
+            "pathsTried": 21,
+            "pathFails": 0,
+            "pathOnlyRejects": 18,
+            "acceptedInternal": 1,
+            "pathMs": 15.736283999925945,
+            "pathOnlyMs": 7.93560199996864,
+            "minimizeMs": 25891.93220400001,
+            "carveNodes": 11170789,
+            "postNodes": 1163332,
+            "minimizeNodes": 11740264,
+            "solverCalls": 170,
+            "ms": 31616.084964999987,
+            "deathCounts": {
+              "path-only-gate6": 18,
+              "skeleton-gate6": 2
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 35123.855185999986
+        },
+        {
+          "seed32": 1826530746,
+          "genMs": 50151.918631999986,
+          "reason": "board",
+          "fingerprint": "0:90,3:78,6:88,12:72,13:86,16:36,18:76,20:68,37:64,43:31,51:23,53:4,58:59,62:1,71:12,75:54,80:44,81:51|40-41,40-50,70-77,77-78|62,63,54,53,44,34,35,45,55,64,72,71,79,85,84,78,77,70,69,60,61,52,51,50,40,41,30,21,31,42,43,32,33,24,25,16,17,26,36,46,56,65,73,80,86,87,88,89,83,82,81,74,66,75,76,68,67,57,58,59,49,48,47,37,38,39,29,20,28,27,19,12,5,4,11,18,10,3,9,2,1,8,15,23,22,13,14,6,7,0",
+          "verify": {
+            "pass": true,
+            "bucket": null,
+            "uniqueness": {
+              "count": 1,
+              "capped": false,
+              "aborted": false,
+              "nodes": 414445,
+              "ms": 868.1652590000012,
+              "unique": true
+            },
+            "gates": {
+              "pass": true,
+              "gate2": true,
+              "gate3": true,
+              "gate4": true,
+              "gate6": true,
+              "forwardPct": 0,
+              "backwardPct": 2.8,
+              "longestRun": 7,
+              "gate6Limit": 9
+            },
+            "ms": 6280.672869000002
+          },
+          "nodes": {
+            "generation": 21265935,
+            "verifyUniqueness": 414445
+          },
+          "stats": {
+            "pathsTried": 24,
+            "pathFails": 0,
+            "pathOnlyRejects": 17,
+            "acceptedInternal": 1,
+            "pathMs": 42.546897000138415,
+            "pathOnlyMs": 9.035838000010699,
+            "minimizeMs": 29299.85407599999,
+            "carveNodes": 7779987,
+            "postNodes": 13485948,
+            "minimizeNodes": 20656170,
+            "solverCalls": 220,
+            "ms": 50151.895439000014,
+            "deathCounts": {
+              "path-only-gate6": 17,
+              "skeleton-gate6": 6
+            }
+          },
+          "bucket": "accepted",
+          "timeToAcceptMs": 56432.692439000006
+        }
+      ],
+      "independentVerification": true
+    }
+  ]
+}
