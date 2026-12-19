@@ -1,0 +1,8 @@
+{
+  "name": "sixways-site",
+  "private": true,
+  "description": "Sixways marketing site, web player, and funnel counter. Tests only; the site itself is static files.",
+  "scripts": {
+    "test": "node --no-warnings --test tests/*.test.mjs"
+  }
+}
