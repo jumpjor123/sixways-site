@@ -27,3 +27,4 @@ node experiments/generator-v3/harness.mjs --mode stage2 --generator experiments/
 ```
 
 Compare against `experiments/generator-v3/results/stage2-baseline.json`.
+Numbers from that comparison are in `RESULTS.md`.
