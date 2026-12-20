@@ -1210,7 +1210,7 @@ function boardFromFreePoolRecord(rec) {
   rec.givens.forEach(function (pair) { givens.set(pair[1], pair[0]); givenByNum.set(pair[0], pair[1]); });
   return { cells: cells, N: N, solution: solution, solByNum: solByNum, givens: givens, givenByNum: givenByNum,
     links: new Set(rec.links), side: rec.side, diff: rec.diff, fallback: false, version: 2,
-    seed32: rec.seed32 >>> 0, servePath: "pool", poolCell: rec.cell, poolIndex: rec.index,
+    seed32: rec.seed32 >>> 0, seedDiff: rec.originDiff || rec.diff, servePath: "pool", poolCell: rec.cell, poolIndex: rec.index,
     metrics: rec.metrics || null };
 }
 

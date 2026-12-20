@@ -1542,7 +1542,7 @@ var dailyPoolSettledPromise = (function loadDailyPool() {
    no-repeat window is exhausted) deal through the v2 generator
    exactly as before. A failed fetch or a bad hash leaves the pool
    unloaded and every deal on the generator path. */
-var FREE_POOL_SHA256 = "3faacbd0da7736fac85710145e24ef37af5b0866bd68b69dfaafafcaa63d4c6b";
+var FREE_POOL_SHA256 = "91121983e7e4ced56fef2a723a83b58ea6a24ab3ab2e36ee5d05abfafa21958b";
 var freePoolSettled = false;
 var freePoolSettledPromise = (function loadFreePool() {
   function settle() { freePoolSettled = true; }
@@ -1564,13 +1564,14 @@ var freePoolSettledPromise = (function loadFreePool() {
    When a cell's eligible set empties, dealing falls back to the
    generator — the windows slide as pool boards are dealt, so a
    cell re-opens as its oldest deals age out of the recent list. */
+/* Recent key V2 (2026-12-20): score-band relabelling reindexed every cell, so V1 indices name different boards; history resets rather than excluding the wrong boards. */
 var freePoolSessionDealt = {};
 var freePoolRecentCache = null;
 function freePoolRecentMap() {
   if (freePoolRecentCache) return freePoolRecentCache;
   var map = {};
   try {
-    var raw = localStorage.getItem("swFreeRecentV1");
+    var raw = localStorage.getItem("swFreeRecentV2");
     if (raw) { var parsed = JSON.parse(raw); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) map = parsed; }
   } catch (e) {}
   // Sanitize: persisted data is untrusted (older builds, hand
@@ -1655,7 +1656,7 @@ function dealFromFreePool(side, diff) {
   if (dup !== -1) arr.splice(dup, 1);
   arr.push(pick);
   while (arr.length > 100) arr.shift();
-  try { localStorage.setItem("swFreeRecentV1", JSON.stringify(map)); } catch (e) {}
+  try { localStorage.setItem("swFreeRecentV2", JSON.stringify(map)); } catch (e) {}
   return puzzle;
 }
 /* ============ Generation worker (off the main thread) ============ */
@@ -2717,7 +2718,7 @@ function saveFreeProgress() {
       cells: G.cells, N: G.N,
       solution: Array.from(G.solution.entries()), solByNum: G.solByNum,
       givens: Array.from(G.givens.entries()), givenByNum: Array.from(G.givenByNum.entries()),
-      links: Array.from(G.links), side: G.side, diffKey: G.diff,
+      links: Array.from(G.links), side: G.side, diffKey: G.diff, seedDiff: G.seedDiff || null,
       fallback: !!G.fallback, unranked: !!G.unranked,
       seed32: G.seed32 != null ? G.seed32 : null,
       version: G.version != null ? G.version : null
@@ -4082,7 +4083,7 @@ function currentBoardCode() {
     return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay, version: dailyVersionForDay(dailyDay) });
   }
   if (G.seed32 == null || isStarterPuzzle(G)) return null;
-  return encodeBoardCode({ mode: "free", side: G.side, diffKey: G.diff, seed32: G.seed32, version: G.version != null ? G.version : 1 });
+  return encodeBoardCode({ mode: "free", side: G.side, diffKey: G.seedDiff || G.diff, seed32: G.seed32, version: G.version != null ? G.version : 1 });
 }
 function currentBoardLink() {
   var c = currentBoardCode();
@@ -4385,7 +4386,7 @@ function materializePuzzle(d) {
     solution: new Map(d.solution), solByNum: d.solByNum,
     givens: new Map(d.givens), givenByNum: new Map(d.givenByNum),
     links: new Set(d.links), side: d.side, diff: d.diffKey, fallback: !!d.fallback, unranked: !!d.unranked,
-    servePath: d.servePath || null,
+    servePath: d.servePath || null, seedDiff: d.seedDiff || null,
     seed32: d.seed32 != null ? d.seed32 : null,
     version: d.version != null ? d.version : null
   };
