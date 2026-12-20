@@ -1120,8 +1120,9 @@ function setFreePool(pool) {
     if (!rec || typeof rec.cell !== "string") return false;
     var cm = /^([456])-(easy|medium|hard|expert)$/.exec(rec.cell);
     if (!cm || rec.side !== +cm[1] || rec.diff !== cm[2] ||
-        rec.version !== 2 || !Number.isInteger(rec.index) || rec.index < 0 ||
-        !Number.isInteger(rec.seed32) || rec.seed32 < 0 || rec.seed32 > 4294967295 ||
+        !((rec.version === 2 && Number.isInteger(rec.seed32) && rec.seed32 >= 0 && rec.seed32 <= 4294967295) ||
+          (rec.version === 4 && rec.seed32 == null)) ||
+        !Number.isInteger(rec.index) || rec.index < 0 ||
         !rec.metrics || typeof rec.metrics.nodes !== "number" || !Number.isFinite(rec.metrics.nodes) ||
         typeof rec.metrics.forwardForcedPct !== "number" || !Number.isFinite(rec.metrics.forwardForcedPct) ||
         typeof rec.metrics.backwardForcedPct !== "number" || !Number.isFinite(rec.metrics.backwardForcedPct) ||
@@ -1209,8 +1210,14 @@ function boardFromFreePoolRecord(rec) {
   var givens = new Map(), givenByNum = new Map();
   rec.givens.forEach(function (pair) { givens.set(pair[1], pair[0]); givenByNum.set(pair[0], pair[1]); });
   return { cells: cells, N: N, solution: solution, solByNum: solByNum, givens: givens, givenByNum: givenByNum,
-    links: new Set(rec.links), side: rec.side, diff: rec.diff, fallback: false, version: 2,
-    seed32: rec.seed32 >>> 0, seedDiff: rec.originDiff || rec.diff, servePath: "pool", poolCell: rec.cell, poolIndex: rec.index,
+    links: new Set(rec.links), side: rec.side, diff: rec.diff, fallback: false,
+    // Stored records (version 4, 2026-12-20): no shipped generator
+    // regenerates them, so they carry NO seed — identity is the
+    // pool cell+index, named by a version-4 share code. Pool
+    // indices are append-only from here: reindexing would repoint
+    // every v4 code and recent-list entry.
+    version: rec.version === 4 ? 4 : 2,
+    seed32: rec.version === 4 ? null : rec.seed32 >>> 0, seedDiff: rec.originDiff || rec.diff, servePath: "pool", poolCell: rec.cell, poolIndex: rec.index,
     metrics: rec.metrics || null };
 }
 
@@ -1658,7 +1665,7 @@ function generateDailyV2(day) {
 // for URLs); decoding is liberal (case, hyphens, whitespace, O/I/L
 // aliases). FREE_SALT domain-separates free-play stream seeds from
 // the daily's seed space.
-var BOARD_CODE_VERSION = 3; // max KNOWN version (v1 frozen, v2 deals, v3 pool dailies)
+var BOARD_CODE_VERSION = 4; // max KNOWN version (v1 frozen, v2 deals, v3 pool dailies, v4 stored pool boards)
 var BOARD_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 var FREE_SALT = 0x5369787761797342n; // "SixwaysB"
 var BOARD_DIFF_KEYS = ["easy", "medium", "hard", "expert"];
@@ -1746,9 +1753,14 @@ function encodeBoardCode(fields) {
   var sideCode = fields.side - 4;
   var diffCode = BOARD_DIFF_KEYS.indexOf(fields.diffKey);
   if (sideCode < 0 || sideCode > 2 || diffCode < 0) return null;
-  var field = modeBit ? (fields.day + 4096) : (fields.seed32 >>> 0);
-  if (modeBit && (!Number.isInteger(fields.day) || field < 0 || field > 8191)) return null;
   var version = fields.version != null ? fields.version : 1;
+  // v4 free: the field is the pool index within side+diffKey's cell
+  // (stored board, no seed). Older clients read v4 as
+  // future-version rather than opening a wrong board.
+  if (!modeBit && version === 4 && (!Number.isInteger(fields.poolIndex) || fields.poolIndex < 0 || fields.poolIndex > 4294967295)) return null;
+  if (modeBit && version === 4) return null;
+  var field = modeBit ? (fields.day + 4096) : version === 4 ? fields.poolIndex : (fields.seed32 >>> 0);
+  if (modeBit && (!Number.isInteger(fields.day) || field < 0 || field > 8191)) return null;
   var P = (((version * 2 + modeBit) * 4 + sideCode) * 4 + diffCode) * 4294967296 + field;
   var digits = [];
   for (var i = 7; i >= 0; i--) { digits[i] = P % 32; P = Math.floor(P / 32); }
@@ -1789,6 +1801,7 @@ function decodeBoardCode(input) {
   // report it as future-version rather than silently dealing the
   // v1 board under a v3 label.
   if (modeBit === 0 && version === 3) return { ok: false, reason: "future-version" };
+  if (modeBit === 1 && version === 4) return { ok: false, reason: "future-version" };
   if (sideCode === 3) return { ok: false, reason: "invalid" };
   if (modeBit === 1) {
     if (field >= 8192) return { ok: false, reason: "invalid" };
@@ -1805,6 +1818,9 @@ function decodeBoardCode(input) {
       diffKey: "medium", day: day,
       code: encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: day, version: dayVersion }) };
   }
+  if (version === 4) return { ok: true, version: 4, mode: "free", side: sideCode + 4,
+    diffKey: BOARD_DIFF_KEYS[diffCode], poolIndex: field, seed32: null,
+    code: encodeBoardCode({ mode: "free", side: sideCode + 4, diffKey: BOARD_DIFF_KEYS[diffCode], poolIndex: field, version: 4 }) };
   return { ok: true, version: version, mode: "free", side: sideCode + 4,
     diffKey: BOARD_DIFF_KEYS[diffCode], seed32: field,
     code: encodeBoardCode({ mode: "free", side: sideCode + 4, diffKey: BOARD_DIFF_KEYS[diffCode], seed32: field, version: version }) };
