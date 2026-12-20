@@ -19,10 +19,13 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
-const core = require("/home/hatch/workspace/sixways-site/play/sixways-core.js");
-const pool = JSON.parse(readFileSync("/home/hatch/workspace/sixways-site/play/freeplay-pool-v1.json", "utf8"));
-const html = readFileSync("/home/hatch/workspace/sixways-site/play/index.html", "utf8");
+const playDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const core = require(join(playDir, "sixways-core.js"));
+const pool = JSON.parse(readFileSync(join(playDir, "freeplay-pool-v1.json"), "utf8"));
+const html = readFileSync(join(playDir, "index.html"), "utf8");
 
 let passed = 0, failed = 0;
 function check(name, cond, extra) {
@@ -88,13 +91,21 @@ for (const [cell, recs] of Object.entries(byCell)) {
   for (let i = 0; i < recs.length; i += stride) {
     sampled++;
     const rec = recs[i];
-    const code = core.encodeBoardCode({ mode: "free", side: rec.side, diffKey: rec.diff, seed32: rec.seed32, version: 2 });
-    const dec = core.decodeBoardCode(code);
-    if (!dec.ok || dec.seed32 !== rec.seed32) { console.log("  code mismatch:", cell, rec.index); continue; }
-    const regen = core.generateSeededV2(rec.side, rec.diff, rec.seed32);
     const mine = core.boardFromFreePoolRecord(rec);
-    if (regen && sig(regen) === sig(mine)) roundTripped++;
-    else console.log("  regen mismatch:", cell, rec.index);
+    let ok = false;
+    if (rec.version === 4) {
+      const code = core.encodeBoardCode({ mode: "free", side: rec.side, diffKey: rec.diff, poolIndex: rec.index, version: 4 });
+      const dec = core.decodeBoardCode(code);
+      ok = dec.ok && dec.version === 4 && dec.poolIndex === rec.index && dec.seed32 === null;
+    } else {
+      const diffKey = rec.originDiff || rec.diff;
+      const code = core.encodeBoardCode({ mode: "free", side: rec.side, diffKey, seed32: rec.seed32, version: 2 });
+      const dec = core.decodeBoardCode(code);
+      const regen = core.generateSeededV2(rec.side, diffKey, rec.seed32);
+      ok = dec.ok && dec.seed32 === rec.seed32 && regen && sig(regen) === sig(mine);
+    }
+    if (ok) roundTripped++;
+    else console.log("  code mismatch:", cell, rec.index, "v" + rec.version);
   }
 }
 check("sampled pool boards round-trip via share code", roundTripped === sampled, `${roundTripped}/${sampled}`);

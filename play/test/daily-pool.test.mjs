@@ -34,7 +34,7 @@ function recordFingerprint(rec) {
 const payloadSha = createHash("sha256").update(JSON.stringify(pool.days)).digest("hex");
 check("pool payload sha256 == header", payloadSha === pool.sha256, payloadSha);
 check("pool header shape", pool.poolFormat === 1 && pool.cutoverDay === 62 && pool.firstDay === 62 && pool.lastDay === 792 && pool.days.length === 731);
-check("cutover constants", core.DAILY_POOL_CUTOVER_DAY === 62 && core.DAILY_POOL_LAST_DAY === 792 && core.BOARD_CODE_VERSION === 3);
+check("cutover constants", core.DAILY_POOL_CUTOVER_DAY === 62 && core.DAILY_POOL_LAST_DAY === 792 && core.BOARD_CODE_VERSION === 4);
 check("version map", core.dailyVersionForDay(0) === 1 && core.dailyVersionForDay(4) === 1 &&
   core.dailyVersionForDay(5) === 2 && core.dailyVersionForDay(61) === 2 &&
   core.dailyVersionForDay(62) === 3 && core.dailyVersionForDay(792) === 3 &&

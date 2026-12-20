@@ -3,6 +3,7 @@
   "private": true,
   "description": "Sixways marketing site, web player, and funnel counter. Tests only; the site itself is static files.",
   "scripts": {
-    "test": "node --no-warnings --test tests/*.test.mjs"
+    "test": "node --no-warnings --test tests/*.test.mjs && node play/test/share-link.test.mjs && node play/test/daily-pool.test.mjs",
+    "test:free-pool": "node play/test/free-pool.test.mjs"
   }
 }
