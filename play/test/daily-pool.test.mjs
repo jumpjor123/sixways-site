@@ -112,13 +112,26 @@ for (const d of [4, 5, 61, 62, 63, 400, 792, 793]) {
 // Free codes: version 3 is defined ONLY for pool dailies — no free
 // generation carries it and no encoder can mint it, so a free code
 // stamped 3 reports future-version (it must not silently deal the
-// v1 board under a v3 label). Version 4 is future for every mode.
+// v1 board under a v3 label). Version 4 is the stored-pool free
+// code: it encodes only with a poolIndex, and that code decodes as
+// version 4 with the same index. A v4 stamp without poolIndex is
+// refused by the encoder (null) — decode(null) is invalid, which
+// is not a future-version result.
 {
   const code = core.encodeBoardCode({ mode: "free", side: 4, diffKey: "medium", seed32: 12345, version: 3 });
   const dec = core.decodeBoardCode(code);
   check("free v3 code rejected as future-version", !dec.ok && dec.reason === "future-version");
-  const future = core.encodeBoardCode({ mode: "free", side: 4, diffKey: "medium", seed32: 12345, version: 4 });
-  check("free v4 code still future-version", core.decodeBoardCode(future).ok === false);
+  const freePool = JSON.parse(readFileSync(join(here, "..", "freeplay-pool-v1.json"), "utf8"));
+  const rec = freePool.boards.find((b) => b.version === 4 && b.side === 4);
+  check("shipped pool has a side-4 v4 record", !!rec);
+  const v4 = rec && core.encodeBoardCode({
+    mode: "free", side: rec.side, diffKey: rec.diff, poolIndex: rec.index, version: 4
+  });
+  const v4dec = core.decodeBoardCode(v4);
+  check("free v4 with poolIndex encodes and decodes as version 4",
+    typeof v4 === "string" && v4dec.ok && v4dec.version === 4 && v4dec.poolIndex === rec.index);
+  const refused = core.encodeBoardCode({ mode: "free", side: 4, diffKey: "medium", seed32: 12345, version: 4 });
+  check("free v4 without poolIndex is refused by the encoder", refused === null);
 }
 
 console.log(`\ndaily-pool tests: ${passed} passed, ${failed} failed`);

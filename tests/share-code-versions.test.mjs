@@ -92,25 +92,43 @@ describe("share-code versions v1–v4", () => {
     assert.equal(dec.reason, "future-version");
   });
 
-  it("re-encodes decoded boards for every side, difficulty, and version lane", () => {
+  it("round-trips v1 and v2 codes across sides and difficulties, and looks up v4 boards only through decoded identity", () => {
     const pool = JSON.parse(fs.readFileSync(repoPath("play/freeplay-pool-v1.json"), "utf8"));
-    core.setFreePool(pool);
+    assert.equal(core.setFreePool(pool), true);
     for (const side of [4, 5, 6]) {
       for (const diffKey of DIFFS) {
-        const v2 = core.encodeBoardCode({ mode: "free", side, diffKey, seed32: 424242, version: 2 });
-        assert.equal(core.decodeBoardCode(v2).code, v2);
+        for (const version of [1, 2]) {
+          const code = core.encodeBoardCode({ mode: "free", side, diffKey, seed32: 424242, version });
+          const dec = core.decodeBoardCode(code);
+          assert.equal(dec.ok, true, version + "/" + side + "/" + diffKey);
+          assert.equal(dec.version, version);
+          assert.equal(dec.side, side);
+          assert.equal(dec.diffKey, diffKey);
+          assert.equal(dec.seed32, 424242);
+          assert.equal(dec.code, code);
+        }
       }
     }
-    const v4rec = pool.boards.find((b) => b.version === 4 && b.side === 5);
-    const v4 = core.encodeBoardCode({
-      mode: "free", side: v4rec.side, diffKey: v4rec.diff, poolIndex: v4rec.index, version: 4
-    });
-    const opened = core.decodeBoardCode(v4);
-    assert.equal(opened.poolIndex, v4rec.index);
-    const fromPool = core.boardFromFreePoolRecord(core.freePoolRecord(v4rec.cell, v4rec.index));
-    assert.equal(opened.version, 4);
-    assert.equal(fingerprint(fromPool), fingerprint(core.boardFromFreePoolRecord(
-      core.freePoolRecord(v4rec.cell, opened.poolIndex)
-    )));
+    const samples = [];
+    for (const side of [4, 5, 6]) {
+      const rec = pool.boards.find((b) => b.version === 4 && b.side === side);
+      if (rec) samples.push(rec);
+    }
+    assert.ok(samples.length >= 1, "shipped pool carries v4 records");
+    for (const rec of samples) {
+      const original = core.boardFromFreePoolRecord(rec);
+      const code = core.encodeBoardCode({
+        mode: "free", side: rec.side, diffKey: rec.diff, poolIndex: rec.index, version: 4
+      });
+      const dec = core.decodeBoardCode(code);
+      assert.equal(dec.ok, true, rec.cell + "/" + rec.index);
+      assert.equal(dec.version, 4);
+      assert.equal(dec.code, code);
+      const cell = dec.side + "-" + dec.diffKey;
+      const looked = core.freePoolRecord(cell, dec.poolIndex);
+      assert.ok(looked, "decoded cell+poolIndex must name a pool record");
+      assert.equal(looked.version, 4);
+      assert.equal(fingerprint(core.boardFromFreePoolRecord(looked)), fingerprint(original));
+    }
   });
 });

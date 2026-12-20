@@ -5,126 +5,283 @@ import { core, fingerprint } from "./helpers/puzzle.mjs";
 import { repoPath } from "./helpers/repo.mjs";
 import { slicePlaySource, runInPlayContext } from "./helpers/play-page.mjs";
 
+// Production slices only — no reimplemented session/load/restore bodies.
+const sessionSrc = slicePlaySource("var FREE_SESSION_KEY", "/* ---------- Timer helpers ---------- */");
 const materializeSrc = slicePlaySource("function materializePuzzle", "function commitPuzzle");
 const saneUndoSrc = slicePlaySource("function saneUndoStack", "/* ============ i18n");
-const loadSessionsSrc = slicePlaySource("function loadLinkSession", "function clearLinkSession");
 
-function materialize(d) {
-  const ctx = runInPlayContext(materializeSrc + "\nthis.out = materializePuzzle(d);", { d });
-  return ctx.out;
-}
+const FREE_KEY = "sixways.free.session";
+const LINK_KEY = "sixways.link.session";
 
-function saneUndo(raw, cap) {
-  const ctx = runInPlayContext(saneUndoSrc + "\nthis.out = saneUndoStack(raw, cap);", { raw, cap });
-  return ctx.out;
-}
-
-function loadFreeSession(raw) {
-  const store = new Map();
-  if (raw != null) store.set("sixways.free.session", raw);
-  const src = loadSessionsSrc +
-    "\nfunction loadFreeSession() {\n" +
-    "  try {\n    var raw = lsGet(\"sixways.free.session\");\n" +
-    "    if (!raw) return null;\n    var s = JSON.parse(raw);\n" +
-    "    if (!s || !s.puzzle || !s.puzzle.cells || !s.puzzle.solution) return null;\n" +
-    "    return s;\n  } catch (e) { return null; }\n}\nthis.out = loadFreeSession();";
-  const ctx = runInPlayContext(src, {
-    lsGet(k) { return store.get(k) ?? null; }
-  });
-  return ctx.out;
-}
-
-function puzzleSnapshot(p) {
+function makeStorage(seed = {}) {
+  const map = new Map(Object.entries(seed));
+  const writes = [];
   return {
-    cells: p.cells,
-    N: p.N,
-    solution: Array.from(p.solution.entries()),
-    solByNum: p.solByNum,
-    givens: Array.from(p.givens.entries()),
-    givenByNum: Array.from(p.givenByNum.entries()),
-    links: Array.from(p.links),
-    side: p.side,
-    diffKey: p.diff,
-    seedDiff: p.seedDiff || null,
-    fallback: !!p.fallback,
-    unranked: !!p.unranked,
-    seed32: p.seed32 != null ? p.seed32 : null,
-    poolCell: p.poolCell || null,
-    poolIndex: p.poolIndex != null ? p.poolIndex : null,
-    version: p.version != null ? p.version : null
+    map,
+    writes,
+    localStorage: {
+      getItem(k) { return map.has(k) ? map.get(k) : null; },
+      setItem(k, v) { writes.push(String(k)); map.set(String(k), String(v)); },
+      removeItem(k) { map.delete(String(k)); }
+    }
   };
 }
 
-function sessionFromPuzzle(p, extra = {}) {
-  return {
-    v: 1,
-    puzzle: puzzleSnapshot(p),
-    entries: [],
-    hintsUsed: 0,
-    mistakesCharged: 0,
-    elapsedMs: 12000,
-    undoStack: [],
-    backward: false,
-    ...extra
+function bootSession(seed = {}) {
+  const storage = makeStorage(seed);
+  const state = {
+    committed: null,
+    commitCount: 0,
+    refreshed: 0,
+    msgs: [],
+    resumedFrom: null,
+    elapsedMs: 12000
   };
+  const ctx = runInPlayContext(
+    sessionSrc + "\n" + materializeSrc + "\n" + saneUndoSrc,
+    {
+      localStorage: storage.localStorage,
+      lsGet(k) { return storage.localStorage.getItem(k); },
+      lsSet(k, v) { storage.localStorage.setItem(k, v); },
+      mode: "free",
+      G: null,
+      pendingLinkOpen: null,
+      pendingDailyLinkDay: null,
+      linkIntakeBanked: false,
+      won: false,
+      placed: new Map(),
+      placedByNum: new Map(),
+      hintsUsed: 0,
+      mistakesCharged: 0,
+      undoStack: [],
+      workBackward: false,
+      desiredSide: 4,
+      desiredDiff: "medium",
+      isGenerating: false,
+      genTimeoutId: null,
+      genSeq: 0,
+      genWorker: null,
+      guideActive: false,
+      selectedNum: 1,
+      selectedCell: -1,
+      conflictBaseline: false,
+      bootLinkParam: true,
+      msgToken: 0,
+      currentElapsedMs() { return state.elapsedMs; },
+      commitPuzzle(puzzle) {
+        state.committed = puzzle;
+        state.commitCount++;
+        ctx.G = puzzle;
+      },
+      refresh() { state.refreshed++; },
+      setMsg(key) { state.msgs.push(key); },
+      resumeTimerFrom(ms) { state.resumedFrom = ms; },
+      firstUnplacedNum() { return 1; },
+      isStarterPuzzle() { return false; },
+      setTimeout() { return 0; },
+      clearTimeout() {}
+    }
+  );
+  return { ctx, storage, state };
 }
 
-describe("saved session restore (free play snapshot)", () => {
-  it("materializePuzzle round-trips v2 seeded boards through JSON", () => {
-    const p = core.generateSeededV2(4, "medium", 987654321);
-    const snap = puzzleSnapshot(p);
-    const raw = JSON.stringify(sessionFromPuzzle(p));
-    const loaded = JSON.parse(raw);
-    const m = materialize(loaded.puzzle);
-    assert.equal(fingerprint(m), fingerprint(p));
-    assert.equal(m.version, 2);
-    assert.equal(m.seed32, snap.seed32);
+function firstOpenEntries(puzzle, n = 2) {
+  const entries = [];
+  for (const [cell, num] of puzzle.solution.entries()) {
+    if (!puzzle.givens.has(cell)) {
+      entries.push([cell, num]);
+      if (entries.length === n) break;
+    }
+  }
+  return entries;
+}
+
+function stampV2(p) {
+  p.seedDiff = p.seedDiff || p.diff;
+  p.poolCell = null;
+  p.poolIndex = null;
+  return p;
+}
+
+function stampV4(rec) {
+  // Exactly as production materializes it — no field overrides, so a
+  // core change to identity fields can't be papered over here.
+  return core.boardFromFreePoolRecord(rec);
+}
+
+describe("saved session restore (production load/save/restore)", () => {
+  it("saveFreeProgress writes the literal free-session key", () => {
+    const { ctx, storage } = bootSession();
+    const p = stampV2(core.generateSeededV2(4, "medium", 987654321));
+    ctx.G = p;
+    ctx.placed = new Map(firstOpenEntries(p));
+    ctx.hintsUsed = 2;
+    ctx.saveFreeProgress();
+    assert.ok(storage.map.has(FREE_KEY), "existing players' saves live at sixways.free.session");
+    assert.deepEqual(storage.writes, [FREE_KEY]);
+    const saved = JSON.parse(storage.map.get(FREE_KEY));
+    assert.equal(saved.puzzle.version, 2);
+    assert.equal(saved.puzzle.seed32, p.seed32);
+    assert.equal(saved.hintsUsed, 2);
+    assert.equal(saved.puzzle.cells.length, p.cells.length);
   });
 
-  it("materializePuzzle round-trips v4 pool boards after pool load", () => {
+  it("saveFreeProgress in link mode writes sixways.link.session with code+progress only", () => {
+    const { ctx, storage } = bootSession();
+    const p = stampV2(core.generateSeededV2(4, "easy", 424242));
+    ctx.G = p;
+    ctx.linkSessionActive = true;
+    ctx.activeLinkCode = "84xdwt5hc";
+    ctx.placed = new Map(firstOpenEntries(p, 1));
+    ctx.hintsUsed = 1;
+    ctx.saveFreeProgress();
+    assert.ok(storage.map.has(LINK_KEY));
+    assert.equal(storage.map.has(FREE_KEY), false);
+    assert.deepEqual(storage.writes, [LINK_KEY]);
+    const saved = JSON.parse(storage.map.get(LINK_KEY));
+    assert.equal(saved.code, "84xdwt5hc");
+    assert.equal(saved.puzzle, undefined);
+    assert.equal(saved.hintsUsed, 1);
+    assert.ok(Array.isArray(saved.entries));
+  });
+
+  it("loadFreeSession returns a payload seeded under the literal key", () => {
+    const p = stampV2(core.generateSeededV2(4, "medium", 111));
+    const { ctx: saver, storage } = bootSession();
+    saver.G = p;
+    saver.saveFreeProgress();
+    const raw = storage.map.get(FREE_KEY);
+    const { ctx } = bootSession({ [FREE_KEY]: raw });
+    const loaded = ctx.loadFreeSession();
+    assert.ok(loaded);
+    assert.equal(loaded.puzzle.seed32, p.seed32);
+    assert.equal(loaded.puzzle.version, 2);
+  });
+
+  it("loadFreeSession rejects missing, corrupt, and incomplete payloads", () => {
+    assert.equal(bootSession().ctx.loadFreeSession(), null);
+    assert.equal(bootSession({ [FREE_KEY]: "{" }).ctx.loadFreeSession(), null);
+    assert.equal(bootSession({ [FREE_KEY]: JSON.stringify({ v: 1 }) }).ctx.loadFreeSession(), null);
+    assert.equal(bootSession({
+      [FREE_KEY]: JSON.stringify({ v: 1, puzzle: { cells: [] } })
+    }).ctx.loadFreeSession(), null);
+    assert.equal(bootSession({
+      [FREE_KEY]: JSON.stringify({ v: 1, puzzle: { solution: [] } })
+    }).ctx.loadFreeSession(), null);
+  });
+
+  it("restoreFreeSession refuses side > 4 without committing or touching storage", () => {
+    const p = stampV2(core.generateSeededV2(4, "easy", 7));
+    const { ctx: saver, storage: savedStore } = bootSession();
+    saver.G = p;
+    saver.saveFreeProgress();
+    const payload = JSON.parse(savedStore.map.get(FREE_KEY));
+    payload.puzzle.side = 5;
+    const raw = JSON.stringify(payload);
+    const { ctx, storage, state } = bootSession({ [FREE_KEY]: raw });
+    const loaded = ctx.loadFreeSession();
+    assert.ok(loaded, "the loader itself does not apply the size guard");
+    assert.equal(loaded.puzzle.side, 5);
+    assert.equal(ctx.restoreFreeSession(), false);
+    assert.equal(state.commitCount, 0);
+    assert.equal(state.committed, null);
+    assert.equal(storage.map.get(FREE_KEY), raw);
+  });
+
+  it("restoreFreeSession commits the materialized board and re-applies progress", () => {
+    const p = stampV2(core.generateSeededV2(4, "hard", 13579));
+    const entries = firstOpenEntries(p, 2);
+    const saver = bootSession();
+    saver.ctx.G = p;
+    saver.ctx.placed = new Map(entries);
+    saver.ctx.hintsUsed = 3;
+    saver.state.elapsedMs = 45000;
+    saver.ctx.saveFreeProgress();
+    const { ctx, state } = bootSession({ [FREE_KEY]: saver.storage.map.get(FREE_KEY) });
+    assert.equal(ctx.restoreFreeSession(), true);
+    assert.equal(state.commitCount, 1);
+    assert.equal(fingerprint(state.committed), fingerprint(p));
+    assert.equal(state.committed.version, 2);
+    assert.equal(state.committed.seed32, p.seed32);
+    assert.equal(ctx.hintsUsed, 3);
+    assert.equal(state.resumedFrom, 45000);
+    assert.equal(ctx.placed.size, entries.length);
+    for (const [cell, num] of entries) assert.equal(ctx.placed.get(cell), num);
+  });
+
+  it("round-trips a v2 seeded side-4 board through save, storage, and restore", () => {
+    const p = stampV2(core.generateSeededV2(4, "medium", 987654321));
+    const { ctx: saver, storage } = bootSession();
+    saver.G = p;
+    saver.saveFreeProgress();
+    const { ctx, state } = bootSession({ [FREE_KEY]: storage.map.get(FREE_KEY) });
+    assert.equal(ctx.restoreFreeSession(), true);
+    assert.equal(fingerprint(state.committed), fingerprint(p));
+    assert.equal(state.committed.version, 2);
+    assert.equal(state.committed.seed32, p.seed32);
+    assert.equal(state.committed.poolIndex, null);
+  });
+
+  it("round-trips a v4 pool board through save, storage, and restore", () => {
     const pool = JSON.parse(fs.readFileSync(repoPath("play/freeplay-pool-v1.json"), "utf8"));
     assert.equal(core.setFreePool(pool), true);
     const rec = pool.boards.find((b) => b.version === 4 && b.side === 4);
-    const p = core.boardFromFreePoolRecord(rec);
-    p.diff = rec.diff;
-    p.version = 4;
-    p.poolCell = rec.cell;
-    p.poolIndex = rec.index;
-    p.seed32 = null;
-    const m = materialize(puzzleSnapshot(p));
-    assert.equal(m.poolIndex, rec.index);
-    assert.equal(m.seed32, null);
-    assert.equal(m.version, 4);
-    assert.equal(fingerprint(m), fingerprint(p));
-  });
-
-  it("loadFreeSession rejects corrupted or oversized-side payloads", () => {
-    assert.equal(loadFreeSession(null), null);
-    assert.equal(loadFreeSession("{"), null);
-    assert.equal(loadFreeSession(JSON.stringify({ v: 1 })), null);
-    const big = sessionFromPuzzle(core.generateSeededV2(4, "easy", 1));
-    big.puzzle.side = 5;
-    const parsed = JSON.parse(JSON.stringify(big));
-    assert.ok(parsed.puzzle.side > 4);
-    assert.equal(loadFreeSession(JSON.stringify(parsed)).puzzle.side, 5);
+    assert.ok(rec, "shipped pool carries a side-4 v4 record");
+    const p = stampV4(rec);
+    const { ctx: saver, storage } = bootSession();
+    saver.G = p;
+    saver.saveFreeProgress();
+    const saved = JSON.parse(storage.map.get(FREE_KEY));
+    assert.equal(saved.puzzle.version, 4);
+    assert.equal(saved.puzzle.poolIndex, rec.index);
+    assert.equal(saved.puzzle.poolCell, rec.cell);
+    const { ctx, state } = bootSession({ [FREE_KEY]: storage.map.get(FREE_KEY) });
+    assert.equal(ctx.restoreFreeSession(), true);
+    assert.equal(fingerprint(state.committed), fingerprint(p));
+    assert.equal(state.committed.version, 4);
+    assert.equal(state.committed.poolIndex, rec.index);
+    assert.equal(state.committed.poolCell, rec.cell);
+    assert.equal(state.committed.seed32, null);
   });
 });
 
 describe("link session and undo sanitization", () => {
-  it("loadLinkSession requires a string code", () => {
-    const src = loadSessionsSrc + "\nthis.out = loadLinkSession();";
-    const ctx = runInPlayContext(src, {
-      lsGet() { return JSON.stringify({ v: 1, entries: [] }); }
-    });
-    assert.equal(ctx.out, null);
+  it("loadLinkSession returns a valid code payload seeded under the literal key", () => {
+    const raw = JSON.stringify({ v: 1, code: "84xdwt5hc", entries: [] });
+    const { ctx } = bootSession({ [LINK_KEY]: raw });
+    const loaded = ctx.loadLinkSession();
+    assert.ok(loaded, "literal sixways.link.session key must resolve LINK_SESSION_KEY");
+    assert.equal(loaded.code, "84xdwt5hc");
+    assert.equal(loaded.v, 1);
   });
 
-  it("saneUndoStack drops malformed snapshots without throwing", () => {
-    const good = JSON.stringify([[0, 1]]);
-    const badType = JSON.stringify({ entries: [[0, "x"]] });
-    const out = saneUndo([null, 42, good, badType, "not-json", good], 2);
+  it("loadLinkSession rejects missing code, non-string code, and corrupt JSON", () => {
+    assert.equal(bootSession().ctx.loadLinkSession(), null);
+    assert.equal(bootSession({
+      [LINK_KEY]: JSON.stringify({ v: 1, entries: [] })
+    }).ctx.loadLinkSession(), null);
+    assert.equal(bootSession({
+      [LINK_KEY]: JSON.stringify({ v: 1, code: 12 })
+    }).ctx.loadLinkSession(), null);
+    assert.equal(bootSession({ [LINK_KEY]: "{" }).ctx.loadLinkSession(), null);
+  });
+
+  it("saneUndoStack keeps the newest distinct survivors and accepts object form", () => {
+    const { ctx } = bootSession();
+    const oldest = JSON.stringify([[0, 1]]);
+    const middle = JSON.stringify([[2, 3]]);
+    const newest = JSON.stringify([[4, 5]]);
+    const objectForm = JSON.stringify({ entries: [[6, 7]] });
+    const malformed = JSON.stringify({ entries: [[0, "x"]] });
+    const out = ctx.saneUndoStack(
+      [null, 42, oldest, "not-json", malformed, middle, objectForm, newest],
+      2
+    );
     assert.equal(out.length, 2);
-    assert.equal(out[0], "[[0,1]]");
-    assert.equal(out[1], "[[0,1]]");
+    assert.equal(out[0], objectForm);
+    assert.equal(out[1], newest);
+    const accepted = ctx.saneUndoStack([objectForm], 4);
+    assert.equal(accepted.length, 1);
+    assert.equal(accepted[0], objectForm);
   });
 });

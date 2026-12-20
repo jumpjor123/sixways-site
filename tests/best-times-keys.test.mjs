@@ -42,10 +42,13 @@ describe("best score and best time localStorage keys", () => {
   });
 
   it("uses cell count N in keys, not side index (showWin contract)", () => {
-    assert.ok(playIndexHtml.includes('lsSet("sixways.besttime." + G.N + "." + G.diff'));
-    assert.ok(playIndexHtml.includes('lsSet("sixways.best." + G.N + "." + G.diff'));
-    assert.ok(playIndexHtml.includes('bestTime(G.N, G.diff)'));
-    assert.ok(playIndexHtml.includes('bestScore(G.N, G.diff)'));
+    // Static contract only: executing showWin needs the whole win UI
+    // (dialog nodes, share/C1 chrome, daily vs free branches). These
+    // regexes tolerate spacing/formatting while still requiring N.
+    assert.match(playIndexHtml, /lsSet\(\s*["']sixways\.besttime\.["']\s*\+\s*G\.N\s*\+\s*["']\.["']\s*\+\s*G\.diff/);
+    assert.match(playIndexHtml, /lsSet\(\s*["']sixways\.best\.["']\s*\+\s*G\.N\s*\+\s*["']\.["']\s*\+\s*G\.diff/);
+    assert.match(playIndexHtml, /bestTime\(\s*G\.N\s*,\s*G\.diff\s*\)/);
+    assert.match(playIndexHtml, /bestScore\(\s*G\.N\s*,\s*G\.diff\s*\)/);
   });
 
   it("hasCompletedPuzzle treats sixways.best.* but not sixways.besttime.* as signal", () => {
