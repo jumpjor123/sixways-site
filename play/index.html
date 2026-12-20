@@ -6134,6 +6134,7 @@ document.getElementById("mistakes-pill").addEventListener("click", function () {
   document.getElementById("chk-errors").checked = true;
   showErrors = true;
   persistFreeAids();
+  renderGenNote();
   refresh();
 });
 document.getElementById("btn-coach-close").addEventListener("click", function () {
@@ -6795,6 +6796,7 @@ function applyAids() {
   if (glowChk) glowChk.checked = showGlow;
   if (errChk) errChk.checked = showErrors;
   syncAidChrome();
+  if (typeof renderGenNote === "function") renderGenNote();
 }
 function syncAidChrome() {
   var daily = mode === "daily";
@@ -6814,12 +6816,14 @@ document.getElementById("chk-glow").addEventListener("change", function (ev) {
   if (mode === "daily" || guideActive) { applyAids(); return; }
   showGlow = ev.target.checked;
   persistFreeAids();
+  renderGenNote();
   refresh();
 });
 document.getElementById("chk-errors").addEventListener("change", function (ev) {
   if (mode === "daily" || guideActive) { applyAids(); return; }
   showErrors = ev.target.checked;
   persistFreeAids();
+  renderGenNote();
   refresh();
 });
 document.getElementById("chk-sound").checked = soundOn;

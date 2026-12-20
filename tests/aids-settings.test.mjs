@@ -133,6 +133,7 @@ describe("play page wires aids without touching share strings or Daily copy", ()
   it("hides Free Play aid toggles on Daily and persists Free Play prefs", () => {
     assert.match(html, /sixways\.aids\.v1/);
     assert.match(html, /function applyAids\(/);
+    assert.match(html, /if \(typeof renderGenNote === "function"\) renderGenNote\(\);/);
     assert.match(html, /mode === "daily"/);
     assert.match(html, /row-glow/);
     assert.match(html, /row-errors/);
