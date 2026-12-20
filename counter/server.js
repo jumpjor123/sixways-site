@@ -166,7 +166,16 @@ const server = http.createServer((req, res) => {
   try { url = new URL(req.url, "http://counter.invalid"); }
   catch (e) { res.writeHead(400); res.end(); return; }
 
-  if (url.pathname === "/api/count" && (req.method === "POST" || req.method === "GET")) {
+  // POST-only, matching worker.js: every shipped client POSTs, and
+  // a GET write is an invitation to count through an image tag.
+  // The Worker's Origin check isn't mirrored here, because this
+  // fallback sits behind a reverse proxy whose Host may not be the
+  // public one; it still reads no headers at all.
+  if (url.pathname === "/api/count" && req.method !== "POST") {
+    res.writeHead(405); res.end(); return;
+  }
+
+  if (url.pathname === "/api/count" && req.method === "POST") {
     const event = url.searchParams.get("e");
     if (!EVENTS.includes(event)) { res.writeHead(400); res.end(); return; }
     const day = today();

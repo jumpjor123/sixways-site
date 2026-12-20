@@ -3,7 +3,7 @@
    No DOM or browser references: this module runs in the web page, in a
    Web Worker, under Node for verification, and is the shared core a
    future Android (Capacitor) build will reuse.
-   Extracted verbatim from the original web build (rikudo-app/www);
+   Extracted verbatim from the original web build;
    behaviour, constants and generation are unchanged. */
 "use strict";
 /* ================= Grid ================= */
@@ -1778,7 +1778,7 @@ function generateSeededV2Attempt(side, diffKey, seed32, budgetSeconds) {
 // FALLBACK REMOVAL (2026-12-05): the old final rung dealt the last
 // seed through the UNLIMITED chain, whose terminal outcome can be
 // the floor board (endpoints-only givens + every path edge linked,
-// fallback+unranked) — the degenerate board in Jordan's 2026-12-05
+// fallback+unranked) — the degenerate board in the 2026-12-05
 // screenshots. That board is no longer a servable deal outcome: the
 // deal runs a second round of budgeted attempts over FRESH seeds,
 // then deals the held best-effort board, and if no attempt ever
@@ -1884,7 +1884,7 @@ function dealSeeded(side, diffKey, drawSeed) {
 // w_i = 1) — all nonzero because a field has no zero divisors
 // (SPEC §2.3 proof sketch). The original mod-31 positional sum was
 // blind to 0<->Z payload swaps (delta 31 === 0 mod 31); replaced in
-// place 2026-11-30 under Jordan's ruling, before any link
+// place 2026-11-30 under the maintainer's ruling, before any link
 // circulated — format, payload and version bits unchanged.
 function gf32Mul(a, b) {
   var p = 0;

@@ -4,6 +4,8 @@ Sixways is a hex number-path puzzle: free app and web demo, one-time unlock for 
 
 ## Hard boundaries
 - Agents open pull requests. Merges, deploys, store uploads, and repository settings belong to the maintainer.
+- Pages publishes an explicit allowlist, never the repository root: `tools/publish-site.mjs` names every file the site serves, and `.github/workflows/pages.yml` deploys only that artifact. A new page or asset isn't live until it's added to the list — the publish tests fail when shipped code references a file the list doesn't carry, and they refuse docs, counter, tools, tests, and agent guidance outright. The workflow's `include-hidden-files: true` is load-bearing, since the upload action would otherwise drop `.well-known/`.
+- Commits use the GitHub noreply address, not a personal one. Set it per clone: `git config user.name jumpjor123` and `git config user.email 189556780+jumpjor123@users.noreply.github.com`. Shipped files carry no personal names either, comments included; the publish tests enforce that.
 - Run `npm test` before opening any PR; all tests must pass, and a proven production bug becomes a marked expected-failure plus a PR section, never a silent fix.
 - Share strings are frozen as shipped. The French Daily name is « Défi du jour », never « Course du jour » or « course quotidienne ». French copy changes need native-speaker QA before they ship; say so in the PR.
 - The counter records daily aggregate buckets only — no identifiers, referrers, boards, or raw times. Anything that would send more than a bucketed event name is out of scope by default. Counter writes must stay atomic (D1 increments); read-modify-write on shared state lost about 40% of events in December 2026.

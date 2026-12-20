@@ -49,6 +49,19 @@
  * live) are the C1 win-screen-prompt experiment's arm-tagged twins
  * of play / show / store / share — see C1-STAGING.md.
  * The worker never reads or stores IPs, user agents or referrers.
+ * Writes are POST-only and, when a browser labels the request, the
+ * label has to say sixways.app: an Origin or Sec-Fetch-Site that
+ * names another site gets a 403 and records nothing. Those two
+ * headers are compared and discarded — never logged, never stored,
+ * and neither one says anything about a visitor. Be honest about
+ * the bound, though: this stops another site from inflating the
+ * counts with an image tag or a cross-site fetch, and it does
+ * nothing against someone scripting POSTs directly, because an
+ * unauthenticated beacon endpoint can't tell that traffic from a
+ * browser's. A real rate limit belongs in a Cloudflare rule in
+ * front of /api/count, and it needs a privacy-wording decision
+ * first, since edge rate limiting keys on the IP address this
+ * counter promises not to use.
  *
  * Deploy sketch (see README.md): create a KV namespace, bind it as
  * COUNTS, and route this worker on sixways.app/api/* (needs the zone
@@ -134,6 +147,21 @@ const EVENTS = ["visit", "play", "complete", "store", "test", "shared", "share",
   "c1r_dismiss_t"].concat(WIN_EVENTS, SRC_EVENTS);
 const READ_ORIGIN = "https://sixways.app";
 
+/* True only when the browser itself labels the beacon as coming
+ * from somewhere else. A missing label passes, because our own
+ * verification beacons and any browser that sends neither header
+ * shouldn't be dropped on suspicion — the event allowlist is the
+ * gate that always applies. The site's own origin is allowed
+ * alongside the request's, so the documented subdomain deployment
+ * (SIXWAYS_COUNT_ENDPOINT pointing off-origin) keeps working; in
+ * that shape the fetch is same-site rather than cross-site. */
+function beaconIsCrossSite(request, url) {
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== url.origin && origin !== READ_ORIGIN &&
+      origin !== "https://www.sixways.app") return true;
+  return request.headers.get("Sec-Fetch-Site") === "cross-site";
+}
+
 function today() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -148,8 +176,12 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    if (url.pathname === "/api/count" &&
-        (request.method === "POST" || request.method === "GET")) {
+    if (url.pathname === "/api/count") {
+      // Every shipped client POSTs (fetch in count.js, fetch or
+      // sendBeacon in vitals.js). Accepting GET only bought an
+      // image tag on someone else's page the power to count.
+      if (request.method !== "POST") return new Response(null, { status: 405 });
+      if (beaconIsCrossSite(request, url)) return new Response(null, { status: 403 });
       const event = url.searchParams.get("e");
       if (!EVENTS.includes(event)) return new Response(null, { status: 400 });
       // One atomic statement. Awaiting it (rather than waitUntil)

@@ -56,7 +56,7 @@
   --error-surface: #FCE5E2;
   --scrim: rgba(11, 46, 51, 0.42);
 }
-/* Dark mode (Batch 16, Jordan 2026-11-21): device preference only,
+/* Dark mode (Batch 16, 2026-11-21): device preference only,
    no manual toggle. Every :root variable is remapped so no light
    value leaks; the few hardcoded component colors get overrides. */
 @media (prefers-color-scheme: dark) {
@@ -107,7 +107,7 @@ body {
   display: flex; flex-direction: column;
   position: relative;
 }
-/* The play screen never scrolls (Jordan, 2026-11-20): the game
+/* The play screen never scrolls (2026-11-20): the game
    column is exactly one viewport tall and the footer links moved
    into the Menu, so the document itself is locked at every size.
    Inner scrollers (the zoomed board's pan, sheet bodies, the
@@ -136,7 +136,7 @@ header {
     "Segoe UI", Roboto, sans-serif;
 }
 .brand svg { display: block; }
-/* Slim header lockup (Batch 15, Jordan 2026-11-21): the mark and
+/* Slim header lockup (Batch 15, 2026-11-21): the mark and
    wordmark step back down so the settings chip can share the
    header row; the freed height goes to the game area. Both
    chrome rows are one height — 34px (ruling 13). */
@@ -183,7 +183,7 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
 }
 .mode-switch button[aria-pressed="true"] { background: var(--teal); color: var(--surface); }
 /* Settings pill — since Batch 15 it lives in the header row as a
-   mini chip (Jordan's pick of three treatments, 2026-11-21),
+   mini chip (the chosen one of three treatments, 2026-11-21),
    exactly 34px tall like everything else in the header stack
    (ruling 13 supersedes the chip's original 26px min-height). */
 .pill {
@@ -239,7 +239,7 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
 .menu nav { display: block; }
 .menu a.menu-row:hover { color: var(--ink); }
 .menu[hidden] { display: none; }
-/* Daily date-tap parity (Jordan, 2026-11-28 — the Android vc16
+/* Daily date-tap parity (2026-11-28 — the Android vc16
    design, native on web): in Daily mode the standalone Free Play
    button is hidden wherever the mode switch sits, and the date
    pill in the header becomes the tap target: its dropdown (the
@@ -321,7 +321,7 @@ a.open-in-app[hidden] { display: none; }
 .hud-msg { font-size: 14px; font-weight: 600; color: var(--accent-text); min-height: 0; }
 .hud-msg:empty { display: none; }
 .hud-msg.warn { color: var(--error); }
-/* Isaac open item 1 (shipped 2026-12-09, Jordan approved the before/after):
+/* Accessibility open item 1 (shipped 2026-12-09, before/after approved):
    error text never relies on red alone. Both error messages gain the
    warning-triangle marker in the page's own line-icon style (24x24 grid,
    stroke 2, round caps/joins — the feather-style set the buttons use).
@@ -402,9 +402,9 @@ text.cellnum.bad { fill: var(--error); }
 .hintpulse { fill: none; stroke: var(--orange); stroke-width: 2.5; pointer-events: none; }
 
 .zoom-pill {
-  /* Compact corner overlay (Jordan, 2026-11-20): small − / % / +
+  /* Compact corner overlay (2026-11-20): small − / % / +
      grouped at the board's top-right corner on a semi-transparent
-     surface. Shown only while zoomed in (Jordan, 2026-11-24): at
+     surface. Shown only while zoomed in (2026-11-24): at
      100% it stays hidden on every board size, so it never covers
      tiles at rest. */
   position: absolute; top: 10px; right: 10px; z-index: 5;
@@ -447,7 +447,7 @@ text.cellnum.bad { fill: var(--error); }
   /* Long copy (the link-error toasts) wraps inside the board wrap
      with a margin on both sides — nowrap pushed it off both edges
      of a phone screen, leaving only the middle of the sentence
-     readable (Jordan, 2026-11-30). width: max-content keeps short
+     readable (2026-11-30). width: max-content keeps short
      toasts snug while long ones take the full margined width
      instead of the ~50% shrink-to-fit cap left:50% would impose. */
   width: max-content; max-width: calc(100% - 24px); box-sizing: border-box;
@@ -468,7 +468,7 @@ text.cellnum.bad { fill: var(--error); }
    body over a pinned footer. The old shape let fitWinCard cap the
    whole card and scroll everything, which stranded the Share
    Result button below the card's bottom edge with no scroll cue
-   (Jordan's screenshot). Now the body (head, detail, breakdown,
+   (caught in a screenshot). Now the body (head, detail, breakdown,
    upsell) scrolls internally when the capped card is short, and
    the footer — Share Result over the New Puzzle actions — stays
    pinned, fully visible inside the card at every height. */
@@ -733,7 +733,7 @@ text.cellnum.bad { fill: var(--error); }
 .chip:disabled { cursor: default; }
 /* Selected-number readout in the pad head (Step 3b): the textual
    twin of the board glow — "{n} · {k} cells glow". Visually hidden
-   since 2026-12-01 (Jordan's ruling): for sighted players the line
+   since 2026-12-01 (the maintainer's ruling): for sighted players the line
    duplicates the glow itself. The element stays in the
    accessibility tree as static text and refresh() keeps writing
    its textContent exactly as before; screen-reader announcements
@@ -857,7 +857,7 @@ text.cellnum.bad { fill: var(--error); }
    it, so zoom (inline % sizes from applyZoom) is unaffected. */
 @media (min-width: 768px) {
   header, .game, footer { max-width: 1080px; padding: 0 28px; }
-  /* No extra top cushion on the play page (Jordan, 2026-11-20):
+  /* No extra top cushion on the play page (2026-11-20):
      the header keeps the normal tight 6px above the brand row, as
      on phone — the freed height goes to the game area. The
      shorthand above zeroes the vertical padding, so the bottom
@@ -865,7 +865,7 @@ text.cellnum.bad { fill: var(--error); }
      homepage keeps its own header cushion; this page's bottom
      cushion below is unchanged. */
   header { padding-top: 6px; padding-bottom: 4px; }
-  /* Bottom cushion (Jordan, 2026-11-20): matching breathing room
+  /* Bottom cushion (2026-11-20): matching breathing room
      below the game area in both orientations, so the board/pad
      never sits flush against the screen's bottom edge. Absorbed
      by the layout's slack like the header cushion; the drawn
@@ -934,10 +934,10 @@ text.cellnum.bad { fill: var(--error); }
   .action-btn { min-height: 48px; }
 }
 
-/* ---------- Phone rearrangement (<768px, Jordan 2026-11-20) ----------
+/* ---------- Phone rearrangement (<768px, 2026-11-20) ----------
    Win board space back from the chrome. The status row first
    floated as a compact centred strip over the board area's top
-   letterbox; Jordan then asked for the stats up in the toolbar
+   letterbox; the stats then moved up into the toolbar
    row itself — so placeHud() relocates #hud-stats into the
    toolbar on phone (and back into the HUD row at ≥768px).
    Batch 15 (2026-11-21) finished the arrangement: the size pill
@@ -1007,7 +1007,7 @@ text.cellnum.bad { fill: var(--error); }
      centre while they are up — the overlay strip steps aside. */
   .game:has(#board-status.show) .hud-row,
   .game:has(#toast.show) .hud-row { visibility: hidden; }
-  /* Slimmer action row (Jordan, 2026-11-20: smaller still) —
+  /* Slimmer action row (2026-11-20: smaller still) —
      36px targets, still comfortably tappable. */
   .action-btn { min-height: 36px; padding-top: 3px; padding-bottom: 3px; font-size: 12.5px; }
   .action-btn svg { width: 15px; height: 15px; }
@@ -1040,10 +1040,10 @@ text.cellnum.bad { fill: var(--error); }
   .pill { font-size: 11px; padding: 0 10px; }
   .toolbar .hud-stats { gap: 5px; }
   .toolbar .hud-stat { font-size: 11.5px; padding: 3px 8px; gap: 4px; }
-  /* Small-screen proportions (2026-11-23, Jordan — his grandmother's
-     iPhone): the header lockup steps down one more tier so the row
+  /* Small-screen proportions (2026-11-23, from a small iPhone in
+     the field): the header lockup steps down one more tier so the row
      keeps real slack at 375–430px instead of ending flush at the
-     edge. Breathing room (same day, Jordan, on the fixed layout as a
+     edge. Breathing room (same day, on the fixed layout as a
      Home Screen web app): the column sat too close to the edges —
      header and game column now share a 16px inset so the board, the
      action row and the pad all keep a clear margin and stay aligned
@@ -1122,7 +1122,7 @@ text.cellnum.bad { fill: var(--error); }
    ≥1024px desktop-landscape grid): the page's column layout assumed
    portrait — at 932×430 the ≥768px styling inflated the chrome, the
    board shrank to its 150px floor as a tiny centred blob and the pad
-   fell off the bottom (Alexandre on Android, 2026-11-23: "terrible").
+   fell off the bottom (reported on Android, 2026-11-23: "terrible").
    Landscape gets the desktop grid's shape at phone scale: board in
    the left column sized by the available HEIGHT (board-first still
    holds), and one compact control column on the right — toolbar,
@@ -1167,7 +1167,7 @@ text.cellnum.bad { fill: var(--error); }
      pills), so when their combined width passes the pad column
      the range pills used to overflow the column's right edge and
      slide under the actions rail — the 61–90 pill on a 90 board,
-     untappable (Jordan's report). With wrapping, the pills drop
+     untappable (field report). With wrapping, the pills drop
      to their own line inside the column instead, right-aligned
      by the auto margin — the native app's narrow-column
      arrangement. The tray absorbs the extra head height (the pad
@@ -1793,7 +1793,7 @@ var selectedCell = -1;
    selection or by the auto-advance after a placement — and every
    other action disarms; refresh() also drops a stale arming as a
    backstop.
-   Mis-tap gate (2026-12-05, Alexandre): a MIS-tap on a filled cell
+   Mis-tap gate (2026-12-05, tester report): a MIS-tap on a filled cell
    is indistinguishable from a deliberate one, so a single stray
    tap used to arm a replace that the player's next pad tap fired
    by accident, yanking the counter back to the mis-tapped number.
@@ -1846,7 +1846,7 @@ var desiredSide = 4, desiredDiff = hasCompletedPuzzle() ? "medium" : "easy";
    backward. Per game session, persisted with each mode's save
    (the free session; the day's Daily board); new games and new
    days start forward; locked forward during the guided starter.
-   (The Daily lock came out 2026-11-29 — Jordan: the Daily gets
+   (The Daily lock came out 2026-11-29: the Daily gets
    the toggle too, its direction riding the day's save.) */
 var workBackward = false;
 function backwardEffective() { return workBackward && !guideActive; }
@@ -2251,12 +2251,12 @@ var STR = {
     "footerNote": "Démo gratuite — sans pub ni suivi. Le jeu complet est sur l'App Store.",
     /* DRAFT FR (2026-11-30, share-package batch) — storeUpsell below is a
        draft translation of "The full game is in the app", pending
-       Alexandre's QA; do not treat as final FR copy. */
+       native-speaker QA; do not treat as final FR copy. */
     "storeUpsell": "Le jeu complet est dans l'application",
     "storeBadgeAlt": "Télécharger sur l'App Store",
     "androidTestCta": "Android ? Test gratuit",
     /* DRAFT FR (C1 experiment, STAGED) — draft translations of the
-       c1Prompt* copy, pending Alexandre's QA; do not treat as final
+       c1Prompt* copy, pending native-speaker QA; do not treat as final
        FR copy. */
     "c1Prompt36": "C'\u00e9tait un plateau de 36 cases. L'application propose des plateaux de 60 et 90 cases, une course quotidienne, et ce plateau y est enregistr\u00e9.",
     "c1Prompt60": "C'\u00e9tait un plateau de 60 cases. L'application propose des plateaux de 90 cases, une course quotidienne, et ce plateau y est enregistr\u00e9.",
@@ -2287,7 +2287,7 @@ var STR = {
     "padReplaceConfirm": "Touche {m} de nouveau pour remplacer {n} dans cette case",
     /* DRAFT FR (2026-11-30, Step 3) — the chipCands/padStatus/coachLink
        strings below and the appended clauses in howtoC3P/guideIntro are
-       drafts pending Alexandre's QA; do not treat as final FR copy. */
+       drafts pending native-speaker QA; do not treat as final FR copy. */
     "chipCands": ", {k} cases en surbrillance",
     "chipCand1": ", 1 case en surbrillance",
     "padStatusGlow": "{n} · {k} cases s'illuminent",
@@ -2297,7 +2297,7 @@ var STR = {
     /* DRAFT FR (2026-11-30, a11y) — the announcement strings below
        (positions, neighbours, moves, conflicts, lifecycle) and the
        reworded guide-glow and hint-placed strings are drafts
-       pending Alexandre's QA; do not treat as final FR copy. */
+       pending native-speaker QA; do not treat as final FR copy. */
     "cellPos": "rangée {r}, colonne {c}",
     "cellNbrs": "Voisines : {list}",
     "nbrNum": "nombre {n}",
@@ -2409,7 +2409,7 @@ var STR = {
     "shareCopied": "Copié !",
     /* DRAFT FR (2026-11-30, share-link batch) — the sharePuzzle /
        linkBadCode / linkFutureVersion strings are drafts pending
-       Alexandre's QA; do not treat as final FR copy. */
+       native-speaker QA; do not treat as final FR copy. */
     "sharePuzzle": "Partager ce puzzle",
     "linkBadCode": "Ce code de plateau est invalide — il a peut-être été copié incomplètement. Votre partie est inchangée.",
     "linkFutureVersion": "Ce plateau provient d'une version plus récente de Sixways. Mettez l'application à jour — ou jouez le puzzle du jour ici — et le lien fonctionnera.",
@@ -2418,7 +2418,7 @@ var STR = {
     "shareFreeplay": "Sixways — plateau de {cells} cases · {diff} · terminé en {time} · Score {score}",
     /* DRAFT FR (2026-11-30, share-package batch) — the shareInvite /
        shareWinTook / openInApp strings below are drafts pending
-       Alexandre's QA; do not treat as final FR copy. installApp
+       native-speaker QA; do not treat as final FR copy. installApp
        (2026-12-05, web-guidance batch) is likewise a draft. */
     "shareInvite": "Un plateau Sixways pour toi : {cells} cases, {diff}. Une solution unique.",
     "shareWinTook": "Ce plateau Sixways m'a pris {time}. À toi de jouer :",
@@ -2826,7 +2826,7 @@ function fmtTime(ms) {
   var s = Math.floor(ms / 1000);
   return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
 }
-/* Win-share time (Alexandre QA fix, 2026-12-04): the share
+/* Win-share time (QA fix, 2026-12-04): the share
    sentence carries its units — EN "2m 23s" / "47s", FR
    "2 min 23 s" / "47 s" — where the bare m:ss reads as a ratio
    out of context. fmtTime above stays untouched on purpose:
@@ -3136,8 +3136,8 @@ function buildBoard() {
     svg.appendChild(p);
     hexEls[c.id] = p;
 
-    // Single border for every cell state (2026-12-07, Alexandre
-    // feedback Item 5, ruled by Jordan): givens are distinguished by
+    // Single border for every cell state (2026-12-07, tester
+    // feedback Item 5): givens are distinguished by
     // their parchment fill plus the heavier .hex.given stroke — the
     // former inner ring polygon is gone (mirrors the native board).
 
@@ -3178,7 +3178,7 @@ function buildBoard() {
   // in their own groups above everything else; refresh() rebuilds
   // their contents. The bad connectors must paint above the cells:
   // in the under-cell line group a non-adjacent pair's dashed run
-  // is hidden by the intervening hexes (Jordan, 2026-11-25 — the
+  // is hidden by the intervening hexes (2026-11-25 — the
   // same paint-order bug the iOS board had).
   pipGroup = document.createElementNS(SVGNS, "g");
   svg.appendChild(pipGroup);
@@ -3441,7 +3441,7 @@ function refresh() {
     chips[i].disabled = won;
     var aria = num + ", " + (isGivenChip ? t("chipFixed") : isPlacedChip ? t("chipPlaced") : t("chipUnplaced"));
     // Candidate count (Step 3b): the visual corner badge was
-    // removed 2026-12-01 (Jordan's ruling — the corner numbers
+    // removed 2026-12-01 (the maintainer's ruling — the corner numbers
     // cluttered the chips). The count survives only in this aria
     // label and the pad-head readout: unplaced, non-given numbers
     // with at least one candidate cell, guides on only. Count 0
@@ -3735,8 +3735,8 @@ function onChipTap(num) {
   // FIRST pad tap on a different number never fires it: it records
   // a pending confirm and asks, on the message line, for a second
   // tap on the SAME number; only that confirming tap replaces.
-  // (Alexandre: one accidental tap on a filled cell armed a
-  // replace that his next pad tap then fired without his ever
+  // (The report: one accidental tap on a filled cell armed a
+  // replace that the next pad tap then fired without the player ever
   // meaning it — the gate makes the replace cost one deliberate
   // extra tap while a mis-tap now costs nothing.) The armed
   // cell's OWN number is a plain re-selection, and a fixed given
@@ -5607,7 +5607,7 @@ document.querySelectorAll("#set-sizes .size-card").forEach(function (b) {
 document.querySelectorAll("#set-diffs .diff-chip").forEach(function (b) {
   b.addEventListener("click", function () { pendingDiff = b.dataset.diff; syncSettingsModal(); });
 });
-/* Daily date-tap parity (Jordan, 2026-11-28): in Daily the date
+/* Daily date-tap parity (2026-11-28): in Daily the date
    pill is the way back to Free Play — the standalone button is
    hidden in Daily (see the .mode-switch:has rule) and the pill's
    dropdown carries the action. */
@@ -5814,7 +5814,7 @@ document.getElementById("btn-again").addEventListener("click", function () {
    app icon plus the result line (buildShareText's first line).
    The image therefore matches the theme the player is in. */
 /* The card shows the board's INITIAL state — givens and link
-   diamonds only (Jordan, 2026-11-30): the share carries the link
+   diamonds only (2026-11-30): the share carries the link
    so the recipient can play this board, and a picture of the
    completed board would hand them the solution. The style bake
    reads computed styles from the LIVE board, so the live board is
@@ -6466,7 +6466,7 @@ document.getElementById("btn-undo").addEventListener("click", function () {
   placed.forEach(function (num, cell) { placedByNum.set(num, cell); });
   // Restore the pre-move hint count (undoing a hint placement gives
   // the hint back). The clock is NOT rewound with the board: it is
-  // total elapsed playing time and monotonic (Jordan's ruling,
+  // total elapsed playing time and monotonic (the maintainer's ruling,
   // 2026-11-27) — Undo restores board state only, so a live board
   // keeps the current clock. The one exception is a board that
   // comes back won: it refreezes at the snapshot's recorded time,
@@ -6480,7 +6480,7 @@ document.getElementById("btn-undo").addEventListener("click", function () {
     hintsUsed = (!Array.isArray(parsed) && typeof parsed.hintsUsed === "number") ? parsed.hintsUsed : hintsUsed;
     mistakesCharged = (!Array.isArray(parsed) && typeof parsed.mistakesCharged === "number") ? parsed.mistakesCharged : mistakesCharged;
   }
-  // Monotonic clock (Jordan's ruling, 2026-11-27): the timer is
+  // Monotonic clock (the maintainer's ruling, 2026-11-27): the timer is
   // total elapsed playing time, so Undo — which restores board
   // state only — never rewinds it in either mode. A live board
   // keeps the later of the snapshot's banked time and the current
@@ -6703,7 +6703,7 @@ document.getElementById("chk-sound").addEventListener("change", function (ev) {
    the stroke as ONE undo step. Tap remains the canonical input
    everywhere; the Daily Race has no draw mode.
 
-   OFF SWITCH (three layers, Jordan's condition):
+   OFF SWITCH (three layers, the maintainer's condition):
    1. DRAW_PATH_ENABLED below gates the whole feature: when
       false, the Settings row is removed at boot and no draw UI
       exists anywhere. Flip this ONE line per platform to kill
@@ -6971,7 +6971,7 @@ document.getElementById("btn-zoom-reset").addEventListener("click", function () 
 });
 
 /* ---------- Pinch zoom + drag pan (60/90 boards) ----------
-   Alexandre plays the 90 board zoomed (he was using browser zoom at
+   Players do play the 90 board zoomed (browser zoom at
    125%); this makes the gesture native to the board. Pinch drives
    the SAME zoomLevel/applyZoom() as the pill buttons — one zoom
    mechanism, three drivers. While zoomed, a one-finger drag pans
@@ -7118,7 +7118,7 @@ document.addEventListener("keydown", function (ev) {
   }
   // Plain + / - step the board zoom through the pill's own
   // buttons — same steppers, clamps and show/hide rule as a
-  // click (Jordan, 2026-11-24). This is also how a zoom can
+  // click (2026-11-24). This is also how a zoom can
   // START now that the pill is hidden at 100%. Modified keys
   // stay the browser's (Ctrl/Cmd + zooms the page), and keys
   // typed into a form field stay the field's.
@@ -7202,7 +7202,7 @@ function positionZoomPill() {
    Landscape (>=1024px): the right control column spans EXACTLY
    the drawn hex field's height — toolbar top flush with the top
    of the hexagons, pad bottom flush with the bottom of the
-   hexagons (Jordan, 2026-11-20). The field's position is measured
+   hexagons (2026-11-20). The field's position is measured
    from the live SVG geometry, the two grid spacer rows are set to
    the measured offsets, and the pad key height (--chipH) absorbs
    the rest, so 36 keeps its large keys and 60/90 compress to fit
@@ -7210,7 +7210,7 @@ function positionZoomPill() {
 /* ---------- HUD placement ----------
    On phone (<768px) the three stats live in the toolbar row as
    chips, right-aligned as a group after the spacer — mode
-   switch left, chips right (Batch 15, Jordan 2026-11-21); at
+   switch left, chips right (Batch 15, 2026-11-21); at
    ≥768px they sit back in the HUD row, where display:contents
    on the wrapper keeps that row's layout exactly as designed.
    The old Daily-at-≤370px exception is gone: it existed only

@@ -196,7 +196,12 @@ Counts live in D1, one row per UTC day and event.
 
 ## API
 
-- `POST /api/count?e=visit|play|store` → `204` (GET also accepted).
-  Any other event name → `400`.
+- `POST /api/count?e=visit|play|store` → `204`. Writes are POST-only
+  (`405` otherwise), and the Worker answers `403` when a browser
+  labels the beacon as cross-site. Any other event name → `400`.
+  This isn't a rate limit: scripted POSTs still count, and a real
+  limit would be a Cloudflare rule in front of `/api/count`, which
+  needs a privacy-wording decision first because edge rate
+  limiting keys on the IP address the counter promises not to use.
 - `GET /api/counts` → the JSON above, `Cache-Control: no-store`,
   readable cross-origin only from `https://sixways.app`.
