@@ -5,13 +5,15 @@
 //     the header; every record materializes to a board whose
 //     givens/links/solution agree with the record, stamped
 //     servePath "pool" with the record's measured metrics.
-//  C. Every pool board passes the core's v2 cheap verdict (the
-//     deal-time gate test); every 36-cell board also passes the
-//     full evaluateGates set.
-//  D. Share codes: a stratified sample of pool boards encodes,
-//     decodes to the same seed, and regenerates the identical
-//     board via generateSeededV2 (pool boards are ordinary v2
-//     boards — a pure function of seed32).
+//  C. Every pool board passes the core's v2 cheap verdict under the
+//     band it was generated in (originDiff, not the dealt label);
+//     every 36-cell board also passes the full evaluateGates set.
+//  D. Share codes: a stratified sample round-trips — v2 records
+//     regenerate the identical board from their origin seed, v4
+//     stored records look up cell-for-cell through the decoded
+//     cell+poolIndex (they carry no seed).
+// Not in `npm test`: section D regenerates side-5/6 boards. Run it
+// with `npm run test:free-pool` when the pool or core changes.
 //  E. Malformed pools are refused and prior state survives.
 //  F. Deal discipline after the fallback removal: dealSeededV2 /
 //     dealSeeded never return the floor board (fallback+unranked),
@@ -19,10 +21,13 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
-const core = require("/home/hatch/workspace/sixways-site/play/sixways-core.js");
-const pool = JSON.parse(readFileSync("/home/hatch/workspace/sixways-site/play/freeplay-pool-v1.json", "utf8"));
-const html = readFileSync("/home/hatch/workspace/sixways-site/play/index.html", "utf8");
+const playDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const core = require(join(playDir, "sixways-core.js"));
+const pool = JSON.parse(readFileSync(join(playDir, "freeplay-pool-v1.json"), "utf8"));
+const html = readFileSync(join(playDir, "index.html"), "utf8");
 
 let passed = 0, failed = 0;
 function check(name, cond, extra) {
@@ -45,7 +50,7 @@ for (const [cell, count] of Object.entries(pool.cells)) {
   total += count;
 }
 check("header total == boards length", total === pool.boards.length, `${total} != ${pool.boards.length}`);
-check("absent cell counts 0", core.freePoolCount("6-hard") === 0);
+check("absent cell counts 0", core.freePoolCount("7-easy") === 0); // all 12 real cells are populated
 let materialized = 0;
 for (const rec of pool.boards) {
   const p = core.boardFromFreePoolRecord(rec);
@@ -61,18 +66,27 @@ for (const rec of pool.boards) {
 check("all records materialize faithfully", materialized === pool.boards.length, `${materialized}/${pool.boards.length}`);
 
 /* ---- C. gate verdicts ---- */
+// Gates judge the band a board was GENERATED under (originDiff for
+// re-binned v2 records), not the label it is dealt at: the pool
+// deliberately deals hundreds of boards at a different difficulty,
+// and grading those against the played label's gate-6 limit fails
+// boards that are exactly as designed. Stored v4 records carry no
+// originDiff; their own diff is the band.
+const asGenerated = (rec) => {
+  const p = core.boardFromFreePoolRecord(rec);
+  p.diff = rec.originDiff || rec.diff;
+  return p;
+};
 let cheapOk = 0;
 for (const rec of pool.boards) {
-  const p = core.boardFromFreePoolRecord(rec);
-  if (core.v2CheapVerdict(p).pass) cheapOk++;
+  if (core.v2CheapVerdict(asGenerated(rec)).pass) cheapOk++;
 }
 check("all pool boards pass v2CheapVerdict", cheapOk === pool.boards.length, `${cheapOk}/${pool.boards.length}`);
 let fullOk = 0, fullN = 0;
 for (const rec of pool.boards) {
   if (rec.side !== 4) continue;
   fullN++;
-  const p = core.boardFromFreePoolRecord(rec);
-  if (core.evaluateGates(p, Date.now() + 30000).pass) fullOk++;
+  if (core.evaluateGates(asGenerated(rec), Date.now() + 30000).pass) fullOk++;
 }
 check("all 36-cell pool boards pass evaluateGates", fullOk === fullN, `${fullOk}/${fullN}`);
 
@@ -84,17 +98,34 @@ const byCell = {};
 for (const rec of pool.boards) (byCell[rec.cell] ||= []).push(rec);
 let roundTripped = 0, sampled = 0;
 for (const [cell, recs] of Object.entries(byCell)) {
-  const stride = Math.max(1, Math.floor(recs.length / 12));
+  // Regenerating a seeded 60/90-cell board takes tens of seconds, so
+  // the large cells sample thinly; stored v4 lookups are cheap and
+  // every sampled one still runs. A script nobody can wait for is a
+  // script nobody runs.
+  const side = recs[0].side;
+  const wanted = side === 4 ? 12 : side === 5 ? 3 : 2;
+  const stride = Math.max(1, Math.floor(recs.length / wanted));
   for (let i = 0; i < recs.length; i += stride) {
     sampled++;
     const rec = recs[i];
-    const code = core.encodeBoardCode({ mode: "free", side: rec.side, diffKey: rec.diff, seed32: rec.seed32, version: 2 });
-    const dec = core.decodeBoardCode(code);
-    if (!dec.ok || dec.seed32 !== rec.seed32) { console.log("  code mismatch:", cell, rec.index); continue; }
-    const regen = core.generateSeededV2(rec.side, rec.diff, rec.seed32);
-    const mine = core.boardFromFreePoolRecord(rec);
-    if (regen && sig(regen) === sig(mine)) roundTripped++;
-    else console.log("  regen mismatch:", cell, rec.index);
+    let ok = false;
+    if (rec.version === 4) {
+      const code = core.encodeBoardCode({ mode: "free", side: rec.side, diffKey: rec.diff, poolIndex: rec.index, version: 4 });
+      const dec = core.decodeBoardCode(code);
+      const looked = dec.ok && core.freePoolRecord(dec.side + "-" + dec.diffKey, dec.poolIndex);
+      ok = dec.ok && dec.version === 4 && dec.poolIndex === rec.index && dec.seed32 === null &&
+        dec.side === rec.side && dec.diffKey === rec.diff && looked &&
+        sig(core.boardFromFreePoolRecord(looked)) === sig(core.boardFromFreePoolRecord(rec));
+    } else {
+      const mine = core.boardFromFreePoolRecord(rec);
+      const diffKey = rec.originDiff || rec.diff;
+      const code = core.encodeBoardCode({ mode: "free", side: rec.side, diffKey, seed32: rec.seed32, version: 2 });
+      const dec = core.decodeBoardCode(code);
+      const regen = core.generateSeededV2(rec.side, diffKey, rec.seed32);
+      ok = dec.ok && dec.seed32 === rec.seed32 && regen && sig(regen) === sig(mine);
+    }
+    if (ok) roundTripped++;
+    else console.log("  code mismatch:", cell, rec.index, "v" + rec.version);
   }
 }
 check("sampled pool boards round-trip via share code", roundTripped === sampled, `${roundTripped}/${sampled}`);

@@ -95,11 +95,10 @@ check("reject: daily field 8192 (non-canonical)", (() => {
   const dec = core.decodeBoardCode(code);
   return !dec.ok && dec.reason === "invalid";
 })());
-check("future version: valid v4 code reports future-version", (() => {
-  // v3 became a KNOWN version when the daily pool shipped (SPEC §3:
-  // pool-reader clients carry BOARD_CODE_VERSION = 3), so the
-  // future-version probe moves to v4.
-  const P = (((4 * 2 + 0) * 4 + 0) * 4 + 1) * 4294967296 + 42;
+check("future version: valid v5 code reports future-version", (() => {
+  // Stored pool boards (2026-12-20) raised BOARD_CODE_VERSION to 4,
+  // so the future-version probe moves to v5.
+  const P = (((5 * 2 + 0) * 4 + 0) * 4 + 1) * 4294967296 + 42;
   let x = P; const digits = [];
   for (let i = 7; i >= 0; i--) { digits[i] = x % 32; x = Math.floor(x / 32); }
   const code = digits.map((d) => core.BOARD_CODE_ALPHABET[d]).join("") + core.BOARD_CODE_ALPHABET[core.boardCodeChecksum(digits)];
