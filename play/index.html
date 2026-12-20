@@ -1504,35 +1504,84 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
 <script src="sixways-core.js"></script>
 <script>
 "use strict";
-/* ============ Daily pool loader (v3, 2026-12-05) ============
+/* ============ Daily pool loader (v3, 2026-12-05; fetch retry 2026-12-20) ============
    Fetches the bundled daily pool, verifies its integrity (SHA-256
    over the canonical days payload, SPEC §7 — checked against the
    digest PINNED here, not just the file's own header, so a swapped
    but self-consistent pool file is rejected too) and hands it to
-   the core. Until — and unless — a verified pool is loaded, every
-   daily derives exactly as it did before the pool existed; a
-   failed fetch or a bad hash is a silent no-op here because the
-   derivation fallback IS the pre-pool behaviour. A pool-day daily
-   request waits for this load to settle (dailyPoolSettled) before
-   it is posted, so a fast tap can never commit the v2-derived
-   board for a day whose canonical board is the pool record. */
+   the core. A failed fetch, a 404, corrupt JSON, a hash mismatch
+   (including a service-worker stale cache copy) or a rejected
+   pool is retried with backoff. After the last attempt the load
+   settles UNREADY: a pool-day Daily then shows an honest error
+   and Retry, and never derives a different board. Pre-cutover
+   and post-horizon days still derive, because derivation IS the
+   canonical board on those days. A pool-day daily request waits
+   for this load to settle (dailyPoolSettled) before it is posted,
+   so a fast tap can never commit the v2-derived board for a day
+   whose canonical board is the pool record.
+   PROPOSAL for Jordan (2026-12-20): refusing the silent derivation
+   fallback on pool days is a behaviour change, held for review. */
 var DAILY_POOL_SHA256 = "0fe139168bdbcd8fb04097b5684661ca5a4fe9d5b8bdcbb39714a8bd0ce45df4";
+var DAILY_POOL_FETCH_ATTEMPTS = 4;
+var DAILY_POOL_RETRY_MS = [400, 1200, 2800];
 var dailyPoolSettled = false;
-var dailyPoolSettledPromise = (function loadDailyPool() {
-  function settle() { dailyPoolSettled = true; }
-  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) { settle(); return Promise.resolve(); }
-  return fetch("daily-pool-v1.json").then(function (r) {
-    if (!r.ok) throw new Error("pool fetch " + r.status);
+var dailyPoolReady = false;
+var dailyPoolLoadInFlight = false;
+var dailyPoolSettledPromise = Promise.resolve();
+function dailyDayNeedsPool(day) {
+  return day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY;
+}
+function dailyPoolBoardAllowed(day) {
+  if (!dailyDayNeedsPool(day)) return true;
+  return dailyPoolReady && !!dailyPoolRecord(day);
+}
+function dailyPoolRetryWait(attemptIndex) {
+  var ms = DAILY_POOL_RETRY_MS[attemptIndex];
+  if (ms == null) ms = DAILY_POOL_RETRY_MS[DAILY_POOL_RETRY_MS.length - 1] || 0;
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+function fetchDailyPoolOnce(attemptIndex) {
+  if (typeof fetch !== "function" || typeof crypto === "undefined" || !crypto.subtle) {
+    return Promise.reject(new Error("pool fetch unavailable"));
+  }
+  // Later attempts bypass the HTTP cache so a truncated or stale
+  // copy can be replaced when the network is actually reachable.
+  var opts = attemptIndex > 0 ? { cache: "reload" } : undefined;
+  return fetch("daily-pool-v1.json", opts).then(function (r) {
+    if (!r || !r.ok) throw new Error("pool fetch " + (r && r.status));
     return r.json();
   }).then(function (pool) {
+    if (!pool || typeof pool !== "object") throw new Error("pool json");
     var payload = JSON.stringify(pool.days);
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload)).then(function (buf) {
       var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
       if (hex !== pool.sha256 || hex !== DAILY_POOL_SHA256) throw new Error("pool hash mismatch");
       if (!setDailyPool(pool)) throw new Error("pool rejected");
     });
-  }).catch(function () { /* no verified pool: derivation fallback */ }).then(settle, settle);
-})();
+  });
+}
+function loadDailyPoolWithRetry() {
+  if (dailyPoolLoadInFlight) return dailyPoolSettledPromise;
+  dailyPoolLoadInFlight = true;
+  dailyPoolSettled = false;
+  dailyPoolReady = false;
+  function attempt(n) {
+    return fetchDailyPoolOnce(n).catch(function (err) {
+      if (n + 1 >= DAILY_POOL_FETCH_ATTEMPTS) throw err;
+      return dailyPoolRetryWait(n).then(function () { return attempt(n + 1); });
+    });
+  }
+  dailyPoolSettledPromise = attempt(0).then(function () {
+    dailyPoolReady = true;
+  }).catch(function () {
+    dailyPoolReady = false;
+  }).then(function () {
+    dailyPoolSettled = true;
+    dailyPoolLoadInFlight = false;
+  });
+  return dailyPoolSettledPromise;
+}
+dailyPoolSettledPromise = loadDailyPoolWithRetry();
 /* ============ Free Play pool loader (2026-12-05) ============
    Fetches the bundled Free Play pool, verifies its integrity
    (SHA-256 over the canonical boards payload, checked against the
@@ -2100,10 +2149,12 @@ var STR = {
     "statusCreatingToday": "Creating today's puzzle…",
     "statusErrorFree": "Couldn't create a puzzle.",
     "statusErrorDaily": "Couldn't create today's puzzle.",
+    "statusErrorDailyPool": "Couldn't load today's Daily.",
     "genGeneratingFree": "Generating a fresh puzzle…",
     "genGeneratingDaily": "Generating today's Daily Race board…",
     "genHiccupFree": "That generation hiccuped — tap New puzzle to try again.",
     "genHiccupDaily": "That generation hiccuped — tap Daily Race to try again.",
+    "genHiccupDailyPool": "Today's Daily couldn't be loaded. Tap Retry.",
     "genNote": "This puzzle: {fixed} fixed numbers · {links} link diamonds · verified single solution.",
     "genNoteFallback": " (Preverified backup puzzle — a fresh one couldn't be proved in time.)",
     "genDailySuffix": " Daily Race: the same board for everyone today.",
@@ -2350,10 +2401,14 @@ var STR = {
     "statusCreatingToday": "Création du puzzle du jour…",
     "statusErrorFree": "Impossible de créer un puzzle.",
     "statusErrorDaily": "Impossible de créer le puzzle du jour.",
+    /* DRAFT FR (2026-12-20, Daily pool load error) — pending native-
+       speaker QA; do not treat as final FR copy. Uses « Défi du jour ». */
+    "statusErrorDailyPool": "Impossible de charger le Défi du jour.",
     "genGeneratingFree": "Génération d'un nouveau puzzle…",
     "genGeneratingDaily": "Génération du plateau du Défi du jour…",
     "genHiccupFree": "La génération a échoué — touche Nouveau puzzle pour réessayer.",
     "genHiccupDaily": "La génération a échoué — touche Défi du jour pour réessayer.",
+    "genHiccupDailyPool": "Le Défi du jour n'a pas pu être chargé. Touche Réessayer.",
     "genNote": "Ce puzzle : {fixed} nombres fixes · {links} losanges de lien · solution unique vérifiée.",
     "genNoteFallback": " (Puzzle de secours prévérifié — impossible d'en prouver un nouveau à temps.)",
     "genDailySuffix": " Défi du jour : le même plateau pour tout le monde aujourd'hui.",
@@ -4486,6 +4541,12 @@ function onWorkerMessage(e) {
     if (d.mode === "daily") restoreDailyProgress(d.day);
     else if (d.mode === "open") finishLinkOpen();
   } else if (d.mode === "daily") {
+    // A pool day without a verified record must not derive: that
+    // board would differ from everyone else's Daily.
+    if (!dailyPoolBoardAllowed(d.day)) {
+      showDailyPoolError();
+      return;
+    }
     // The seeded daily generator also runs on the main thread (it
     // is fast and deterministic) — a worker failure never costs
     // the player today's board.
@@ -5116,6 +5177,13 @@ function startDaily() {
   dailyDay = dayNumberFor(new Date());
   newDailyGame(dailyDay);
 }
+function showDailyPoolError() {
+  isGenerating = false;
+  if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+  document.getElementById("btn-new").disabled = false;
+  genNoteState = { kind: "genHiccupDailyPool" }; renderGenNote();
+  setBoardStatus("error", "statusErrorDailyPool");
+}
 function newDailyGame(day) {
   var requestId = ++genSeq;
   // A daily generation supersedes any link state: a link board
@@ -5142,6 +5210,7 @@ function newDailyGame(day) {
     if (requestId !== genSeq || !isGenerating) return;
     isGenerating = false;
     if (genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    if (!dailyPoolBoardAllowed(day)) { showDailyPoolError(); return; }
     var puzzle = null;
     try { puzzle = generateDaily(day); } catch (e) { puzzle = null; }
     if (puzzle) { commitPuzzle(puzzle); restoreDailyProgress(day); }
@@ -5159,6 +5228,7 @@ function newDailyGame(day) {
         if (requestId !== genSeq) return;
         if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
         isGenerating = false;
+        if (!dailyPoolBoardAllowed(day)) { showDailyPoolError(); return; }
         var puzzle = null;
         try { puzzle = generateDaily(day); } catch (e) { puzzle = null; }
         if (puzzle) { commitPuzzle(puzzle); restoreDailyProgress(day); }
@@ -5170,21 +5240,23 @@ function newDailyGame(day) {
       }, 40);
     };
     // Same pool-settle gate as the worker path below.
-    if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolSettled) dailyPoolSettledPromise.then(function () { if (requestId === genSeq) runMainThread(); });
+    if (dailyDayNeedsPool(day) && !dailyPoolSettled) dailyPoolSettledPromise.then(function () { if (requestId === genSeq) runMainThread(); });
     else runMainThread();
     return;
   }
   function postDaily() {
     if (requestId !== genSeq) return; // superseded while waiting for the pool
+    if (!dailyPoolBoardAllowed(day)) { showDailyPoolError(); return; }
     var poolRec = dailyPoolRecord(day);
     w.postMessage({ requestId: requestId, mode: "daily", day: day, poolRecord: poolRec });
   }
   // Pool days wait for the pool load to settle before posting:
   // until it has, the record lookup misses and the worker would
   // derive the v2 board for a day whose canonical board is the
-  // pool record. (The 25 s watchdog above remains the catastrophic
-  // fallback if the load itself hangs.)
-  if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolSettled) dailyPoolSettledPromise.then(postDaily);
+  // pool record. After retries fail, postDaily refuses to derive
+  // and shows the error/retry state. (The 25 s watchdog above
+  // likewise refuses derivation if the load itself hangs.)
+  if (dailyDayNeedsPool(day) && !dailyPoolSettled) dailyPoolSettledPromise.then(postDaily);
   else postDaily();
 }
 
@@ -6027,6 +6099,12 @@ document.getElementById("btn-win-prompt-dismiss").addEventListener("click", func
 /* ---------- Generation status / mistakes pill / coach ---------- */
 document.getElementById("btn-gen-retry").addEventListener("click", function () {
   setBoardStatus(null);
+  if (mode === "daily") {
+    var day = dailyDay != null ? dailyDay : dayNumberFor(new Date());
+    if (dailyDayNeedsPool(day) && !dailyPoolReady) loadDailyPoolWithRetry();
+    newDailyGame(day);
+    return;
+  }
   newGame();
 });
 document.getElementById("mistakes-pill").addEventListener("click", function () {
