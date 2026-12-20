@@ -24,6 +24,11 @@
  *   "c1r_*" — the C1 RESTART's twins (2026-12-19; the first run
  *             was unreadable because the counter lost simultaneous
  *             beacons — see counter/worker.js)
+ *   "c1v2_*" — the live C1 run (2026-12-20). The treatment copy
+ *             changed, so the experiment restarted under a fresh
+ *             namespace and arm roll rather than mixing two prompts
+ *             into one readout. The dismissal key didn't change:
+ *             dismissal was promised as permanent.
  *   "src_<page>_<bucket>" — a coarse source bucket twinning each
  *             arrival (visit / playpage / test / shared): reddit,
  *             youtube, instagram, x, search, direct, share, other

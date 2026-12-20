@@ -45,9 +45,10 @@
  * "Share Result", menu "Share This Puzzle") — the click itself,
  * never whether the share sheet completed; "shared" remains the
  * inbound side (a landing that dealt a shared board).
- * The "c1_*" events (STAGED on branch c1-winscreen-prompt, not yet
- * live) are the C1 win-screen-prompt experiment's arm-tagged twins
- * of play / show / store / share — see C1-STAGING.md.
+ * The C1 events are the win-screen-prompt experiment's arm-tagged
+ * twins of play / show / store / share, plus a dismissal count.
+ * The live run is "c1v2_*" (2026-12-20 copy restart); "c1_*" and
+ * "c1r_*" are earlier runs, archived by disuse.
  * The worker never reads or stores IPs, user agents or referrers.
  * Writes are POST-only and, when a browser labels the request, the
  * label has to say sixways.app: an Origin or Sec-Fetch-Site that
@@ -144,7 +145,20 @@ const EVENTS = ["visit", "play", "complete", "store", "test", "shared", "share",
   // counts — "Not now" was permanent, and the restart honors it.
   "c1r_play_c", "c1r_play_t", "c1r_show_c", "c1r_show_t",
   "c1r_store_c", "c1r_store_t", "c1r_share_c", "c1r_share_t",
-  "c1r_dismiss_t"].concat(WIN_EVENTS, SRC_EVENTS);
+  "c1r_dismiss_t",
+  // C1 RESTART v2 (2026-12-20, c1v2_*): the treatment copy
+  // changed — the old prompt claimed "this board saved", which
+  // wasn't true, since a won free board clears its session — so
+  // the experiment starts over instead of mixing two prompts into
+  // one readout. Fresh namespace (dismissal included) and a fresh
+  // arm roll (sixways.c1v2.arm), so returning players re-randomize
+  // and no earlier run can leak in by date arithmetic. c1_* and
+  // c1r_* stay in place, archived by disuse. The dismissal KEY on
+  // the device still doesn't change: dismissal was promised as
+  // permanent, and a copy restart isn't a reason to re-nag anyone.
+  "c1v2_play_c", "c1v2_play_t", "c1v2_show_c", "c1v2_show_t",
+  "c1v2_store_c", "c1v2_store_t", "c1v2_share_c", "c1v2_share_t",
+  "c1v2_dismiss_t"].concat(WIN_EVENTS, SRC_EVENTS);
 const READ_ORIGIN = "https://sixways.app";
 
 /* True only when the browser itself labels the beacon as coming
