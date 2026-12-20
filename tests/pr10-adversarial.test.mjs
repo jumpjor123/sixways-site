@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import vm from "node:vm";
 import { core, pool, html, fingerprint, makePool, seeded4, stored4 } from "./helpers/pool.mjs";
 
@@ -22,16 +22,13 @@ const open = (code) => {
 };
 
 test("identity fields stay cell-for-cell identical to main", () => {
-  const main = JSON.parse(execSync("git show origin/main:play/freeplay-pool-v1.json", {
-    encoding: "utf8", maxBuffer: 20_000_000,
-  }));
-  assert.equal(main.boards.length, pool.boards.length);
+  // Pin the identity payload captured from main. CI checkouts do not
+  // include origin/main, so the suite cannot git-show that tree.
   const ident = ["cell", "index", "side", "diff", "version", "seed32", "originDiff", "originCell", "originIndex", "givens", "links", "solution"];
-  for (let i = 0; i < pool.boards.length; i++) {
-    for (const key of ident) {
-      assert.deepEqual(pool.boards[i][key], main.boards[i][key], `board ${i} ${key}`);
-    }
-  }
+  const payload = JSON.stringify(pool.boards.map((b) => Object.fromEntries(ident.map((k) => [k, b[k]]))));
+  assert.equal(pool.boards.length, 2807);
+  assert.equal(createHash("sha256").update(payload).digest("hex"),
+    "c009b20a8a546a6098f3194a9cf9e206ce38ea8e8c49602dbbe7e83c8531f425");
 });
 
 test("every shipped v4 code minted on main still opens the same stored board", () => {
@@ -225,12 +222,18 @@ test("corrupt pools are refused and the previously loaded pool stays live", () =
   assert.equal(core.setFreePool(hashed), true);
 });
 
-test("the shipped format-1 pool from main is refused by the schema-2 loader", () => {
-  const main = JSON.parse(execSync("git show origin/main:play/freeplay-pool-v1.json", {
-    encoding: "utf8", maxBuffer: 20_000_000,
-  }));
+test("a format-1 pool is refused by the schema-2 loader", () => {
+  const format1 = structuredClone(pool);
+  format1.poolFormat = 1;
+  delete format1.nextId;
+  for (const rec of format1.boards) {
+    delete rec.id;
+    delete rec.dealDiff;
+    delete rec.retired;
+    delete rec.calibration;
+  }
   loadShipped();
-  assert.equal(core.setFreePool(main), false);
+  assert.equal(core.setFreePool(format1), false);
   assert.equal(core.freePoolLoaded(), true);
   assert.equal(core.freePoolDealableRecords(4, "easy").length > 0, true);
 });

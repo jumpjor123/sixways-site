@@ -10,7 +10,7 @@ The schema split holds on the evidence below: identity stayed cell-for-cell iden
 
 - `main` at `4b768a8` (pool format 1, stored version-4 boards).
 - PR head at `964749e` (pool format 2, same boards and same labels).
-- Identity fields checked record by record: `cell`, `index`, `side`, `diff`, `version`, `seed32`, `origin*`, `givens`, `links`, `solution`. Zero mismatches across 2,807 records.
+- Identity fields checked record by record: `cell`, `index`, `side`, `diff`, `version`, `seed32`, `origin*`, `givens`, `links`, `solution`. Zero mismatches across 2,807 records. The ship suite pins a SHA-256 of that identity payload so CI does not need `origin/main`.
 - `generateSeededV2`, `encodeBoardCode`, and `decodeBoardCode` bodies are unchanged from `main`.
 
 ## Test results actually run
@@ -36,6 +36,8 @@ npm test
 # skipped 0
 # todo 0
 ```
+
+The first CI run of this review branch failed because two probes called `git show origin/main` on a shallow checkout. Those probes now pin the identity hash and refuse a format-1 clone of the shipped boards.
 
 Additional regeneration checks run outside `npm test`, because a 90-cell seeded board takes about 25 seconds:
 
