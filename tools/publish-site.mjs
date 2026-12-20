@@ -18,8 +18,8 @@
  *
  * Usage: node tools/publish-site.mjs [output-dir]   (default _site)
  */
-import { cpSync, existsSync, lstatSync, mkdirSync, rmSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { cpSync, existsSync, lstatSync, mkdirSync, realpathSync, rmSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -131,13 +131,20 @@ export function validatePublishFiles(files, root = ROOT) {
     }
     if (seen.has(file)) problems.push(file + ": listed twice");
     seen.add(file);
-    if (file.startsWith("/") || file.includes("\\") ||
-        file.split("/").includes("..") || file.endsWith("/")) {
+    // Every segment has to be a plain name. "./docs/x", "play//test/x"
+    // and "a/../docs/x" all resolve to forbidden files while matching
+    // none of the forbidden strings, so they're refused here rather
+    // than normalised into something the next check might miss.
+    if (file.includes("\\") ||
+        file.split("/").some((seg) => seg === "" || seg === "." || seg === "..")) {
       problems.push(file + ": not a clean repository-relative file path");
       continue;
     }
-    if (FORBIDDEN_FILES.includes(file) ||
-        FORBIDDEN_PREFIXES.some((p) => file.startsWith(p))) {
+    // Case-folded, because a case-insensitive filesystem happily
+    // opens "agents.md" and "DOCS/DESIGN.md".
+    const folded = file.toLowerCase();
+    if (FORBIDDEN_FILES.some((f) => f.toLowerCase() === folded) ||
+        FORBIDDEN_PREFIXES.some((p) => folded.startsWith(p))) {
       problems.push(file + ": forbidden, this never ships");
       continue;
     }
@@ -149,6 +156,13 @@ export function validatePublishFiles(files, root = ROOT) {
     const stat = lstatSync(abs);
     if (stat.isSymbolicLink() || !stat.isFile()) {
       problems.push(file + ": not a regular file");
+      continue;
+    }
+    // The leaf being a regular file isn't enough: a symlinked
+    // directory anywhere above it would let the copy read from
+    // outside the repository.
+    if (realpathSync(abs) !== join(realpathSync(root), file)) {
+      problems.push(file + ": resolves outside its repository path");
     }
   }
   return problems;
@@ -161,10 +175,22 @@ export function buildSite(outDir, root = ROOT, files = PUBLISH_FILES) {
       problems.join("\n  "));
   }
   const out = resolve(outDir);
-  // The build clears its output directory, so it refuses anything
-  // that could be the repository itself or an ancestor of it.
-  if (out === root || root.startsWith(out + sep) || existsSync(join(out, ".git"))) {
-    throw new Error("refusing to clear " + out + ": it holds the repository");
+  // The build clears its output directory, so the guard has to be
+  // strict about where that can be: never the filesystem root,
+  // never the repository or an ancestor of it, and inside the
+  // repository only the one directory the workflow uses. Without
+  // the last rule, `node tools/publish-site.mjs play` would delete
+  // the game and call it a build.
+  const relToRoot = relative(out, root);
+  const holdsRepo = relToRoot === "" ||
+    (!relToRoot.startsWith(".." + sep) && relToRoot !== ".." && !isAbsolute(relToRoot));
+  const relInRepo = relative(root, out);
+  const insideRepo = relInRepo !== "" && !relInRepo.startsWith(".." + sep) &&
+    relInRepo !== ".." && !isAbsolute(relInRepo);
+  if (dirname(out) === out || holdsRepo || existsSync(join(out, ".git")) ||
+      (insideRepo && out !== join(root, "_site"))) {
+    throw new Error("refusing to clear " + out +
+      ": build into _site or a directory outside the repository");
   }
   rmSync(out, { recursive: true, force: true });
   for (const file of files) {

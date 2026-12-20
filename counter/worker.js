@@ -151,14 +151,23 @@ const READ_ORIGIN = "https://sixways.app";
  * from somewhere else. A missing label passes, because our own
  * verification beacons and any browser that sends neither header
  * shouldn't be dropped on suspicion — the event allowlist is the
- * gate that always applies. The site's own origin is allowed
- * alongside the request's, so the documented subdomain deployment
- * (SIXWAYS_COUNT_ENDPOINT pointing off-origin) keeps working; in
- * that shape the fetch is same-site rather than cross-site. */
+ * gate that always applies.
+ *
+ * Origin decides on its own when it's present, and Sec-Fetch-Site
+ * only fills in behind it. Checking both would break the
+ * documented off-origin deployment: a counter on workers.dev gets
+ * an honest Origin of sixways.app together with Sec-Fetch-Site:
+ * cross-site, because the two names share no registrable domain.
+ * Origin is a forbidden header, so a page on another site can't
+ * forge it in a browser; Sec-Fetch-Site adds nothing once it's
+ * there. The site's own origin is allowed alongside the request's
+ * for that same deployment, and www alongside both. */
 function beaconIsCrossSite(request, url) {
   const origin = request.headers.get("Origin");
-  if (origin && origin !== url.origin && origin !== READ_ORIGIN &&
-      origin !== "https://www.sixways.app") return true;
+  if (origin) {
+    return origin !== url.origin && origin !== READ_ORIGIN &&
+      origin !== "https://www.sixways.app";
+  }
   return request.headers.get("Sec-Fetch-Site") === "cross-site";
 }
 

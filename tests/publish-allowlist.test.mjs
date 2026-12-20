@@ -72,6 +72,18 @@ function referencesIn(file) {
     // badge and footer links on the play page are strings, so an
     // attribute-only scan would never notice them going missing.
     for (const m of src.matchAll(/["'](\.\.\/[A-Za-z0-9_./?=&%#-]*|\.\.\/)["']/g)) refs.push(m[1]);
+    for (const m of src.matchAll(/\bsrcset\s*=\s*["']([^"']+)["']/g)) {
+      for (const part of m[1].split(",")) refs.push(part.trim().split(/\s+/)[0]);
+    }
+  }
+  if (file.endsWith(".css")) {
+    for (const m of src.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) refs.push(m[1]);
+  }
+  // Shipped scripts, the service worker aside: sw.js names prefixes
+  // like "/icons/" as well as files, and its precache list gets its
+  // own exact check below.
+  if (file.endsWith(".js") && file !== "sw.js") {
+    for (const m of src.matchAll(/["'](\/[A-Za-z0-9_./-]+)["']/g)) refs.push(m[1]);
   }
   return refs;
 }
@@ -87,7 +99,12 @@ describe("publish allowlist", () => {
       "tools/generation/artifact-test.mjs", "tests/aliases.test.mjs",
       "play/test/share-link-vectors.json", "package.json", "test.md",
       ".github/workflows/test.yml", "../outside.txt", "/absolute.txt",
-      "assets/", "no-such-page.html", "index.html", "index.html"
+      "assets/", "no-such-page.html", "index.html", "index.html",
+      // Spellings that reach a forbidden file without matching a
+      // forbidden string, plus the case a Mac would happily open.
+      "./AGENTS.md", "./docs/DESIGN.md", "play//test/share-link-vectors.json",
+      "assets/../docs/DESIGN.md", "agents.md", "DOCS/DESIGN.md",
+      "Counter/worker.js"
     ];
     const problems = validatePublishFiles(bad);
     for (const file of new Set(bad)) {
@@ -96,6 +113,13 @@ describe("publish allowlist", () => {
     }
     assert.throws(() => buildSite(join(tmpdir(), "sixways-never"), undefined, bad),
       /not safe to build/);
+  });
+
+  it("won't clear the repository, a source directory, or the filesystem root", () => {
+    for (const out of ["/", repoPath(), repoPath("play"), repoPath("tests"),
+                       repoPath("docs"), repoPath(".."), repoPath("_site", "nested")]) {
+      assert.throws(() => buildSite(out), /refusing to clear/, out);
+    }
   });
 
   it("builds an artifact holding exactly the allowlist", () => {
@@ -128,9 +152,9 @@ describe("publish allowlist", () => {
     ]) assert.ok(ALLOW.has(file), file + " must stay published");
   });
 
-  it("carries every local file the shipped pages reference", () => {
+  it("carries every local file the shipped pages, styles, and scripts reference", () => {
     const missing = [];
-    for (const file of PUBLISH_FILES.filter((f) => f.endsWith(".html"))) {
+    for (const file of PUBLISH_FILES) {
       for (const ref of referencesIn(file)) {
         const resolved = resolveReference(file, ref);
         if (resolved && !ALLOW.has(resolved)) {
@@ -183,10 +207,10 @@ describe("publish allowlist", () => {
     // former name never appears in code at all — a guard that
     // printed it would break the rule it enforces.
     const formerName = String.fromCharCode(114, 105, 107, 117, 100, 111);
-    const banned = new RegExp("\\b(" + formerName + "|jordan|alexandre)\\b", "i");
+    const banned = new RegExp("\\b(" + formerName + "|jordan|alexandre|isaac)\\b", "i");
     const hits = [];
     for (const file of PUBLISH_FILES) {
-      if (!/\.(html|js|css|md|txt|xml|webmanifest)$/.test(file) && file !== "CNAME") continue;
+      if (!/\.(html|js|css|md|txt|xml|webmanifest|json)$/.test(file) && file !== "CNAME") continue;
       const src = readFileSync(repoPath(file), "utf8");
       src.split("\n").forEach((line, i) => {
         if (banned.test(line)) hits.push(file + ":" + (i + 1) + ": " + line.trim().slice(0, 120));

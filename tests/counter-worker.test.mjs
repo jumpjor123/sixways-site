@@ -76,7 +76,14 @@ describe("counter worker validation", () => {
       { Origin: "https://sixways.app", "Sec-Fetch-Site": "same-site" },
       "https://counter.sixways.app/api/count?e=test_beacon"
     )).status, 204);
-    assert.equal(env.DB.count(utcDay(), "test_beacon"), 4);
+    // The other documented off-origin shape: workers.dev shares no
+    // registrable domain with the site, so an honest beacon arrives
+    // labelled cross-site. Origin has to outrank that label.
+    assert.equal((await beacon(
+      { Origin: "https://sixways.app", "Sec-Fetch-Site": "cross-site" },
+      "https://sixways-counter.example.workers.dev/api/count?e=test_beacon"
+    )).status, 204);
+    assert.equal(env.DB.count(utcDay(), "test_beacon"), 5);
   });
 
   it("answers 500 when the D1 write fails, rather than a lying 204", async () => {
