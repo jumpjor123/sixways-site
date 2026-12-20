@@ -50,6 +50,9 @@ describe("play page static accessibility contracts", () => {
     assert.doesNotMatch(playIndexHtml, /course du jour/i);
   });
 
+  // The C1 v2 copy restart (2026-12-20) removed "course
+  // quotidienne" from the win-screen prompts, so the guard that
+  // PR #17 had to mark expected-failure is a plain test again.
   it("does not use the forbidden French Daily phrasing course quotidienne", () => {
     assert.equal(
       /course quotidienne/i.test(playIndexHtml),

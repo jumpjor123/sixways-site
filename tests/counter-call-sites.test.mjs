@@ -13,15 +13,15 @@ function literalSixwaysCountEvents(html) {
   return out;
 }
 
-function c1rEventsFromHtml(html) {
+function c1v2EventsFromHtml(html) {
   const names = new Set();
   for (const m of html.matchAll(/c1Count\(\s*["']([^"']+)["']\s*\)/g)) names.add(m[1]);
   const events = new Set();
   for (const name of names) {
-    events.add("c1r_" + name + "_c");
-    events.add("c1r_" + name + "_t");
+    events.add("c1v2_" + name + "_c");
+    events.add("c1v2_" + name + "_t");
   }
-  if (/SixwaysCount\(\s*["']c1r_dismiss_t["']\s*\)/.test(html)) events.add("c1r_dismiss_t");
+  if (/SixwaysCount\(\s*["']c1v2_dismiss_t["']\s*\)/.test(html)) events.add("c1v2_dismiss_t");
   return events;
 }
 
@@ -53,7 +53,7 @@ describe("counter allowlist covers static call sites", () => {
   it("SixwaysCount string literals on /play are on the worker allowlist", () => {
     const literals = literalSixwaysCountEvents(playHtml);
   const expected = new Set([
-      "play", "play_daily", "complete", "shared", "share", "c1r_dismiss_t"
+      "play", "play_daily", "complete", "shared", "share", "c1v2_dismiss_t"
     ]);
     for (const name of expected) assert.ok(literals.has(name), "expected literal " + name);
     for (const name of literals) {
@@ -61,10 +61,18 @@ describe("counter allowlist covers static call sites", () => {
     }
   });
 
-  it("c1Count expansion names are on the allowlist", () => {
-    for (const name of c1rEventsFromHtml(playHtml)) {
-      assert.ok(ALLOWED.has(name), "c1r event not allowed: " + name);
-    }
+  it("c1Count expansion is exactly the nine c1v2 names, all allowlisted", () => {
+    // The prefix must come from c1Count itself, not just this file.
+    assert.match(playHtml, /SixwaysCount\(\s*["']c1v2_["']\s*\+\s*name/);
+    const events = c1v2EventsFromHtml(playHtml);
+    assert.deepEqual([...events].sort(), [
+      "c1v2_dismiss_t", "c1v2_play_c", "c1v2_play_t", "c1v2_share_c",
+      "c1v2_share_t", "c1v2_show_c", "c1v2_show_t", "c1v2_store_c",
+      "c1v2_store_t"
+    ]);
+    for (const name of events) assert.ok(ALLOWED.has(name), "c1v2 event not allowed: " + name);
+    // No call site may emit an archived namespace, either quote style.
+    assert.equal(/SixwaysCount\(\s*["']c1r?_/.test(playHtml), false);
   });
 
   it("count.js send() literals and data-event page names are allowed", () => {

@@ -1347,7 +1347,7 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
         <p id="win-prompt-text"></p>
         <div class="win-prompt-row">
           <a class="btn primary" id="win-prompt-store" href="https://apps.apple.com/app/id6838450390">Get the app</a>
-          <button type="button" class="win-prompt-dismiss" id="btn-win-prompt-dismiss">Not now</button>
+          <button type="button" class="win-prompt-dismiss" id="btn-win-prompt-dismiss">Skip</button>
         </div>
       </div>
     </div>
@@ -2009,16 +2009,17 @@ var STR = {
     "storeUpsell": "The full game is in the app",
     "storeBadgeAlt": "Download on the App Store",
     "androidTestCta": "Android? Join the free test",
-    /* C1 experiment copy (STAGED, branch c1-winscreen-prompt): the
-       36-cell line is the plan's test A verbatim; the 60/90/daily
-       variants are drafted to the same structure for approval. */
-    "c1Prompt36": "That was a 36-cell board. The app has 60- and 90-cell boards, a daily race, and this board saved.",
-    "c1Prompt60": "That was a 60-cell board. The app has 90-cell boards, a daily race, and this board saved.",
-    "c1Prompt90": "That was a 90-cell board \u2014 the biggest there is. The app has a daily race, and this board saved.",
-    "c1PromptDaily": "That's today's Daily Race board. The app has 60- and 90-cell boards, your streak and full history, and this board saved.",
+    /* C1 experiment copy, v2 (2026-12-20 restart): size-specific
+       hook plus the Daily Race. The 60/90 lines name the one-time
+       unlock, because the app doesn't include those boards for
+       free; the price stays out, since the stores localize it. */
+    "c1Prompt36": "That was a 36-cell board. Open the app to try 60- and 90-cell boards (one-time unlock) and challenge your friends in the Daily Race.",
+    "c1Prompt60": "That was a 60-cell board. Try the 90-cell boards too (one-time unlock), and challenge your friends in the Daily Race.",
+    "c1Prompt90": "That was the biggest board there is. Don't forget to challenge your friends in the Daily Race.",
+    "c1PromptDaily": "That was today's Daily Race. Find the 60- and 90-cell boards (one-time unlock) in the app.",
     "c1PromptStore": "Get the app",
     "c1PromptAndroid": "Join the free Android test",
-    "c1PromptDismiss": "Not now",
+    "c1PromptDismiss": "Skip",
     "cellPrefix": "Cell {n}: ",
     "cellEmpty": "empty",
     "cellFixed": "number {n}, fixed number",
@@ -2255,16 +2256,20 @@ var STR = {
     "storeUpsell": "Le jeu complet est dans l'application",
     "storeBadgeAlt": "Télécharger sur l'App Store",
     "androidTestCta": "Android ? Test gratuit",
-    /* DRAFT FR (C1 experiment, STAGED) — draft translations of the
-       c1Prompt* copy, pending native-speaker QA; do not treat as final
-       FR copy. */
-    "c1Prompt36": "C'\u00e9tait un plateau de 36 cases. L'application propose des plateaux de 60 et 90 cases, le D\u00e9fi du jour, et ce plateau y est enregistr\u00e9.",
-    "c1Prompt60": "C'\u00e9tait un plateau de 60 cases. L'application propose des plateaux de 90 cases, le D\u00e9fi du jour, et ce plateau y est enregistr\u00e9.",
-    "c1Prompt90": "C'\u00e9tait un plateau de 90 cases \u2014 le plus grand. L'application propose le D\u00e9fi du jour, et ce plateau y est enregistr\u00e9.",
-    "c1PromptDaily": "C'\u00e9tait le plateau du D\u00e9fi du jour d'aujourd'hui. L'application propose des plateaux de 60 et 90 cases, ta s\u00e9rie et tout ton historique, et ce plateau y est enregistr\u00e9.",
+    /* FR C1 copy, v2 (2026-12-20 restart) — native-speaker wording
+       for the prompts, with « déblocage unique » added where a line
+       promises the 60/90 boards; that addition still wants a native
+       QA pass before it ships. « Passer », not « Pas maintenant »:
+       dismissal is permanent, so the button shouldn't imply a later
+       ask. The Daily keeps the capital J the new copy settled on;
+       share strings stay frozen as shipped. */
+    "c1Prompt36": "C'était un plateau de 36 cases. Ouvre l'application pour essayer les plateaux de 60 et 90 cases (déblocage unique) et défier tes amis au Défi du Jour.",
+    "c1Prompt60": "C'était un plateau de 60 cases. Essaie aussi les plateaux de 90 cases (déblocage unique) et défie tes amis au Défi du Jour.",
+    "c1Prompt90": "C'était le plus grand plateau. N'oublie pas de défier tes amis au Défi du Jour.",
+    "c1PromptDaily": "C'était le Défi du Jour. Retrouve les plateaux de 60 et 90 cases (déblocage unique) dans l'application.",
     "c1PromptStore": "Obtenir l'application",
     "c1PromptAndroid": "Rejoindre le test Android gratuit",
-    "c1PromptDismiss": "Pas maintenant",
+    "c1PromptDismiss": "Passer",
     "cellPrefix": "Case {n} : ",
     "cellEmpty": "vide",
     "cellFixed": "nombre {n}, nombre fixe",
@@ -4189,23 +4194,22 @@ function countComplete() {
   if (window.SixwaysCount) window.SixwaysCount("complete");
   c1Count("show"); // C1: win-card exposure, same write-once gate
 }
-/* ============ C1 experiment (STAGED — branch c1-winscreen-prompt, NOT LIVE) ============
+/* ============ C1 experiment ============
    Win-screen store prompt with board-size hook (Outreach Plan
    \u00a73.3\u20133.4, test A). Design summary (full record: C1-STAGING.md):
    - Arm: a persistent per-visitor flag in localStorage
-     ("sixways.c1.arm" = "c" | "t"), rolled 50/50 at the first
+     (C1_ARM_KEY below = "c" | "t"), rolled 50/50 at the first
      counted event and never re-rolled (lsGet/lsSet, the site's
      existing storage helpers). Control sees today's win card,
      byte-for-byte; treatment sees the prompt in the upsell slot.
    - Prompt: one size-specific reason, ONE primary store button
      routed by the /get smart-link rule (Android -> the tester
-     page, everyone else -> the App Store), and a quiet "Not now"
+     page, everyone else -> the App Store), and a quiet "Skip"
      that dismisses PERMANENTLY ("sixways.c1.dismissed") \u2014 the
      passive upsell returns and the prompt never shows again.
    - Counting: the counter is event-name-only, so the arm rides in
-     the event name: c1_play_<arm>, c1_show_<arm>, c1_store_<arm>,
-     c1_share_<arm> (allowlisted in counter/worker.js + server.js
-     on this branch). Same privacy contract: names only, no
+     the event name, under the live run's namespace (see the
+     restart notes below; allowlisted in counter/worker.js + server.js). Same privacy contract: names only, no
      identifiers \u2014 the arm flag never leaves the device except
      as the suffix of an aggregate count. */
 /* C1 RESTART (2026-12-19). The first run (16-19 Dec) is unreadable:
@@ -4218,20 +4222,52 @@ function countComplete() {
    all have landed in treatment get re-randomized. The DISMISSAL key
    deliberately doesn't change: "Not now" was promised as permanent,
    and a measurement restart isn't a reason to re-nag anyone. */
-var C1_ARM_KEY = "sixways.c1r.arm";
+/* C1 RESTART v2 (2026-12-20). The treatment copy changed, so the
+   experiment starts over rather than mixing two prompts into one
+   readout: the old copy claimed "this board saved", which wasn't
+   true — a won free board clears its session — and the French
+   named a Daily that doesn't exist. The new copy says what the
+   board was, names the one-time unlock where it promises the
+   60/90 boards, and invites a Daily Race challenge. Fresh event
+   namespace (c1v2_*, dismissal included) and a fresh arm key, so
+   returning players re-randomize and no earlier run can leak into
+   the readout; c1_* and c1r_* stay allowlisted, archived by
+   disuse. The DISMISSAL key still doesn't change: dismissal was
+   promised as permanent under the old "Not now" label, and a copy
+   restart isn't a reason to re-nag anyone. The button now says
+   "Skip" precisely because "Not now" implied a later ask that
+   was never going to come. */
+var C1_ARM_KEY = "sixways.c1v2.arm";
 var C1_DISMISS_KEY = "sixways.c1.dismissed";
+/* In-memory mirrors: when localStorage is unavailable (blocked,
+   disabled, full), lsSet silently fails, and without these every
+   call would re-roll the arm mid-session and "Skip" wouldn't even
+   hide the prompt it was clicked on. The mirrors keep one page
+   session consistent; storage, when it works, keeps the promise
+   across sessions. */
+var c1ArmMem = null;
+var c1DismissedMem = false;
 function c1Arm() {
+  if (c1ArmMem) return c1ArmMem;
   var a = lsGet(C1_ARM_KEY);
   if (a !== "c" && a !== "t") {
     a = Math.random() < 0.5 ? "c" : "t";
     lsSet(C1_ARM_KEY, a);
   }
+  c1ArmMem = a;
   return a;
 }
 function c1Count(name) {
-  if (window.SixwaysCount) window.SixwaysCount("c1r_" + name + "_" + c1Arm());
+  if (window.SixwaysCount) window.SixwaysCount("c1v2_" + name + "_" + c1Arm());
 }
-function c1Dismissed() { return lsGet(C1_DISMISS_KEY) === "1"; }
+function c1Dismissed() {
+  if (lsGet(C1_DISMISS_KEY) === "1") c1DismissedMem = true;
+  return c1DismissedMem;
+}
+function c1MarkDismissed() {
+  c1DismissedMem = true;
+  lsSet(C1_DISMISS_KEY, "1");
+}
 function renderC1Prompt() {
   var block = document.getElementById("win-prompt");
   var upsell = document.getElementById("win-upsell");
@@ -6021,14 +6057,16 @@ document.getElementById("btn-win-reopen").addEventListener("click", function () 
   document.getElementById("btn-win-reopen").classList.remove("show");
   document.getElementById("win").classList.add("show");
 });
-/* C1: "Not now" dismisses the prompt permanently for this visitor
+/* C1: "Skip" dismisses the prompt permanently for this visitor
    (plan \u00a73.3: easy to dismiss permanently, no re-nag on later
    wins). The passive upsell returns in its place. */
 document.getElementById("btn-win-prompt-dismiss").addEventListener("click", function () {
-  // Counted from the restart on: the first run could only estimate
-  // its dismissal rate, and a prompt people swat away is a result.
-  if (window.SixwaysCount) window.SixwaysCount("c1r_dismiss_t");
-  lsSet(C1_DISMISS_KEY, "1");
+  // Counted under the live run's namespace: the first run could
+  // only estimate its dismissal rate, and a prompt people swat
+  // away is a result. The key it writes is the original one.
+  if (c1Dismissed()) return; // one dismissal, one count
+  if (window.SixwaysCount) window.SixwaysCount("c1v2_dismiss_t");
+  c1MarkDismissed();
   renderC1Prompt();
 });
 
