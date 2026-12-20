@@ -1687,6 +1687,14 @@ function buildWorkerSource() {
   parts.push(detShuffled.toString());
   parts.push(seededHamiltonianPath.toString());
   parts.push(seededDfs.toString());
+  // New-generation path randomisation: generate() and the
+  // randomised lane call these, so the worker needs them too.
+  parts.push("var BACKBITE_STEPS_PER_CELL = " + BACKBITE_STEPS_PER_CELL + ";");
+  parts.push(randomisePathBackbite.toString());
+  parts.push(randomisedSeededHamiltonianPath.toString());
+  parts.push(unseededRNG.toString());
+  parts.push(unseededBelow.toString());
+  parts.push(addRepairLink.toString());
   parts.push(carveAndProveSeeded.toString());
   parts.push(dailySeed.toString());
   parts.push(generateDaily.toString());
