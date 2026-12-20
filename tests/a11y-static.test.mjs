@@ -1,4 +1,4 @@
-import { describe, it, expectFailure } from "node:test";
+import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { playIndexHtml } from "./helpers/play-page.mjs";
 
@@ -50,10 +50,7 @@ describe("play page static accessibility contracts", () => {
     assert.doesNotMatch(playIndexHtml, /course du jour/i);
   });
 
-  // Production c1Prompt36/60/90/Daily still say "course quotidienne".
-  // AGENTS.md forbids that phrasing; this task is tests-only, so the
-  // guard stays and is marked expected-failure until copy is fixed.
-  expectFailure("does not use the forbidden French Daily phrasing course quotidienne", () => {
+  it("does not use the forbidden French Daily phrasing course quotidienne", () => {
     assert.equal(
       /course quotidienne/i.test(playIndexHtml),
       false,
