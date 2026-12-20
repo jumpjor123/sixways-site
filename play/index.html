@@ -1542,7 +1542,7 @@ var dailyPoolSettledPromise = (function loadDailyPool() {
    no-repeat window is exhausted) deal through the v2 generator
    exactly as before. A failed fetch or a bad hash leaves the pool
    unloaded and every deal on the generator path. */
-var FREE_POOL_SHA256 = "91121983e7e4ced56fef2a723a83b58ea6a24ab3ab2e36ee5d05abfafa21958b";
+var FREE_POOL_SHA256 = "da3204d737f6a23f078c20d1e616cd67cd8022b5a2943ba22fb4488b6ba14365";
 var freePoolSettled = false;
 var freePoolSettledPromise = (function loadFreePool() {
   function settle() { freePoolSettled = true; }
@@ -2720,7 +2720,7 @@ function saveFreeProgress() {
       givens: Array.from(G.givens.entries()), givenByNum: Array.from(G.givenByNum.entries()),
       links: Array.from(G.links), side: G.side, diffKey: G.diff, seedDiff: G.seedDiff || null,
       fallback: !!G.fallback, unranked: !!G.unranked,
-      seed32: G.seed32 != null ? G.seed32 : null,
+      seed32: G.seed32 != null ? G.seed32 : null, poolCell: G.poolCell || null, poolIndex: G.poolIndex != null ? G.poolIndex : null,
       version: G.version != null ? G.version : null
     },
     entries: Array.from(placed.entries()),
@@ -4082,7 +4082,10 @@ function currentBoardCode() {
     if (dailyDay === null) return null;
     return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay, version: dailyVersionForDay(dailyDay) });
   }
-  if (G.seed32 == null || isStarterPuzzle(G)) return null;
+  if (isStarterPuzzle(G)) return null;
+  if (G.version === 4) return G.poolIndex != null ?
+    encodeBoardCode({ mode: "free", side: G.side, diffKey: G.diff, poolIndex: G.poolIndex, version: 4 }) : null;
+  if (G.seed32 == null) return null;
   return encodeBoardCode({ mode: "free", side: G.side, diffKey: G.seedDiff || G.diff, seed32: G.seed32, version: G.version != null ? G.version : 1 });
 }
 function currentBoardLink() {
@@ -4387,7 +4390,7 @@ function materializePuzzle(d) {
     givens: new Map(d.givens), givenByNum: new Map(d.givenByNum),
     links: new Set(d.links), side: d.side, diff: d.diffKey, fallback: !!d.fallback, unranked: !!d.unranked,
     servePath: d.servePath || null, seedDiff: d.seedDiff || null,
-    seed32: d.seed32 != null ? d.seed32 : null,
+    seed32: d.seed32 != null ? d.seed32 : null, poolCell: d.poolCell || null, poolIndex: d.poolIndex != null ? d.poolIndex : null,
     version: d.version != null ? d.version : null
   };
 }
@@ -4974,6 +4977,23 @@ function openLinkBoard(dec) {
   var requestId = ++genSeq;
   pendingLinkOpen = { requestId: requestId, code: dec.code,
     prevActive: prevActive, prevCode: prevCode, banked: prevBanked };
+  if (dec.version === 4) {
+    // Stored pool board: identity is cell+index, so wait for the
+    // verified pool and look it up. A missing pool or index fails
+    // coherently (failLinkOpen) — never a substitute board.
+    isGenerating = true;
+    genNoteState = { kind: "genGeneratingFree" }; renderGenNote();
+    setBoardStatus("busy", "statusCreating"); hideToast();
+    document.getElementById("btn-new").disabled = true;
+    freePoolSettledPromise.then(function () {
+      if (requestId !== genSeq) return;
+      isGenerating = false;
+      var rec = freePoolRecord(dec.side + "-" + dec.diffKey, dec.poolIndex);
+      if (rec && rec.version === 4) { commitPuzzle(boardFromFreePoolRecord(rec)); finishLinkOpen(); }
+      else failLinkOpen();
+    });
+    return;
+  }
   linkIntakeBanked = false;
   if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
   isGenerating = true;
