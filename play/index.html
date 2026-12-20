@@ -279,6 +279,7 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
 /* Same for the Install row: shown only while the browser reports the
    web app as installable (assets/install.js toggles [hidden]). */
 #btn-install[hidden] { display: none; }
+#row-glow[hidden], #row-errors[hidden], #aids-daily-note[hidden] { display: none; }
 /* Open-in-app link (share-package batch, 2026-11-30): a slim,
    understated anchor under the game column, in normal flow —
    never sticky, never over the board. Hidden (via [hidden])
@@ -1259,7 +1260,9 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
     <div class="menu-wrap">
         <button type="button" class="tool-btn" id="btn-menu" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span id="menu-label">Menu</span></button>
         <div class="menu" id="menu" role="menu" hidden>
-          <label class="menu-row toggle"><input type="checkbox" id="chk-errors" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span> <span id="lbl-show-mistakes">Show Mistakes</span></label>
+          <label class="menu-row toggle" id="row-glow"><input type="checkbox" id="chk-glow" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2.5 20.5 7.25 20.5 16.75 12 21.5 3.5 16.75 3.5 7.25"/><path d="M12 8v8M8 12h8"/></svg></span> <span id="lbl-show-glow">Show Glow</span></label>
+          <label class="menu-row toggle" id="row-errors"><input type="checkbox" id="chk-errors" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span> <span id="lbl-show-mistakes">Show Mistakes</span></label>
+          <p class="menu-info" id="aids-daily-note" hidden></p>
           <label class="menu-row toggle"><input type="checkbox" id="chk-sound" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg></span> <span id="lbl-sound">Sound</span></label>
           <label class="menu-row toggle" id="row-draw-toggle" hidden><input type="checkbox" id="chk-draw" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c4-1 3-3 9-9l4-4a2.1 2.1 0 0 0-3-3l-4 4c-6 6-5 5-6 12z"/><path d="M13.5 6.5l3 3"/></svg></span> <span id="lbl-draw">Draw to place (experimental)</span></label>
           <button type="button" class="menu-row" id="btn-new" role="menuitem"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span> <span id="lbl-new-puzzle">New Puzzle…</span></button>
@@ -1775,10 +1778,12 @@ var undoStack = [];
 var hintsUsed = 0;
 var won = false;
 var showErrors = true;
+var showGlow = true;
+var AID_STORE_KEY = "sixways.aids.v1";
 /* Phase 2: mode, scoring counters, record-once guard. mistakesCharged
-   follows the app's rule — a charge lands only for a non-hint
-   placement that leaves its own cell in conflict WHILE mistake
-   highlighting is on; a mistake the game hid is never charged. */
+   counts every non-hint placement that leaves its own cell in
+   conflict. Conflict DISPLAY is a Free Play setting and never
+   gates the charge — hiding marks cannot dodge the penalty. */
 var mode = "free";           // "free" | "daily"
 var dailyDay = null;         // day number of the committed daily board
 var mistakesCharged = 0;
@@ -1900,6 +1905,14 @@ var STR = {
     "menu": "Menu",
     "menuAria": "More options",
     "showMistakes": "Show Mistakes",
+    "showGlow": "Show Glow",
+    "aidsDailyNote": "Daily Race keeps the same aids for everyone: glow on, mistakes shown. These settings apply in Free Play.",
+    "aidGlowOn": "glow on",
+    "aidGlowOff": "glow off",
+    "aidConflictsOn": "mistakes shown",
+    "aidConflictsOff": "mistakes hidden",
+    "genAids": " Aids: {glow}, {conflicts}. Score does not change with these settings.",
+    "winAids": "Aids this board: {glow}, {conflicts}. Shown, not scored.",
     "newPuzzleMenu": "New Puzzle…",
     "puzzleInfo": "Puzzle Info",
     "tutorial": "Tutorial",
@@ -1950,10 +1963,10 @@ var STR = {
     "diff.medium": "Medium",
     "diff.hard": "Hard",
     "diff.expert": "Expert",
-    "diffline.easy": "Plenty of fixed numbers and links. Valid cells glow.",
-    "diffline.medium": "Sparse clues — valid cells still glow, mistakes shown.",
-    "diffline.hard": "Very sparse clues and no glow. Deduce from links and dead ends.",
-    "diffline.expert": "Fewest clues, no glow, mistakes hidden unless you turn them on.",
+    "diffline.easy": "Plenty of fixed numbers and links. Valid cells glow by default.",
+    "diffline.medium": "Sparse clues — valid cells glow and mistakes show by default.",
+    "diffline.hard": "Very sparse clues. Glow starts off. Deduce from links and dead ends.",
+    "diffline.expert": "Fewest clues. Glow and mistakes start off.",
     "howtoTitle": "How to Play",
     "howtoC1T": "Build one chain.",
     "howtoC1P": "Fill every hexagon from 1 to N so consecutive numbers share a side.",
@@ -1962,7 +1975,7 @@ var STR = {
     "howtoC3T": "Place & edit.",
     "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
     "howtoC4T": "Difficulty.",
-    "howtoC4P": "Easy and Medium highlight valid moves — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert remove the guides.",
+    "howtoC4P": "Easy and Medium start with valid moves highlighted — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert start with the guides off. In Free Play, Show Glow and Show Mistakes are settings in the menu. The Daily Race keeps the same aids for everyone. Turning an aid off does not change the score.",
     "howtoC5T": "Undo, Erase, Clear All.",
     "howtoC5P": "Undo is always free and refunds any points the move cost. Erase clears the selected cell. Clear All empties the board but keeps the printed numbers. Stuck? Hint places one correct number for you.",
     "howtoC6T": "Work in either direction.",
@@ -2148,6 +2161,15 @@ var STR = {
     "menu": "Menu",
     "menuAria": "Plus d'options",
     "showMistakes": "Afficher les erreurs",
+    /* DRAFT FR — aid-setting copy pending native-speaker QA. */
+    "showGlow": "Afficher la surbrillance",
+    "aidsDailyNote": "Le Défi du jour garde les mêmes aides pour tout le monde : surbrillance allumée, erreurs affichées. Ces réglages s'appliquent en partie libre.",
+    "aidGlowOn": "surbrillance allumée",
+    "aidGlowOff": "surbrillance éteinte",
+    "aidConflictsOn": "erreurs affichées",
+    "aidConflictsOff": "erreurs masquées",
+    "genAids": " Aides : {glow}, {conflicts}. Le score ne change pas avec ces réglages.",
+    "winAids": "Aides sur ce plateau : {glow}, {conflicts}. Affichées, non comptées.",
     "newPuzzleMenu": "Nouveau puzzle…",
     "puzzleInfo": "Infos du puzzle",
     "tutorial": "Tutoriel",
@@ -2194,10 +2216,10 @@ var STR = {
     "diff.medium": "Moyen",
     "diff.hard": "Difficile",
     "diff.expert": "Expert",
-    "diffline.easy": "Beaucoup de nombres fixes et de liens. Les cases valides brillent.",
-    "diffline.medium": "Indices plus rares — les cases valides brillent encore, erreurs affichées.",
-    "diffline.hard": "Très peu d'indices, aucune surbrillance. Déduis grâce aux liens et aux impasses.",
-    "diffline.expert": "Le moins d'indices possible, aucune surbrillance, erreurs masquées sauf si tu les actives.",
+    "diffline.easy": "Beaucoup de nombres fixes et de liens. Les cases valides brillent par défaut.",
+    "diffline.medium": "Indices plus rares — les cases valides brillent et les erreurs s'affichent par défaut.",
+    "diffline.hard": "Très peu d'indices. La surbrillance commence éteinte. Déduis grâce aux liens et aux impasses.",
+    "diffline.expert": "Le moins d'indices possible. La surbrillance et les erreurs commencent éteintes.",
     "howtoTitle": "Comment jouer",
     "howtoC1T": "Forme une seule chaîne.",
     "howtoC1P": "Remplis chaque hexagone de 1 à N pour que les nombres consécutifs se touchent par un côté.",
@@ -2206,7 +2228,7 @@ var STR = {
     "howtoC3T": "Place et modifie.",
     "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre deux fois pour le remplacer, ou touche la case de nouveau pour la vider. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
     "howtoC4T": "Difficulté.",
-    "howtoC4P": "Facile et Moyen mettent les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile et Expert retirent ces guides.",
+    "howtoC4P": "Facile et Moyen commencent avec les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile et Expert commencent avec ces guides éteints. En partie libre, Afficher la surbrillance et Afficher les erreurs sont des réglages du menu. Le Défi du jour garde les mêmes aides pour tout le monde. Éteindre une aide ne change pas le score.",
     "howtoC5T": "Annuler, Effacer, Tout effacer.",
     "howtoC5P": "Annuler est toujours gratuit et rend les points du coup. Effacer vide la case sélectionnée. Tout effacer vide le plateau mais garde les nombres imprimés. Bloqué ? Indice place un nombre correct pour toi.",
     "howtoC6T": "Travaille dans les deux sens.",
@@ -2424,6 +2446,10 @@ function renderGenNote() {
     s = t("genNote", { fixed: genNoteState.fixed, links: genNoteState.links });
     if (genNoteState.fallback) s += t("genNoteFallback");
     if (genNoteState.daily) s += t("genDailySuffix");
+    s += t("genAids", {
+      glow: t(showGlow ? "aidGlowOn" : "aidGlowOff"),
+      conflicts: t(showErrors ? "aidConflictsOn" : "aidConflictsOff")
+    });
   } else {
     s = t(genNoteState.kind);
   }
@@ -2454,6 +2480,8 @@ function applyLanguage() {
   document.getElementById("menu-label").textContent = t("menu");
   document.getElementById("btn-menu").setAttribute("aria-label", t("menuAria"));
   document.getElementById("lbl-show-mistakes").textContent = t("showMistakes");
+  document.getElementById("lbl-show-glow").textContent = t("showGlow");
+  document.getElementById("aids-daily-note").textContent = t("aidsDailyNote");
   document.getElementById("lbl-sound").textContent = t("soundLabel");
   document.getElementById("lbl-draw").textContent = t("drawToggleLabel");
   document.getElementById("btn-input-tap").textContent = t("inputTap");
@@ -2811,6 +2839,7 @@ function restoreFreeSession() {
   mistakesCharged = s.mistakesCharged || 0;
   workBackward = !!s.backward;
   guideActive = isStarterPuzzle(G) && lsGet("sixways.guide.done") !== "1";
+  applyAids();
   undoStack = saneUndoStack(s.undoStack, 300);
   selectedNum = firstUnplacedNum();
   selectedCell = -1;
@@ -3027,7 +3056,7 @@ function cellLabel(cell) {
     // the clause is suppressed entirely — no guide leak.
     if (labelSetsLive && !won && cellOfNum(selectedNum) < 0) {
       if (curHints.has(cell)) label += ". " + t("cellCanHold", { n: selectedNum });
-      else if (G.diff !== "hard" && G.diff !== "expert") label += ". " + t("cellCantHold", { n: selectedNum });
+      else if (showGlow) label += ". " + t("cellCantHold", { n: selectedNum });
     }
     label += t("cellPress", { n: selectedNum });
   } else if (labelSetsLive && curBad.has(cell)) {
@@ -3321,7 +3350,7 @@ function candidateCellsFor(n) {
   // UI selection, so the glow can't desync during generation.
   var set = new Set();
   if (!G || won) return set;
-  if (G.diff === "hard" || G.diff === "expert") return set;
+  if (!showGlow) return set;
   if (cellOfNum(n) >= 0) return set;
   var prevCell = n > 1 ? cellOfNum(n - 1) : -1;
   var nextCell = n < G.N ? cellOfNum(n + 1) : -1;
@@ -3370,7 +3399,7 @@ function refresh() {
   // that paints the glow, so a badge can never disagree with the
   // board. Null whenever the guides are off (Hard/Expert) or the
   // game is won — no badge may leak guide information.
-  var guidesOn = G.diff !== "hard" && G.diff !== "expert";
+  var guidesOn = showGlow;
   var candCounts = null;
   if (guidesOn && !won) {
     candCounts = {};
@@ -3628,9 +3657,9 @@ function placeNum(num, cell, isHint) {
   if (existing !== undefined) placedByNum.delete(existing);
   placed.set(cell, num); placedByNum.set(num, cell);
   // Mistake charge, evaluated on the final placement state, once per
-  // placement event (the app's rule): non-hint, mistakes visible,
-  // and the placed cell in conflict.
-  if (!isHint && showErrors && conflicts().has(cell)) mistakesCharged++;
+  // placement event: non-hint and the placed cell in conflict.
+  // Display of conflicts does not gate the charge.
+  if (shouldChargeMistake(isHint, conflicts().has(cell))) mistakesCharged++;
   selectedCell = cell;
   ensureTimerRunning();
   setMsg("");
@@ -3966,6 +3995,12 @@ function renderWinBreakdown(parts, cleanSolve, titleIsClean) {
   var totalVal = row(t("wbScore"), String(parts.total), "wb-total");
   if (parts.bonus > 0) praiseLine(t("winParVerdict", { t: fmtTime(Math.trunc(parts.underSec) * 1000) }));
   if (cleanSolve && !titleIsClean) praiseLine(t("winCleanLine"));
+  if (mode !== "daily") {
+    praiseLine(t("winAids", {
+      glow: t(showGlow ? "aidGlowOn" : "aidGlowOff"),
+      conflicts: t(showErrors ? "aidConflictsOn" : "aidConflictsOff")
+    }));
+  }
   if (mode === "daily" && winRecord && !winWasOfficial) {
     if (winRecord.streak === 7) praiseLine(t("winStreak7"));
     else if (winRecord.streak === 30) praiseLine(t("winStreak30"));
@@ -4448,14 +4483,10 @@ function commitPuzzle(puzzle) {
   resetTimer();
   hideWin();
   document.getElementById("btn-new").disabled = false;
-  // Mistake-highlighting default comes from the NEW puzzle's
-  // difficulty, applied to every board at commit (mirrors the
-  // native app): Expert starts with it off — including
-  // Expert-to-Expert — and every other level starts with it on.
-  // Nothing about the old board is mutated while a request is
-  // still in flight.
-  showErrors = puzzle.diff !== "expert";
-  document.getElementById("chk-errors").checked = showErrors;
+  // Aids commit with the board: Daily is locked to the shipped
+  // Medium defaults; Free Play uses persisted settings or the
+  // difficulty defaults. The guided starter forces both aids on.
+  applyAids();
   pillLabel();
   buildBoard(); buildPad();
   // Never pre-select 1 — it is always a printed given. Start on the
@@ -4899,6 +4930,7 @@ function setModeChrome(next) {
   hideWin();
   closeDateMenu();
   syncPillPopup();
+  if (typeof syncAidChrome === "function") syncAidChrome();
 }
 /* Move (not copy) any stored free session into the bank: a link
    board's own progress goes to sixways.link.session, so the free
@@ -5349,6 +5381,7 @@ function setMode(next) {
   hideWin();
   closeDateMenu();
   syncPillPopup();
+  syncAidChrome();
   if (next === "daily") {
     // The outgoing clock was already frozen and banked above,
     // at tap time — Daily generation is async, and until the
@@ -5475,6 +5508,9 @@ function completeGuide() {
   if (!guideActive) return;
   guideActive = false;
   lsSet("sixways.guide.done", "1");
+  var glowWas = showGlow, errWas = showErrors;
+  applyAids();
+  if (G && (glowWas !== showGlow || errWas !== showErrors)) setTimeout(refresh, 0);
 }
 /* The guide's beats, derived fresh from the board on every
    render — the same derivation as the app's guide pill: the
@@ -6094,8 +6130,10 @@ document.getElementById("btn-gen-retry").addEventListener("click", function () {
   newGame();
 });
 document.getElementById("mistakes-pill").addEventListener("click", function () {
+  if (mode === "daily" || guideActive) return;
   document.getElementById("chk-errors").checked = true;
   showErrors = true;
+  persistFreeAids();
   refresh();
 });
 document.getElementById("btn-coach-close").addEventListener("click", function () {
@@ -6308,7 +6346,7 @@ function updateLinkCoach() {
     if (guideActive || !coachOn || coachDismissed || won || hasCompletedPuzzle()) return;
     if (lsGet("sixways.coach.linkseen") === "1") return;
     if (modalStack.length) return;
-    var hard = G.diff === "hard" || G.diff === "expert";
+    var hard = !showGlow;
     if (hard) {
       // Rule-only: the first link board this player ever meets.
       if (G.links.size) {
@@ -6734,8 +6772,54 @@ document.getElementById("btn-hint").addEventListener("click", function () {
   // The message names the destination cell (a11y fix 8).
   if (!won) setMsg("msgHintPlaced", { n: hintNum, pos: cellPosText(cell), nbrs: nbrsDesc(cell) });
 });
+function loadAidStore() {
+  return parseAidStore(lsGet(AID_STORE_KEY));
+}
+function persistFreeAids() {
+  if (mode === "daily" || guideActive || !G) return;
+  var store = loadAidStore();
+  store[G.diff] = { glow: !!showGlow, conflicts: !!showErrors };
+  lsSet(AID_STORE_KEY, serializeAidStore(store));
+}
+function applyAids() {
+  var aids = resolveAids({
+    mode: mode,
+    diff: G ? G.diff : "medium",
+    store: loadAidStore(),
+    guideActive: !!guideActive
+  });
+  showGlow = !!aids.glow;
+  showErrors = !!aids.conflicts;
+  var glowChk = document.getElementById("chk-glow");
+  var errChk = document.getElementById("chk-errors");
+  if (glowChk) glowChk.checked = showGlow;
+  if (errChk) errChk.checked = showErrors;
+  syncAidChrome();
+}
+function syncAidChrome() {
+  var daily = mode === "daily";
+  var locked = daily || !!guideActive;
+  var rowGlow = document.getElementById("row-glow");
+  var rowErr = document.getElementById("row-errors");
+  var note = document.getElementById("aids-daily-note");
+  if (rowGlow) rowGlow.hidden = daily;
+  if (rowErr) rowErr.hidden = daily;
+  if (note) note.hidden = !daily;
+  var glowChk = document.getElementById("chk-glow");
+  var errChk = document.getElementById("chk-errors");
+  if (glowChk) glowChk.disabled = locked;
+  if (errChk) errChk.disabled = locked;
+}
+document.getElementById("chk-glow").addEventListener("change", function (ev) {
+  if (mode === "daily" || guideActive) { applyAids(); return; }
+  showGlow = ev.target.checked;
+  persistFreeAids();
+  refresh();
+});
 document.getElementById("chk-errors").addEventListener("change", function (ev) {
+  if (mode === "daily" || guideActive) { applyAids(); return; }
   showErrors = ev.target.checked;
+  persistFreeAids();
   refresh();
 });
 document.getElementById("chk-sound").checked = soundOn;
@@ -6946,10 +7030,8 @@ function drawCommit() {
     placed.set(c, num); placedByNum.set(num, c);
   });
   var lastNum = st.nums.get(cellsToPlace[cellsToPlace.length - 1]);
-  if (showErrors) {
-    var conf = conflicts();
-    if (cellsToPlace.some(function (c) { return conf.has(c); })) mistakesCharged++;
-  }
+  var conf = conflicts();
+  if (shouldChargeDrawStroke(cellsToPlace.some(function (c) { return conf.has(c); }))) mistakesCharged++;
   selectedCell = cellsToPlace[cellsToPlace.length - 1];
   ensureTimerRunning();
   setMsg("");
