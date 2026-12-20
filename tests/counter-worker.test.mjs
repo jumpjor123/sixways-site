@@ -21,7 +21,7 @@ const EVENTS = documentedEvents();
 describe("counter worker validation", () => {
   it("rejects unknown event names with 400 and records nothing", async () => {
     const env = makeEnv();
-    for (const name of ["", "nope", "win_36_easy", "src_visit_tiktok", "c1r_play", "VISIT"]) {
+    for (const name of ["", "nope", "win_36_easy", "src_visit_tiktok", "c1r_play", "c1v2_play", "c1v2_dismiss_c", "VISIT"]) {
       const res = await countBeacon(worker, env, name);
       assert.equal(res.status, 400, "expected 400 for " + JSON.stringify(name));
     }
