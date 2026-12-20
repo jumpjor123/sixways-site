@@ -26,7 +26,8 @@ buckets per event name, nothing else:
 | `store_apple` / `store_google` / `store_tester` | which door a `store` click went through |
 | `src_<page>_<bucket>` | coarse source of an arrival (`visit`/`playpage`/`test`/`shared` × reddit/youtube/instagram/x/search/direct/share/other) |
 | `player_new` / `player_returning` | one per browser per day on `/play`, from a date that stays on the device |
-| `c1r_*` | the C1 restart's arm-tagged events, plus `c1r_dismiss_t` |
+| `c1r_*` | the 19 Dec C1 restart's arm-tagged events, plus `c1r_dismiss_t` — archived by disuse |
+| `c1v2_*` | the live C1 run (20 Dec copy restart): arm-tagged play/show/store/share, plus `c1v2_dismiss_t` |
 | `test_beacon` | our own verification fires, so a proof never has to pollute a real event |
 
 The vitals events (added 2026-12-05) carry ONLY the bucket name —
@@ -94,6 +95,32 @@ C1 restarted the same day under a fresh namespace (`c1r_*`) and a fresh
 arm roll, so no date arithmetic can pull pre-fix data into the readout.
 `c1_*` stays in place, archived by disuse. The dismissal key didn't
 change: "Not now" was promised as permanent.
+
+## The 2026-12-20 C1 copy restart (`c1v2_*`)
+
+The treatment copy changed the next day, because the old prompt wasn't
+true: it claimed "this board saved", and a won free board clears its
+session. The new copy says what the board was, names the one-time
+unlock where it promises the 60/90 boards, and invites a Daily Race
+challenge. Mixing two prompts into one readout would have made the
+result unreadable in a different way, so the experiment restarted
+again: fresh namespace `c1v2_*` (dismissal included, as
+`c1v2_dismiss_t`) and a fresh arm key (`sixways.c1v2.arm`), which
+re-randomizes returning players. `c1_*` and `c1r_*` stay allowlisted
+and archived by disuse — don't sum them into a v2 readout, and don't
+treat the 19–20 Dec `c1r_*` days as a baseline for the new copy.
+
+The dismissal key on the device (`sixways.c1.dismissed`) still hasn't
+changed, for the same reason as before. The button now says "Skip"
+(« Passer ») rather than "Not now", precisely because dismissal is
+permanent and "not now" implied a later ask. One consequence is worth
+knowing when the readout comes: anyone who dismissed an earlier run
+can land in v2 treatment and will never see the prompt, so treatment
+exposure is very slightly diluted. That's the price of keeping the
+promise, and it's small.
+
+The Worker has to be redeployed with the new names before the site
+change goes live, or the first v2 beacons answer 400 and are dropped.
 
 ## Source buckets and tagged links
 
@@ -163,12 +190,14 @@ untagged because they're frozen, which is why `share` is inferred.
 - Rate and abuse: the allowlist is the intake gate. Unknown names,
   including crafted start labels such as `play_36_easy_extra` or
   `play_48_hard`, answer 400 and record nothing. Extra query
-  parameters are ignored. There is no per-visitor rate limit,
-  because that would require reading an IP address or setting an
-  identifier, which this counter refuses to do. A flood can only
-  inflate a daily aggregate. Cloudflare-level rate limits, if
-  wanted, are a maintainer deploy choice and are out of scope for
-  this code.
+  parameters are ignored. Writes are POST-only, and a browser that
+  labels the beacon as cross-site gets 403. There is no per-visitor
+  rate limit in this code, because that would require reading an IP
+  address or setting an identifier, which this counter refuses to
+  do. A flood of scripted POSTs can only inflate a daily aggregate.
+  A Cloudflare rule in front of `/api/count` would be a maintainer
+  deploy choice and needs a privacy-wording decision first, because
+  edge rate limiting keys on the IP address.
 
 ## Why this exists as a separate service
 
@@ -224,7 +253,12 @@ Counts live in D1, one row per UTC day and event.
 
 ## API
 
-- `POST /api/count?e=visit|play|store` → `204` (GET also accepted).
-  Any other event name → `400`.
+- `POST /api/count?e=visit|play|store` → `204`. Writes are POST-only
+  (`405` otherwise), and the Worker answers `403` when a browser
+  labels the beacon as cross-site. Any other event name → `400`.
+  This isn't a rate limit: scripted POSTs still count, and a real
+  limit would be a Cloudflare rule in front of `/api/count`, which
+  needs a privacy-wording decision first because edge rate
+  limiting keys on the IP address the counter promises not to use.
 - `GET /api/counts` → the JSON above, `Cache-Control: no-store`,
   readable cross-origin only from `https://sixways.app`.

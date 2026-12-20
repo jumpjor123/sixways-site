@@ -1,0 +1,63 @@
+name: deploy site
+
+# Publish-only Pages deployment. The artifact comes from the
+# explicit allowlist in tools/publish-site.mjs, never from the
+# repository root: root publishing served the internal docs, the
+# counter Worker, the tools, and the tests at sixways.app.
+#
+# This workflow only takes effect once Settings -> Pages -> Build
+# and deployment -> Source reads "GitHub Actions". Merging the
+# workflow first and flipping the source second is the safe order,
+# and it does mean the run triggered by that merge itself fails at
+# the deploy step while Pages is still in legacy mode. Dispatch
+# this workflow again after the flip; legacy publishing keeps
+# serving the site until the first successful deployment lands.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time, and never cancel one halfway through:
+# a queued push waits rather than leaving the site between builds.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      # The allowlist tests are part of the suite, so a deploy
+      # can't outrun them even if a commit reaches main some other
+      # way than a reviewed pull request.
+      - run: npm test
+      - run: node tools/publish-site.mjs _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          # Load-bearing: the action excludes dotfiles by default,
+          # which would silently drop .well-known/ and break
+          # universal links and Android app links. The directory
+          # holds only the allowlist, so including hidden files
+          # here can't leak .github/ or anything else.
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

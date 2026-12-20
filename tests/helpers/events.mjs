@@ -46,7 +46,10 @@ export const PLAIN_EVENTS = [
   "player_new", "player_returning", "test_beacon",
   "c1r_play_c", "c1r_play_t", "c1r_show_c", "c1r_show_t",
   "c1r_store_c", "c1r_store_t", "c1r_share_c", "c1r_share_t",
-  "c1r_dismiss_t"
+  "c1r_dismiss_t",
+  "c1v2_play_c", "c1v2_play_t", "c1v2_show_c", "c1v2_show_t",
+  "c1v2_store_c", "c1v2_store_t", "c1v2_share_c", "c1v2_share_t",
+  "c1v2_dismiss_t"
 ];
 
 export function documentedEvents() {
