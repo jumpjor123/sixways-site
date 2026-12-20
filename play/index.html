@@ -1619,16 +1619,19 @@ function freePoolEligibleIndices(side, diff) {
      Tier 2 keeps the session exclusion and drops the recent one,
      so a session still never repeats itself while it can avoid it.
      Tier 3 (the session has dealt the whole cell) allows the cell
-     again, minus the board dealt most recently. */
-  for (var j = 0; j < n; j++) if (!session || !session.has(j)) out.push(j);
-  if (out.length) return out;
+     again. Either tier holds back the board dealt most recently
+     whenever an alternative exists — in tier 2 that board came
+     from a previous session, so the session set alone would not
+     stop an immediate repeat across the boundary. */
   var last = recent.length ? recent[recent.length - 1] : -1;
-  for (var k = 0; k < n; k++) if (n === 1 || k !== last) out.push(k);
+  for (var j = 0; j < n; j++) if (!session || !session.has(j)) out.push(j);
+  if (!out.length) for (var k = 0; k < n; k++) out.push(k);
+  if (out.length > 1 && out.indexOf(last) !== -1) out.splice(out.indexOf(last), 1);
   return out;
 }
 /* Deal one Free Play board from the pool for these settings, or
-   null when the pool cannot serve (no cell, or the no-repeat
-   window is exhausted). The pick is uniform over the eligible
+   null only when the pool has no cell for these settings;
+   exhaustion recycles inside freePoolEligibleIndices. The pick is uniform over the eligible
    indices from the CSPRNG seed source. */
 function dealFromFreePool(side, diff) {
   var key = side + "-" + diff;

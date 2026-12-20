@@ -31,10 +31,12 @@ test("6-expert shape (75 boards, recent-100): exhaustion recycles, never empties
   // Every board in the persistent recent list, fresh session. The old
   // policy returned [] here forever, because the recent list only
   // slides on a pool deal.
-  assert.deepEqual(eligible({ n: 75, recent: range(75) }), range(75));
+  // 74, not 75: board 74 was dealt most recently (last session), so
+  // recycling must not serve it again immediately.
+  assert.deepEqual(eligible({ n: 75, recent: range(75) }), range(74));
 });
 test("tier 2 keeps the session exclusion", () => {
-  assert.deepEqual(eligible({ n: 75, recent: range(75), session: [0, 1, 2] }), range(75).slice(3));
+  assert.deepEqual(eligible({ n: 75, recent: range(75), session: [0, 1, 2] }), range(74).slice(3));
 });
 test("tier 3: session dealt the whole cell, only the last board is held back", () => {
   const out = eligible({ n: 75, recent: [...range(74), 74], session: range(75) });
@@ -43,4 +45,8 @@ test("tier 3: session dealt the whole cell, only the last board is held back", (
 });
 test("absent cell still returns empty (generator remains the only path)", () => {
   assert.deepEqual(eligible({ n: 0 }), []);
+});
+
+test("single-board cell still deals (no alternative to hold back for)", () => {
+  assert.deepEqual(eligible({ n: 1, recent: [0], session: [0] }), [0]);
 });
