@@ -67,7 +67,7 @@ describe("malformed board codes", () => {
   }
 
   it("rejects an unknown future version cleanly", () => {
-    const P = (((4 * 2 + 0) * 4 + 0) * 4 + 1) * 4294967296 + 42;
+    const P = (((5 * 2 + 0) * 4 + 0) * 4 + 1) * 4294967296 + 42;
     let x = P;
     const digits = [];
     for (let i = 7; i >= 0; i--) { digits[i] = x % 32; x = Math.floor(x / 32); }
