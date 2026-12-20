@@ -10,7 +10,7 @@
    parity port).
 
    This sheet ports the Android app's proven landscape
-   arrangement (the app patch layer's layout.fill.css, Jordan's
+   arrangement (the app patch layer's layout.fill.css, the
    vc15/vc16 design) to the web page at the same band:
      - the mode switch and the HUD stats ride in the header row
        (relocated by web-landscape.js, which wraps placeHud);
