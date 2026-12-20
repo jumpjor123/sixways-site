@@ -94,6 +94,22 @@ const SRC_EVENTS = [];
   SRC_BUCKETS.forEach(function (b) { SRC_EVENTS.push("src_" + p + "_" + b); });
 });
 
+// Coarse game-start counts (proposal): one event per Free Play
+// start, named play_<size>_<tier> for 36/60/90 × easy/medium/hard/
+// expert. Daily Race starts stay on the existing play_daily name.
+// The beacon still carries only the event name — never a board,
+// never a time, never an identifier. Built programmatically so the
+// 12 names cannot drift by a typo; worker.js and server.js build
+// the identical list.
+const START_SIZES = [36, 60, 90];
+const START_DIFFS = ["easy", "medium", "hard", "expert"];
+const START_EVENTS = [];
+START_SIZES.forEach(function (n) {
+  START_DIFFS.forEach(function (d) {
+    START_EVENTS.push("play_" + n + "_" + d);
+  });
+});
+
 const EVENTS = ["visit", "play", "complete", "store", "test", "shared", "share",
   // C1 experiment (STAGED on branch c1-winscreen-prompt, NOT LIVE):
   // arm-tagged twins of play / win-card exposure / store / share.
@@ -131,7 +147,7 @@ const EVENTS = ["visit", "play", "complete", "store", "test", "shared", "share",
   // counts — "Not now" was permanent, and the restart honors it.
   "c1r_play_c", "c1r_play_t", "c1r_show_c", "c1r_show_t",
   "c1r_store_c", "c1r_store_t", "c1r_share_c", "c1r_share_t",
-  "c1r_dismiss_t"].concat(WIN_EVENTS, SRC_EVENTS);
+  "c1r_dismiss_t"].concat(WIN_EVENTS, SRC_EVENTS, START_EVENTS);
 const READ_ORIGIN = "https://sixways.app";
 
 function today() {
