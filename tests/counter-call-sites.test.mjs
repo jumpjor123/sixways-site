@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoPath } from "./helpers/repo.mjs";
-import { documentedEvents, buildWinEvents, WIN_BUCKETS, SRC_PAGES, SRC_BUCKETS } from "./helpers/events.mjs";
+import { documentedEvents, buildWinEvents, buildStartEvents, WIN_BUCKETS, SRC_PAGES, SRC_BUCKETS, START_SIZES, START_DIFFS } from "./helpers/events.mjs";
 
 const ALLOWED = new Set(documentedEvents());
 
@@ -93,6 +93,27 @@ describe("counter allowlist covers static call sites", () => {
       for (const b of SRC_BUCKETS) assert.ok(ALLOWED.has("src_" + page + "_" + b));
     }
     assert.deepEqual(new Set(WIN_BUCKETS), new Set(["lt60", "60to120", "120to300", "300to600", "gt600"]));
+  });
+
+  it("play start templates stay inside the documented size and difficulty sets", () => {
+    const startEvents = new Set(buildStartEvents());
+    assert.equal(startEvents.size, 12);
+    for (const e of startEvents) assert.ok(ALLOWED.has(e), e);
+    assert.match(playHtml, /SixwaysCount\("play_" \+ n \+ "_" \+ d\)/);
+    assert.match(playHtml, /SixwaysCount\("play_daily"\)/);
+    assert.equal(/SixwaysCount\("play_daily_"/.test(playHtml), false);
+    for (const n of START_SIZES) {
+      for (const d of START_DIFFS) {
+        assert.ok(ALLOWED.has("play_" + n + "_" + d));
+      }
+    }
+  });
+
+  it("countPlayStart is the single start gate used by tap and draw", () => {
+    assert.match(playHtml, /function countPlayStart\(/);
+    const calls = playHtml.match(/countPlayStart\(\)/g) || [];
+    assert.ok(calls.length >= 2, "expected tap and draw call sites");
+    assert.equal(/if \(!window\.__swPlayFired\) \{ window\.__swPlayFired = true; if \(window\.SixwaysCount\) window\.SixwaysCount\("play"\)/.test(playHtml), false);
   });
 });
 
