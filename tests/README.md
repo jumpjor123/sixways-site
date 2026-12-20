@@ -6,7 +6,8 @@ Run from the repository root:
 npm test
 ```
 
-The suite uses Node's built-in test runner and `node:sqlite`. It does not
+The suite uses Node's built-in test runner and `node:sqlite` (Node 24+
+release candidate). It does not
 call the live counter, does not change production files, and does not add
 a deploy or build step.
 

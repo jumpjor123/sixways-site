@@ -64,8 +64,8 @@
       // URL — board code, source tag and all — in the Referer
       // header of a request whose whole point is carrying nothing
       // but an event name, and sendBeacon can't set a referrer
-      // policy. The Worker never reads headers, but the promise
-      // shouldn't depend on that. A browser without fetch simply
+      // policy. The Worker never reads the IP, user agent or
+      // referrer, but the promise shouldn't depend on that. A browser without fetch simply
       // doesn't count, which is the right trade.
       if (window.fetch) {
         fetch(url, { method: "POST", keepalive: true, referrerPolicy: "no-referrer" })

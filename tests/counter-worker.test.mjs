@@ -43,11 +43,47 @@ describe("counter worker validation", () => {
     }
   });
 
-  it("accepts GET beacons as well as POST", async () => {
+  it("refuses GET writes, so an image tag elsewhere can't count", async () => {
     const env = makeEnv();
-    const res = await countBeacon(worker, env, "test_beacon", "GET");
-    assert.equal(res.status, 204);
-    assert.equal(env.DB.count(utcDay(), "test_beacon"), 1);
+    for (const method of ["GET", "PUT", "DELETE"]) {
+      const res = await countBeacon(worker, env, "test_beacon", method);
+      assert.equal(res.status, 405, method);
+    }
+    assert.deepEqual(env.DB.snapshot(), []);
+  });
+
+  it("refuses beacons a browser labels cross-site, and only those", async () => {
+    const env = makeEnv();
+    const beacon = (headers, url = "https://sixways.app/api/count?e=test_beacon") =>
+      worker.fetch(new Request(url, { method: "POST", headers }), env, {});
+
+    assert.equal((await beacon({ Origin: "https://elsewhere.example" })).status, 403);
+    assert.equal((await beacon({ "Sec-Fetch-Site": "cross-site" })).status, 403);
+    assert.equal((await beacon({
+      Origin: "https://elsewhere.example", "Sec-Fetch-Site": "cross-site"
+    })).status, 403);
+    assert.deepEqual(env.DB.snapshot(), [], "a refused beacon records nothing");
+
+    // What the shipped clients actually send, plus the shapes that
+    // must keep working: no label at all (our verification beacons),
+    // the www name, and the documented off-origin counter host.
+    assert.equal((await beacon({
+      Origin: "https://sixways.app", "Sec-Fetch-Site": "same-origin"
+    })).status, 204);
+    assert.equal((await beacon({})).status, 204);
+    assert.equal((await beacon({ Origin: "https://www.sixways.app" })).status, 204);
+    assert.equal((await beacon(
+      { Origin: "https://sixways.app", "Sec-Fetch-Site": "same-site" },
+      "https://counter.sixways.app/api/count?e=test_beacon"
+    )).status, 204);
+    // The other documented off-origin shape: workers.dev shares no
+    // registrable domain with the site, so an honest beacon arrives
+    // labelled cross-site. Origin has to outrank that label.
+    assert.equal((await beacon(
+      { Origin: "https://sixways.app", "Sec-Fetch-Site": "cross-site" },
+      "https://sixways-counter.example.workers.dev/api/count?e=test_beacon"
+    )).status, 204);
+    assert.equal(env.DB.count(utcDay(), "test_beacon"), 5);
   });
 
   it("answers 500 when the D1 write fails, rather than a lying 204", async () => {
