@@ -6817,6 +6817,25 @@ function drawNextNum() {
   var st = drawStroke;
   return st.anchorNum + st.dir * (st.trailNums + 1);
 }
+/* Which way a stroke starting on num runs. The working-direction
+   toggle decides whenever that side is open — the stroke used to
+   prefer forward unconditionally, so 36 -> 1 changed nothing in
+   Draw unless the next number was already on the board, while Tap
+   honoured the toggle all along. When the chosen side is sealed
+   (its number already placed or printed, or off the end) the
+   stroke falls back to the open side, mirroring what forward
+   mode always did at the top number; 0 means neither side is
+   open and the press is not a draw at all. */
+function drawStrokeDir(num) {
+  var open = function (d) {
+    var n = num + d;
+    return n >= 1 && n <= G.N && cellOfNum(n) === -1;
+  };
+  var want = backwardEffective() ? -1 : 1;
+  if (open(want)) return want;
+  if (open(-want)) return -want;
+  return 0;
+}
 function drawRenderTrail() {
   var old = document.getElementById("trail-g");
   if (old) old.remove();
@@ -6956,9 +6975,7 @@ svg.addEventListener("pointerdown", function (ev) {
   if (cell < 0) return;
   var num = G.givens.has(cell) ? G.givens.get(cell) : placed.get(cell);
   if (num === undefined) return; // strokes start on a placed number
-  var dir = 0;
-  if (num + 1 <= G.N && cellOfNum(num + 1) === -1) dir = 1;
-  else if (num - 1 >= 1 && cellOfNum(num - 1) === -1) dir = -1;
+  var dir = drawStrokeDir(num);
   if (!dir) return;
   ev.preventDefault();
   try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* capture is a nicety */ }
