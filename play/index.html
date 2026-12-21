@@ -6871,14 +6871,24 @@ function drawExtend(cell) {
   }
   var head = drawHeadCell();
   if (cell === head) return;
-  var next = drawNextNum();
-  if (next < 1 || next > G.N) return;
+  // The number is read per push, not once per pointermove: a
+  // fast swipe lays several cells in one call, and a closed-over
+  // `next` stamped every one of them with the same number. The
+  // range is re-checked on every push for the same reason.
+  // An empty cell also refuses a number that is a printed given
+  // elsewhere — that number is already on the board, and a second
+  // copy corrupts cellOfNum() and conflicts(). The stroke may
+  // only reach it by locking through the given's own cell, which
+  // is what Tap mode's fixed-number refusal means here. Mirrors
+  // the native session's tryCell.
   var tryCell = function (c) {
+    var next = drawNextNum();
+    if (next < 1 || next > G.N) return false;
     if (G.givens.has(c)) {
       if (G.givens.get(c) === next) { st.trail.push(c); st.nums.set(c, next); st.trailNums++; return true; }
       return false;
     }
-    if (placed.has(c) || st.nums.has(c)) return false;
+    if (placed.has(c) || st.nums.has(c) || G.givenByNum.has(next)) return false;
     st.trail.push(c); st.nums.set(c, next); st.trailNums++; return true;
   };
   if (G.cells[head].nbrs.indexOf(cell) >= 0) { tryCell(cell); return; }
