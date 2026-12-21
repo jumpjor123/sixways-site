@@ -3,7 +3,7 @@
    No DOM or browser references: this module runs in the web page, in a
    Web Worker, under Node for verification, and is the shared core a
    future Android (Capacitor) build will reuse.
-   Extracted verbatim from the original web build (rikudo-app/www);
+   Extracted verbatim from the original web build;
    behaviour, constants and generation are unchanged. */
 "use strict";
 /* ================= Grid ================= */
@@ -602,7 +602,13 @@ function fallbackFromPath(cells, path, side, diffKey) {
 function buildFallbackPuzzle(side, diffKey, budget) {
   var cells = buildGrid(side);
   var bundled = bundledPath(side, cells);
-  if (bundled) return fallbackFromPath(cells, bundled, side, diffKey);
+  // The bundled path is one fixed path per size, so serving it as
+  // found would serve the same solution every time this floor is
+  // reached. Backbite randomisation keeps it Hamiltonian (and the
+  // all-links floor unique by construction) without that repeat.
+  // The seeded chain does NOT come through here: its floor keeps
+  // the bundled path exactly, because codes depend on it.
+  if (bundled) return fallbackFromPath(cells, randomisePathBackbite(cells, bundled, unseededRNG()), side, diffKey);
   // Backstop only (bundled data failed validation): the search is
   // bounded by the caller's budget — the generator's own when
   // called from generate(), a fresh 10-second budget when the
@@ -614,7 +620,7 @@ function buildFallbackPuzzle(side, diffKey, budget) {
     var cells2 = buildGrid(side);
     var path = hamiltonianPath(cells2, b);
     if (!path) continue;
-    return fallbackFromPath(cells2, path, side, diffKey);
+    return fallbackFromPath(cells2, randomisePathBackbite(cells2, path, unseededRNG()), side, diffKey);
   }
   return null;
 }
@@ -633,8 +639,13 @@ function generate(side, diffKey) {
     if (budget.isStopped()) break;
     var cells = buildGrid(side);
     var N = cells.length;
-    var path = hamiltonianPath(cells, budget);
-    if (!path) continue;
+    var foundPath = hamiltonianPath(cells, budget);
+    if (!foundPath) continue;
+    // Erase the path-finder's fingerprint before carving (see the
+    // backbite section): the Warnsdorff search almost never
+    // backtracks, so an unrandomised solution teaches the player
+    // the search heuristic instead of the puzzle.
+    var path = randomisePathBackbite(cells, foundPath, unseededRNG());
     var solution = new Map(), solByNum = new Array(N + 1);
     path.forEach(function (cell, i) { solution.set(cell, i + 1); solByNum[i + 1] = cell; });
 
@@ -693,10 +704,7 @@ function generate(side, diffKey) {
         for (var ei = 0; ei < extra.length && addedC < 3; ei++) {
           if (!givens.has(extra[ei])) { addGiven(extra[ei]); addedC++; }
         }
-        var addedLinkC = false;
-        for (var pj = 0; pj < pathEdges.length; pj++) {
-          if (!links.has(pathEdges[pj])) { links.add(pathEdges[pj]); addedLinkC = true; break; }
-        }
+        var addedLinkC = addRepairLink(pathEdges, links, unseededBelow);
         if (addedC === 0 && !addedLinkC) break;
         continue;
       }
@@ -719,8 +727,7 @@ function generate(side, diffKey) {
         }
       }
       if (!fixed) {
-        var addedL = false;
-        for (var pe = 0; pe < pathEdges.length; pe++) if (!links.has(pathEdges[pe])) { links.add(pathEdges[pe]); addedL = true; break; }
+        var addedL = addRepairLink(pathEdges, links, unseededBelow);
         if (!addedL) break repairLoop;
       }
     }
@@ -843,13 +850,122 @@ function seededDfs(cells, search, rng, cell, budget) {
   return false;
 }
 
+
+/* ============ New generation: erasing the path-finder's fingerprint ============
+   The DFS above sorts candidates by onward degree (Warnsdorff's
+   rule) and almost never has to backtrack, so the search heuristic
+   is printed into the solution: measured on the shipped pool, the
+   next cell is a minimum-degree neighbour at essentially every
+   choice point, where a uniform Hamiltonian path gives roughly
+   seven in ten. A player who internalises "it dives into the
+   pocket first" is solving the generator, not the board, and no
+   difficulty metric that only looks at the board can see that.
+
+   The fix for NEW boards is to randomise the path after finding it.
+   A backbite move takes one end of the path, joins it to a
+   neighbour already on the path, and reverses the segment between
+   them; the result is still a Hamiltonian path, so carving and
+   proving downstream are unchanged. Two details make the chain
+   target uniform paths rather than merely "different" ones:
+
+   - The neighbour is drawn from ALL of the endpoint's neighbours.
+     Drawing the path neighbour itself is a no-op proposal, and
+     excluding it (the obvious shortcut) biases endpoints toward
+     high-degree cells.
+   - Proposal odds are not symmetric, because the two endpoints of
+     a move can have different degrees. The Metropolis-Hastings
+     accept step (accept with probability deg(old)/deg(new),
+     capped at 1) corrects that. Without it, border starts land
+     well under the uniform share.
+
+   Step count: edge overlap with the starting path reaches its
+   stationary value by about 8 proposals per cell at every size,
+   and the Warnsdorff / straight-run / border shares settle sooner
+   than that. 32 per cell keeps a fourfold margin for a few
+   milliseconds, which is nothing next to carving and proving.
+
+   Nothing here runs on the legacy seeded chain. generateSeeded,
+   generateSeededV2 and generateDaily keep the paths their codes
+   and days have always named; only the opt-in new-generation
+   functions below (and the unseeded generate(), whose boards no
+   code names) randomise. */
+var BACKBITE_STEPS_PER_CELL = 32;
+function randomisePathBackbite(cells, path, rng, steps) {
+  var N = path.length;
+  var out = path.slice();
+  if (N < 4) return out;
+  var proposals = steps != null ? steps : BACKBITE_STEPS_PER_CELL * N;
+  var pos = new Int32Array(N);
+  out.forEach(function (c, i) { pos[c] = i; });
+  function reverse(a, b) {
+    while (a < b) {
+      var x = out[a], y = out[b];
+      out[a] = y; out[b] = x; pos[y] = a; pos[x] = b;
+      a++; b--;
+    }
+  }
+  for (var s = 0; s < proposals; s++) {
+    var tail = detNextBelow(rng, 2) === 0;
+    var end = tail ? out[N - 1] : out[0];
+    var nbrs = cells[end].nbrs;
+    var join = nbrs[detNextBelow(rng, nbrs.length)];
+    var i = pos[join];
+    if (tail ? i === N - 2 : i === 1) continue; // the path neighbour: no-op proposal
+    var newEnd = tail ? out[i + 1] : out[i - 1];
+    var accept = Math.min(1, nbrs.length / cells[newEnd].nbrs.length);
+    if (detUnitDouble(rng) >= accept) continue;
+    if (tail) reverse(i + 1, N - 1); else reverse(0, i - 1);
+  }
+  return out;
+}
+// A path for new generation: the seeded search finds one quickly,
+// then backbite moves wash the search heuristic out of it. The
+// draws come from the caller's stream, so a new-generation seed
+// still reproduces its own board — it just isn't a legacy board,
+// and must never be stamped with a legacy share-code version.
+function randomisedSeededHamiltonianPath(cells, rng, budget) {
+  var path = seededHamiltonianPath(cells, rng, budget);
+  if (!path) return null;
+  return randomisePathBackbite(cells, path, rng);
+}
+function unseededRNG() {
+  return makeSeededRNG((BigInt(Math.floor(Math.random() * 4294967296)) << 32n) |
+    BigInt(Math.floor(Math.random() * 4294967296)));
+}
+function unseededBelow(bound) { return Math.floor(Math.random() * bound); }
+
+// One repair link. With a draw function the link is a uniform pick
+// from the path edges that aren't linked yet; scanning from number
+// 1 and taking the first missing edge instead clusters diamonds at
+// low numbers, which players can learn ("a diamond probably means
+// low numbers"). A null draw is that legacy scan, kept only
+// because existing codes regenerate through it.
+function addRepairLink(pathEdges, links, randomBelow) {
+  if (!randomBelow) {
+    for (var i = 0; i < pathEdges.length; i++) {
+      if (!links.has(pathEdges[i])) { links.add(pathEdges[i]); return true; }
+    }
+    return false;
+  }
+  var missing = pathEdges.filter(function (ek) { return !links.has(ek); });
+  if (!missing.length) return false;
+  links.add(missing[randomBelow(missing.length)]);
+  return true;
+}
+
 /* ============ Phase 2: seeded carve-and-prove ============ */
 // PuzzleGenerator.carveAndProve with the seeded stream: identical
 // structure to generate()'s carve above, with every shuffle drawn
 // from the day's RNG instead of Math.random, and an unlimited
 // budget — the daily board may depend only on deterministic node
 // caps, never on wall-clock time.
-function carveAndProveSeeded(cells, path, side, diffKey, rng, isFallback, budget) {
+function carveAndProveSeeded(cells, path, side, diffKey, rng, isFallback, budget, options) {
+  // options.randomRepairLinks is the NEW-generation lane only.
+  // Without it this function is the frozen legacy chain, down to
+  // which random draws it makes: existing share codes and dailies
+  // regenerate cell-for-cell, and a golden test pins that.
+  var repairLinkDraw = (options && options.randomRepairLinks)
+    ? function (bound) { return detNextBelow(rng, bound); } : null;
   var spec = DIFFS[diffKey];
   var N = cells.length;
   var cap = Math.max(150000, spec.cap - (side - 4) * 125000);
@@ -893,10 +1009,7 @@ function carveAndProveSeeded(cells, path, side, diffKey, rng, isFallback, budget
       for (var ei = 0; ei < extra.length && addedC < 3; ei++) {
         if (!givens.has(extra[ei])) { addGiven(extra[ei]); addedC++; }
       }
-      var addedLinkC = false;
-      for (var pj = 0; pj < pathEdges.length; pj++) {
-        if (!links.has(pathEdges[pj])) { links.add(pathEdges[pj]); addedLinkC = true; break; }
-      }
+      var addedLinkC = addRepairLink(pathEdges, links, repairLinkDraw);
       if (addedC === 0 && !addedLinkC) break;
       continue;
     }
@@ -917,8 +1030,7 @@ function carveAndProveSeeded(cells, path, side, diffKey, rng, isFallback, budget
       }
     }
     if (!fixed) {
-      var addedL = false;
-      for (var pe = 0; pe < pathEdges.length; pe++) if (!links.has(pathEdges[pe])) { links.add(pathEdges[pe]); addedL = true; break; }
+      var addedL = addRepairLink(pathEdges, links, repairLinkDraw);
       if (!addedL) break repairLoop;
     }
   }
@@ -988,18 +1100,23 @@ function generateSeededChain(side, diffKey, streamSeed, budget, seed32) {
 // PuzzleGenerator.generateDaily: seeded pipeline, unlimited budget,
 // seeded bundled-path carve, then the by-construction floor.
 function generateDaily(day) {
-  if (day >= DAILY_POOL_CUTOVER_DAY) {
+  if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY) {
     var rec = dailyPoolRecord(day);
     if (rec) return boardFromDailyPoolRecord(rec);
-    if (dailyPoolByDay && day <= DAILY_POOL_LAST_DAY &&
-        typeof console !== "undefined" && console.warn) {
-      // In-range miss with a pool loaded: the bundled data is
-      // corrupt. Fall back to the v2 derivation for this day and
-      // say so — never serve a floor board silently (SPEC §7).
-      console.warn("Sixways daily pool: no record for day " + day + " — v2 derivation fallback");
+    // A pool day IS its bundled record — there is no second
+    // board for it. Deriving the v2 board here (the old
+    // "pre-pool behaviour") silently dealt a different puzzle
+    // from everyone else's, recorded a streak on it, and then
+    // minted a v3 share code that opens the pool board, not the
+    // one played. Null instead: every caller already turns a
+    // null daily into the visible Daily error state, and the
+    // retry refetches the pool (21 Dec 2026 sweep).
+    if (typeof console !== "undefined" && console.warn) {
+      console.warn("Sixways daily pool: no verified record for day " + day + " — refusing to derive a substitute");
     }
-    return generateDailyV2(day);
+    return null;
   }
+  if (day > DAILY_POOL_LAST_DAY) return generateDailyV2(day);
   if (day >= DAILY_V2_CUTOVER_DAY) return generateDailyV2(day);
   var p = generateSeededChain(DAILY_SIDE, DAILY_DIFF, dailySeed(day), null, null);
   if (p) p.version = 1;
@@ -1013,14 +1130,16 @@ function generateDaily(day) {
    a pool day is a lookup — no generator run, no solver search.
    Routing: day < 5 v1 derivation, 5..61 v2 derivation, 62..792 pool
    lookup, > 792 v2 derivation (the designed post-horizon path). An
-   in-range lookup miss while a pool is loaded is data corruption:
-   generateDaily falls back to the v2 derivation and logs — never a
-   silent floor board. The pool file's integrity (SHA-256 over the
+   in-range lookup miss — a failed fetch, a bad hash, corrupt data —
+   returns null: the pool record is the only board a pool day has,
+   and a derived substitute under its v3 code would be a different
+   puzzle from everyone else's. The pool file's integrity (SHA-256 over the
    canonical days payload) is verified by whoever loads it (the page
    loader, the harness) before setDailyPool is called; setDailyPool
    itself validates the file's structure and refuses a malformed
    pool, leaving any previous state untouched. With no pool loaded,
-   generateDaily is exactly the pre-pool behaviour on every day. */
+   derived days behave exactly as they did before the pool; pool
+   days wait for their pool or fail visibly. */
 var DAILY_POOL_CUTOVER_DAY = 62;
 var DAILY_POOL_LAST_DAY = 792;
 var dailyPoolByDay = null;
@@ -1454,7 +1573,22 @@ function linkKeyCmp(a, b) {
   return (pa[0] - pb[0]) || (pa[1] - pb[1]);
 }
 
-function v2PostProcess(p) {
+function v2PostProcess(p, rng) {
+  // An rng means new generation, and every edit that has no reason
+  // to prefer one candidate over another then tries them in a
+  // shuffled order. The legacy orders all lean one way: given
+  // minimisation walks low to high (so spare low givens go first
+  // and high ones tend to survive), corridor repair takes the
+  // lowest divergence given that works, spread repair adds the
+  // lowest value in the deficient third, and link minimisation
+  // walks cell ids, which is a spatial direction on this grid.
+  // Without an rng nothing changes at all, draws included, because
+  // v2 codes regenerate through this function. One order stays in
+  // both lanes on purpose: corridor pins are still tried nearest
+  // the run's middle first, since that is the repair working as
+  // designed, not a number the player can learn.
+  function editOrder(arr, cmp) { return rng ? detShuffled(arr, rng) : arr.sort(cmp); }
+  var numCmp = function (a, b) { return a - b; };
   var cap = V2_EDIT_CAP;
   var givens = new Map(p.givens), givenByNum = new Map(p.givenByNum), links = new Set(p.links);
   var limit = gate6Limit(p.N, p.diff);
@@ -1473,7 +1607,7 @@ function v2PostProcess(p) {
   function minimizeLinks() {
     for (var pass = 0; pass < 4; pass++) {
       var changed = false;
-      var keys = Array.from(links).sort(linkKeyCmp);
+      var keys = editOrder(Array.from(links), linkKeyCmp);
       for (var i = 0; i < keys.length; i++) {
         var t = testLinkRemoval(links, keys[i]);
         if (t.ok) { links = t.set; dirtyLinks.delete(keys[i]); changed = true; stats.removedLinks++; }
@@ -1540,7 +1674,11 @@ function v2PostProcess(p) {
           if (differs) cand = fc;
         }
         if (!cand) continue;
-        for (var u = 1; u <= p.N && !progress; u++) {
+        var uVals = [];
+        for (var uv = 1; uv <= p.N; uv++) uVals.push(uv);
+        uVals = editOrder(uVals, numCmp);
+        for (var ui = 0; ui < uVals.length && !progress; ui++) {
+          var u = uVals[ui];
           if (u >= R.from && u <= R.to) continue;
           if (gb2.has(u)) continue;
           var solCell = p.solByNum[u];
@@ -1556,7 +1694,7 @@ function v2PostProcess(p) {
         }
       }
       if (progress) continue;
-      var linkKeys = Array.from(links).sort(linkKeyCmp);
+      var linkKeys = editOrder(Array.from(links), linkKeyCmp);
       for (var li = 0; li < linkKeys.length && !progress; li++) {
         var parts = linkKeys[li].split("-"), la = +parts[0], lb2 = +parts[1];
         if (!runCells.has(la) && !runCells.has(lb2) && !adjCells.has(la) && !adjCells.has(lb2)) continue;
@@ -1596,6 +1734,7 @@ function v2PostProcess(p) {
         var tt = Math.min(2, Math.floor((rv0 - 1) * 3 / p.N));
         if (thirds[tt] > 2 || rv0 <= 6 || rv0 >= p.N - 5) rems.push(rv0);
       }
+      if (rng) { adds = detShuffled(adds, rng); rems = detShuffled(rems, rng); }
       var sProgress = false;
       swapLoop:
       for (var rj = 0; rj < rems.length; rj++) {
@@ -1628,7 +1767,7 @@ function v2PostProcess(p) {
   }
 
   // Stage A3: retest dirty links at the higher cap.
-  var dirty = Array.from(dirtyLinks).sort(linkKeyCmp);
+  var dirty = editOrder(Array.from(dirtyLinks), linkKeyCmp);
   for (var di = 0; di < dirty.length; di++) {
     var dkey = dirty[di];
     if (!links.has(dkey)) continue;
@@ -1649,7 +1788,7 @@ function v2PostProcess(p) {
     }
     return true;
   };
-  var dVals = Array.from(givenByNum.keys()).sort(function (a, b) { return a - b; });
+  var dVals = editOrder(Array.from(givenByNum.keys()), numCmp);
   for (var dvi = 0; dvi < dVals.length; dvi++) {
     var dv = dVals[dvi];
     if (dv === 1 || dv === p.N) continue;
@@ -1697,7 +1836,8 @@ function v2PathOnlyRun(cells, path, diff) {
 // earliest). Post-processing never reads the budget - its edit
 // caps are deterministic node caps - so it cannot make the result
 // budget-dependent.
-function generateV2Board(side, diffKey, streamSeed, budget) {
+function generateV2Board(side, diffKey, streamSeed, budget, options) {
+  var randomised = !!(options && options.randomised);
   budget = budget || unlimitedBudget();
   var rng = makeSeededRNG(streamSeed);
   var cells = buildGrid(side);
@@ -1706,12 +1846,14 @@ function generateV2Board(side, diffKey, streamSeed, budget) {
   var best = null;
   for (var a = 0; a < V2_MAX_PATHS; a++) {
     if (budget.isStopped()) return null;
-    var path = seededHamiltonianPath(cells, rng, budget);
+    var path = randomised ? randomisedSeededHamiltonianPath(cells, rng, budget)
+      : seededHamiltonianPath(cells, rng, budget);
     if (!path) { if (budget.isStopped()) return null; continue; }
     if (limit !== null && v2PathOnlyRun(cells, path, diffKey) >= limit - 1) continue;
-    var raw = carveAndProveSeeded(cells, path, side, diffKey, rng, false, budget);
+    var raw = carveAndProveSeeded(cells, path, side, diffKey, rng, false, budget,
+      randomised ? { randomRepairLinks: true } : null);
     if (!raw) { if (budget.isStopped()) return null; continue; }
-    var res = v2PostProcess(raw);
+    var res = randomised ? v2PostProcess(raw, rng) : v2PostProcess(raw);
     if (budget.isStopped()) return null;
     if (res.verdict.pass && res.gate4Proven) return res.puzzle;
     var failed = (res.verdict.gate2 ? 0 : 1) + (res.verdict.gate3 ? 0 : 1) + (res.verdict.gate6 ? 0 : 1) + (res.gate4Proven ? 0 : 1);
@@ -1720,6 +1862,27 @@ function generateV2Board(side, diffKey, streamSeed, budget) {
     }
   }
   return best ? best.puzzle : null;
+}
+
+
+// New-generation boards through the v2 pipeline: randomised paths,
+// random repair links, shuffled post-process edits. These boards
+// exist only as stored records. They carry no share-code version
+// and no seed32 identity, because a v2 code names the LEGACY board
+// for its seed — stamping one of these v2 would hand the player a
+// code that opens a different puzzle. The generator seed rides
+// along as provenance for whoever builds the pool record, and the
+// record's own version-4 code is the player's identity for it.
+function generateRandomisedBoard(side, diffKey, generatorSeed32, budget) {
+  var p = generateV2Board(side, diffKey, freeStreamSeed(generatorSeed32 >>> 0), budget,
+    { randomised: true });
+  if (!p) return null;
+  delete p.version;
+  delete p.seed32;
+  p.generator = "randomised-v2";
+  p.generatorSeed32 = generatorSeed32 >>> 0;
+  p.storedRecordOnly = true;
+  return p;
 }
 
 // generateSeededV2: the unlimited v2 pipeline for a free-play
@@ -1749,7 +1912,7 @@ function generateSeededV2Attempt(side, diffKey, seed32, budgetSeconds) {
 // FALLBACK REMOVAL (2026-12-05): the old final rung dealt the last
 // seed through the UNLIMITED chain, whose terminal outcome can be
 // the floor board (endpoints-only givens + every path edge linked,
-// fallback+unranked) — the degenerate board in Jordan's 2026-12-05
+// fallback+unranked) — the degenerate board in the 2026-12-05
 // screenshots. That board is no longer a servable deal outcome: the
 // deal runs a second round of budgeted attempts over FRESH seeds,
 // then deals the held best-effort board, and if no attempt ever
@@ -1855,7 +2018,7 @@ function dealSeeded(side, diffKey, drawSeed) {
 // w_i = 1) — all nonzero because a field has no zero divisors
 // (SPEC §2.3 proof sketch). The original mod-31 positional sum was
 // blind to 0<->Z payload swaps (delta 31 === 0 mod 31); replaced in
-// place 2026-11-30 under Jordan's ruling, before any link
+// place 2026-11-30 under the maintainer's ruling, before any link
 // circulated — format, payload and version bits unchanged.
 function gf32Mul(a, b) {
   var p = 0;
@@ -2000,15 +2163,18 @@ function recordingDaily(history, result) {
                   hintsUsed: result.hintsUsed, streak: 0 };
   h.results[result.day] = stamped;
   stamped.streak = streakEndingAt(result.day, h.results);
-  if (h.lastCompletedDay != null) {
-    var last = h.lastCompletedDay;
-    if (result.day === last + 1) h.currentStreak += 1;
-    else if (result.day > last + 1) h.currentStreak = 1;
-    h.lastCompletedDay = Math.max(last, result.day);
-  } else {
-    h.currentStreak = 1;
-    h.lastCompletedDay = result.day;
-  }
+  h.lastCompletedDay = h.lastCompletedDay == null
+    ? result.day : Math.max(h.lastCompletedDay, result.day);
+  // The live streak is read back off the results map, never
+  // incremented blind. Incrementing assumed the map behind the
+  // frontier couldn't change, but a share link backfills it:
+  // finish day 10, backfill 9, finish 11, and the old fold
+  // stamped 11's share line with 3 while currentStreak said 2
+  // (21 Dec 2026 sweep). Frozen per-result stamps stay frozen —
+  // day 10 still says what it earned on the day — and a backfill
+  // still mints no total or best time below. Only the live
+  // counter tells the truth about the run that exists now.
+  h.currentStreak = streakEndingAt(h.lastCompletedDay, h.results);
   var backfilled = history.lastCompletedDay != null && result.day < history.lastCompletedDay;
   if (!backfilled) {
     h.totalCompleted += 1;
@@ -2088,6 +2254,11 @@ var SixwaysCore = {
   detUnitDouble: detUnitDouble,
   detShuffled: detShuffled,
   seededHamiltonianPath: seededHamiltonianPath,
+  BACKBITE_STEPS_PER_CELL: BACKBITE_STEPS_PER_CELL,
+  randomisePathBackbite: randomisePathBackbite,
+  randomisedSeededHamiltonianPath: randomisedSeededHamiltonianPath,
+  addRepairLink: addRepairLink,
+  generateRandomisedBoard: generateRandomisedBoard,
   carveAndProveSeeded: carveAndProveSeeded,
   dailySeed: dailySeed,
   dayNumberFor: dayNumberFor,

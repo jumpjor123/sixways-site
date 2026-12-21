@@ -56,7 +56,7 @@
   --error-surface: #FCE5E2;
   --scrim: rgba(11, 46, 51, 0.42);
 }
-/* Dark mode (Batch 16, Jordan 2026-11-21): device preference only,
+/* Dark mode (Batch 16, 2026-11-21): device preference only,
    no manual toggle. Every :root variable is remapped so no light
    value leaks; the few hardcoded component colors get overrides. */
 @media (prefers-color-scheme: dark) {
@@ -107,7 +107,7 @@ body {
   display: flex; flex-direction: column;
   position: relative;
 }
-/* The play screen never scrolls (Jordan, 2026-11-20): the game
+/* The play screen never scrolls (2026-11-20): the game
    column is exactly one viewport tall and the footer links moved
    into the Menu, so the document itself is locked at every size.
    Inner scrollers (the zoomed board's pan, sheet bodies, the
@@ -136,7 +136,7 @@ header {
     "Segoe UI", Roboto, sans-serif;
 }
 .brand svg { display: block; }
-/* Slim header lockup (Batch 15, Jordan 2026-11-21): the mark and
+/* Slim header lockup (Batch 15, 2026-11-21): the mark and
    wordmark step back down so the settings chip can share the
    header row; the freed height goes to the game area. Both
    chrome rows are one height — 34px (ruling 13). */
@@ -183,7 +183,7 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
 }
 .mode-switch button[aria-pressed="true"] { background: var(--teal); color: var(--surface); }
 /* Settings pill — since Batch 15 it lives in the header row as a
-   mini chip (Jordan's pick of three treatments, 2026-11-21),
+   mini chip (the chosen one of three treatments, 2026-11-21),
    exactly 34px tall like everything else in the header stack
    (ruling 13 supersedes the chip's original 26px min-height). */
 .pill {
@@ -239,7 +239,7 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
 .menu nav { display: block; }
 .menu a.menu-row:hover { color: var(--ink); }
 .menu[hidden] { display: none; }
-/* Daily date-tap parity (Jordan, 2026-11-28 — the Android vc16
+/* Daily date-tap parity (2026-11-28 — the Android vc16
    design, native on web): in Daily mode the standalone Free Play
    button is hidden wherever the mode switch sits, and the date
    pill in the header becomes the tap target: its dropdown (the
@@ -321,7 +321,7 @@ a.open-in-app[hidden] { display: none; }
 .hud-msg { font-size: 14px; font-weight: 600; color: var(--accent-text); min-height: 0; }
 .hud-msg:empty { display: none; }
 .hud-msg.warn { color: var(--error); }
-/* Isaac open item 1 (shipped 2026-12-09, Jordan approved the before/after):
+/* Accessibility open item 1 (shipped 2026-12-09, before/after approved):
    error text never relies on red alone. Both error messages gain the
    warning-triangle marker in the page's own line-icon style (24x24 grid,
    stroke 2, round caps/joins — the feather-style set the buttons use).
@@ -402,9 +402,9 @@ text.cellnum.bad { fill: var(--error); }
 .hintpulse { fill: none; stroke: var(--orange); stroke-width: 2.5; pointer-events: none; }
 
 .zoom-pill {
-  /* Compact corner overlay (Jordan, 2026-11-20): small − / % / +
+  /* Compact corner overlay (2026-11-20): small − / % / +
      grouped at the board's top-right corner on a semi-transparent
-     surface. Shown only while zoomed in (Jordan, 2026-11-24): at
+     surface. Shown only while zoomed in (2026-11-24): at
      100% it stays hidden on every board size, so it never covers
      tiles at rest. */
   position: absolute; top: 10px; right: 10px; z-index: 5;
@@ -447,7 +447,7 @@ text.cellnum.bad { fill: var(--error); }
   /* Long copy (the link-error toasts) wraps inside the board wrap
      with a margin on both sides — nowrap pushed it off both edges
      of a phone screen, leaving only the middle of the sentence
-     readable (Jordan, 2026-11-30). width: max-content keeps short
+     readable (2026-11-30). width: max-content keeps short
      toasts snug while long ones take the full margined width
      instead of the ~50% shrink-to-fit cap left:50% would impose. */
   width: max-content; max-width: calc(100% - 24px); box-sizing: border-box;
@@ -468,7 +468,7 @@ text.cellnum.bad { fill: var(--error); }
    body over a pinned footer. The old shape let fitWinCard cap the
    whole card and scroll everything, which stranded the Share
    Result button below the card's bottom edge with no scroll cue
-   (Jordan's screenshot). Now the body (head, detail, breakdown,
+   (caught in a screenshot). Now the body (head, detail, breakdown,
    upsell) scrolls internally when the capped card is short, and
    the footer — Share Result over the New Puzzle actions — stays
    pinned, fully visible inside the card at every height. */
@@ -733,7 +733,7 @@ text.cellnum.bad { fill: var(--error); }
 .chip:disabled { cursor: default; }
 /* Selected-number readout in the pad head (Step 3b): the textual
    twin of the board glow — "{n} · {k} cells glow". Visually hidden
-   since 2026-12-01 (Jordan's ruling): for sighted players the line
+   since 2026-12-01 (the maintainer's ruling): for sighted players the line
    duplicates the glow itself. The element stays in the
    accessibility tree as static text and refresh() keeps writing
    its textContent exactly as before; screen-reader announcements
@@ -857,7 +857,7 @@ text.cellnum.bad { fill: var(--error); }
    it, so zoom (inline % sizes from applyZoom) is unaffected. */
 @media (min-width: 768px) {
   header, .game, footer { max-width: 1080px; padding: 0 28px; }
-  /* No extra top cushion on the play page (Jordan, 2026-11-20):
+  /* No extra top cushion on the play page (2026-11-20):
      the header keeps the normal tight 6px above the brand row, as
      on phone — the freed height goes to the game area. The
      shorthand above zeroes the vertical padding, so the bottom
@@ -865,7 +865,7 @@ text.cellnum.bad { fill: var(--error); }
      homepage keeps its own header cushion; this page's bottom
      cushion below is unchanged. */
   header { padding-top: 6px; padding-bottom: 4px; }
-  /* Bottom cushion (Jordan, 2026-11-20): matching breathing room
+  /* Bottom cushion (2026-11-20): matching breathing room
      below the game area in both orientations, so the board/pad
      never sits flush against the screen's bottom edge. Absorbed
      by the layout's slack like the header cushion; the drawn
@@ -934,10 +934,10 @@ text.cellnum.bad { fill: var(--error); }
   .action-btn { min-height: 48px; }
 }
 
-/* ---------- Phone rearrangement (<768px, Jordan 2026-11-20) ----------
+/* ---------- Phone rearrangement (<768px, 2026-11-20) ----------
    Win board space back from the chrome. The status row first
    floated as a compact centred strip over the board area's top
-   letterbox; Jordan then asked for the stats up in the toolbar
+   letterbox; the stats then moved up into the toolbar
    row itself — so placeHud() relocates #hud-stats into the
    toolbar on phone (and back into the HUD row at ≥768px).
    Batch 15 (2026-11-21) finished the arrangement: the size pill
@@ -1007,7 +1007,7 @@ text.cellnum.bad { fill: var(--error); }
      centre while they are up — the overlay strip steps aside. */
   .game:has(#board-status.show) .hud-row,
   .game:has(#toast.show) .hud-row { visibility: hidden; }
-  /* Slimmer action row (Jordan, 2026-11-20: smaller still) —
+  /* Slimmer action row (2026-11-20: smaller still) —
      36px targets, still comfortably tappable. */
   .action-btn { min-height: 36px; padding-top: 3px; padding-bottom: 3px; font-size: 12.5px; }
   .action-btn svg { width: 15px; height: 15px; }
@@ -1040,10 +1040,10 @@ text.cellnum.bad { fill: var(--error); }
   .pill { font-size: 11px; padding: 0 10px; }
   .toolbar .hud-stats { gap: 5px; }
   .toolbar .hud-stat { font-size: 11.5px; padding: 3px 8px; gap: 4px; }
-  /* Small-screen proportions (2026-11-23, Jordan — his grandmother's
-     iPhone): the header lockup steps down one more tier so the row
+  /* Small-screen proportions (2026-11-23, from a small iPhone in
+     the field): the header lockup steps down one more tier so the row
      keeps real slack at 375–430px instead of ending flush at the
-     edge. Breathing room (same day, Jordan, on the fixed layout as a
+     edge. Breathing room (same day, on the fixed layout as a
      Home Screen web app): the column sat too close to the edges —
      header and game column now share a 16px inset so the board, the
      action row and the pad all keep a clear margin and stay aligned
@@ -1122,7 +1122,7 @@ text.cellnum.bad { fill: var(--error); }
    ≥1024px desktop-landscape grid): the page's column layout assumed
    portrait — at 932×430 the ≥768px styling inflated the chrome, the
    board shrank to its 150px floor as a tiny centred blob and the pad
-   fell off the bottom (Alexandre on Android, 2026-11-23: "terrible").
+   fell off the bottom (reported on Android, 2026-11-23: "terrible").
    Landscape gets the desktop grid's shape at phone scale: board in
    the left column sized by the available HEIGHT (board-first still
    holds), and one compact control column on the right — toolbar,
@@ -1167,7 +1167,7 @@ text.cellnum.bad { fill: var(--error); }
      pills), so when their combined width passes the pad column
      the range pills used to overflow the column's right edge and
      slide under the actions rail — the 61–90 pill on a 90 board,
-     untappable (Jordan's report). With wrapping, the pills drop
+     untappable (field report). With wrapping, the pills drop
      to their own line inside the column instead, right-aligned
      by the auto margin — the native app's narrow-column
      arrangement. The tray absorbs the extra head height (the pad
@@ -1347,7 +1347,7 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
         <p id="win-prompt-text"></p>
         <div class="win-prompt-row">
           <a class="btn primary" id="win-prompt-store" href="https://apps.apple.com/app/id6838450390">Get the app</a>
-          <button type="button" class="win-prompt-dismiss" id="btn-win-prompt-dismiss">Not now</button>
+          <button type="button" class="win-prompt-dismiss" id="btn-win-prompt-dismiss">Skip</button>
         </div>
       </div>
     </div>
@@ -1509,19 +1509,20 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
    over the canonical days payload, SPEC §7 — checked against the
    digest PINNED here, not just the file's own header, so a swapped
    but self-consistent pool file is rejected too) and hands it to
-   the core. Until — and unless — a verified pool is loaded, every
-   daily derives exactly as it did before the pool existed; a
-   failed fetch or a bad hash is a silent no-op here because the
-   derivation fallback IS the pre-pool behaviour. A pool-day daily
-   request waits for this load to settle (dailyPoolSettled) before
-   it is posted, so a fast tap can never commit the v2-derived
-   board for a day whose canonical board is the pool record. */
+   the core. Derived days never wait for it. A pool day has no
+   other board — the core returns null without a verified record
+   rather than deriving a substitute under a v3 code — so a
+   pool-day request waits for this load, a failure surfaces the
+   Daily error state, and the next pool-day request retries the
+   fetch for real instead of reusing a settled failure. */
 var DAILY_POOL_SHA256 = "0fe139168bdbcd8fb04097b5684661ca5a4fe9d5b8bdcbb39714a8bd0ce45df4";
-var dailyPoolSettled = false;
-var dailyPoolSettledPromise = (function loadDailyPool() {
-  function settle() { dailyPoolSettled = true; }
-  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) { settle(); return Promise.resolve(); }
-  return fetch("daily-pool-v1.json").then(function (r) {
+var dailyPoolLoaded = false;
+var dailyPoolInFlight = null;
+function loadDailyPool() {
+  if (dailyPoolLoaded) return Promise.resolve();
+  if (dailyPoolInFlight) return dailyPoolInFlight;
+  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) return Promise.resolve();
+  dailyPoolInFlight = fetch("daily-pool-v1.json").then(function (r) {
     if (!r.ok) throw new Error("pool fetch " + r.status);
     return r.json();
   }).then(function (pool) {
@@ -1530,9 +1531,13 @@ var dailyPoolSettledPromise = (function loadDailyPool() {
       var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
       if (hex !== pool.sha256 || hex !== DAILY_POOL_SHA256) throw new Error("pool hash mismatch");
       if (!setDailyPool(pool)) throw new Error("pool rejected");
+      dailyPoolLoaded = true;
     });
-  }).catch(function () { /* no verified pool: derivation fallback */ }).then(settle, settle);
-})();
+  }).catch(function () { /* no verified pool yet: the next pool-day request retries */ })
+    .then(function () { dailyPoolInFlight = null; });
+  return dailyPoolInFlight;
+}
+var dailyPoolSettledPromise = loadDailyPool();
 /* ============ Free Play pool loader (2026-12-05) ============
    Fetches the bundled Free Play pool, verifies its integrity
    (SHA-256 over the canonical boards payload, checked against the
@@ -1661,6 +1666,14 @@ function buildWorkerSource() {
   parts.push(detShuffled.toString());
   parts.push(seededHamiltonianPath.toString());
   parts.push(seededDfs.toString());
+  // New-generation path randomisation: generate() and the
+  // randomised lane call these, so the worker needs them too.
+  parts.push("var BACKBITE_STEPS_PER_CELL = " + BACKBITE_STEPS_PER_CELL + ";");
+  parts.push(randomisePathBackbite.toString());
+  parts.push(randomisedSeededHamiltonianPath.toString());
+  parts.push(unseededRNG.toString());
+  parts.push(unseededBelow.toString());
+  parts.push(addRepairLink.toString());
   parts.push(carveAndProveSeeded.toString());
   parts.push(dailySeed.toString());
   parts.push(generateDaily.toString());
@@ -1706,9 +1719,10 @@ function buildWorkerSource() {
   parts.push(generateDailyV2.toString());
   // Daily pool (v3, 2026-12-05): the worker never holds the pool
   // file — the page passes the day's record with the request and
-  // the worker materializes it. generateDaily's own pool routing
-  // stays inert here (no pool loaded in the worker), so a daily
-  // request without a record derives exactly as before.
+  // the worker materializes it. No pool lives in the worker, so
+  // generateDaily here derives the derived days and returns null
+  // for a pool day that arrived without its record — the reply
+  // is ok:false and the page shows the Daily error state.
   parts.push("var DAILY_POOL_CUTOVER_DAY = " + DAILY_POOL_CUTOVER_DAY + ";");
   parts.push("var DAILY_POOL_LAST_DAY = " + DAILY_POOL_LAST_DAY + ";");
   parts.push("var dailyPoolByDay = null;");
@@ -1759,7 +1773,7 @@ var selectedCell = -1;
    selection or by the auto-advance after a placement — and every
    other action disarms; refresh() also drops a stale arming as a
    backstop.
-   Mis-tap gate (2026-12-05, Alexandre): a MIS-tap on a filled cell
+   Mis-tap gate (2026-12-05, tester report): a MIS-tap on a filled cell
    is indistinguishable from a deliberate one, so a single stray
    tap used to arm a replace that the player's next pad tap fired
    by accident, yanking the counter back to the mis-tapped number.
@@ -1781,6 +1795,7 @@ var showErrors = true;
    highlighting is on; a mistake the game hid is never charged. */
 var mode = "free";           // "free" | "daily"
 var dailyDay = null;         // day number of the committed daily board
+var dailyReplay = false;     // Play Again after a win: an ephemeral replay that never writes the daily slot
 var mistakesCharged = 0;
 var winRecord = null;        // this board's recorded result (once per board)
 var completeCounted = false; // the `complete` beacon fired for this board (2026-12-16)
@@ -1812,7 +1827,7 @@ var desiredSide = 4, desiredDiff = hasCompletedPuzzle() ? "medium" : "easy";
    backward. Per game session, persisted with each mode's save
    (the free session; the day's Daily board); new games and new
    days start forward; locked forward during the guided starter.
-   (The Daily lock came out 2026-11-29 — Jordan: the Daily gets
+   (The Daily lock came out 2026-11-29: the Daily gets
    the toggle too, its direction riding the day's save.) */
 var workBackward = false;
 function backwardEffective() { return workBackward && !guideActive; }
@@ -1980,16 +1995,17 @@ var STR = {
     "storeUpsell": "The full game is in the app",
     "storeBadgeAlt": "Download on the App Store",
     "androidTestCta": "Android? Join the free test",
-    /* C1 experiment copy (STAGED, branch c1-winscreen-prompt): the
-       36-cell line is the plan's test A verbatim; the 60/90/daily
-       variants are drafted to the same structure for approval. */
-    "c1Prompt36": "That was a 36-cell board. The app has 60- and 90-cell boards, a daily race, and this board saved.",
-    "c1Prompt60": "That was a 60-cell board. The app has 90-cell boards, a daily race, and this board saved.",
-    "c1Prompt90": "That was a 90-cell board \u2014 the biggest there is. The app has a daily race, and this board saved.",
-    "c1PromptDaily": "That's today's Daily Race board. The app has 60- and 90-cell boards, your streak and full history, and this board saved.",
+    /* C1 experiment copy, v2 (2026-12-20 restart): size-specific
+       hook plus the Daily Race. The 60/90 lines name the one-time
+       unlock, because the app doesn't include those boards for
+       free; the price stays out, since the stores localize it. */
+    "c1Prompt36": "That was a 36-cell board. Open the app to try 60- and 90-cell boards (one-time unlock) and challenge your friends in the Daily Race.",
+    "c1Prompt60": "That was a 60-cell board. Try the 90-cell boards too (one-time unlock), and challenge your friends in the Daily Race.",
+    "c1Prompt90": "That was the biggest board there is. Don't forget to challenge your friends in the Daily Race.",
+    "c1PromptDaily": "That was today's Daily Race. Find the 60- and 90-cell boards (one-time unlock) in the app.",
     "c1PromptStore": "Get the app",
     "c1PromptAndroid": "Join the free Android test",
-    "c1PromptDismiss": "Not now",
+    "c1PromptDismiss": "Skip",
     "cellPrefix": "Cell {n}: ",
     "cellEmpty": "empty",
     "cellFixed": "number {n}, fixed number",
@@ -2131,6 +2147,7 @@ var STR = {
     "sharePuzzle": "Share This Puzzle",
     "linkBadCode": "That board code doesn't check out — it may have been copied incompletely. Your game is unchanged.",
     "linkFutureVersion": "This board was made by a newer Sixways. Update the app — or play today's puzzle here — and the link will work.",
+    "linkFutureDay": "That daily puzzle opens on its day — it isn't playable yet.",
     "shareAppLine": "Sixways — the hex number-path puzzle",
     "shareDaily": "🏁 Sixways Daily · {label} — ⏱ {time} · Score {score} · 🔥 {streakPhrase}",
     "shareFreeplay": "Sixways — {cells}-cell {diff} completed in {time} · Score {score}",
@@ -2223,20 +2240,24 @@ var STR = {
     "footerNote": "Démo gratuite — sans pub ni suivi. Le jeu complet est sur l'App Store.",
     /* DRAFT FR (2026-11-30, share-package batch) — storeUpsell below is a
        draft translation of "The full game is in the app", pending
-       Alexandre's QA; do not treat as final FR copy. */
+       native-speaker QA; do not treat as final FR copy. */
     "storeUpsell": "Le jeu complet est dans l'application",
     "storeBadgeAlt": "Télécharger sur l'App Store",
     "androidTestCta": "Android ? Test gratuit",
-    /* DRAFT FR (C1 experiment, STAGED) — draft translations of the
-       c1Prompt* copy, pending Alexandre's QA; do not treat as final
-       FR copy. */
-    "c1Prompt36": "C'\u00e9tait un plateau de 36 cases. L'application propose des plateaux de 60 et 90 cases, une course quotidienne, et ce plateau y est enregistr\u00e9.",
-    "c1Prompt60": "C'\u00e9tait un plateau de 60 cases. L'application propose des plateaux de 90 cases, une course quotidienne, et ce plateau y est enregistr\u00e9.",
-    "c1Prompt90": "C'\u00e9tait un plateau de 90 cases \u2014 le plus grand. L'application propose une course quotidienne, et ce plateau y est enregistr\u00e9.",
-    "c1PromptDaily": "C'\u00e9tait le plateau de la course quotidienne du jour. L'application propose des plateaux de 60 et 90 cases, ta s\u00e9rie et tout ton historique, et ce plateau y est enregistr\u00e9.",
+    /* FR C1 copy, v2 (2026-12-20 restart) — native-speaker wording
+       for the prompts, with « déblocage unique » added where a line
+       promises the 60/90 boards; that addition still wants a native
+       QA pass before it ships. « Passer », not « Pas maintenant »:
+       dismissal is permanent, so the button shouldn't imply a later
+       ask. The Daily keeps the capital J the new copy settled on;
+       share strings stay frozen as shipped. */
+    "c1Prompt36": "C'était un plateau de 36 cases. Ouvre l'application pour essayer les plateaux de 60 et 90 cases (déblocage unique) et défier tes amis au Défi du Jour.",
+    "c1Prompt60": "C'était un plateau de 60 cases. Essaie aussi les plateaux de 90 cases (déblocage unique) et défie tes amis au Défi du Jour.",
+    "c1Prompt90": "C'était le plus grand plateau. N'oublie pas de défier tes amis au Défi du Jour.",
+    "c1PromptDaily": "C'était le Défi du Jour. Retrouve les plateaux de 60 et 90 cases (déblocage unique) dans l'application.",
     "c1PromptStore": "Obtenir l'application",
     "c1PromptAndroid": "Rejoindre le test Android gratuit",
-    "c1PromptDismiss": "Pas maintenant",
+    "c1PromptDismiss": "Passer",
     "cellPrefix": "Case {n} : ",
     "cellEmpty": "vide",
     "cellFixed": "nombre {n}, nombre fixe",
@@ -2259,7 +2280,7 @@ var STR = {
     "padReplaceConfirm": "Touche {m} de nouveau pour remplacer {n} dans cette case",
     /* DRAFT FR (2026-11-30, Step 3) — the chipCands/padStatus/coachLink
        strings below and the appended clauses in howtoC3P/guideIntro are
-       drafts pending Alexandre's QA; do not treat as final FR copy. */
+       drafts pending native-speaker QA; do not treat as final FR copy. */
     "chipCands": ", {k} cases en surbrillance",
     "chipCand1": ", 1 case en surbrillance",
     "padStatusGlow": "{n} · {k} cases s'illuminent",
@@ -2269,7 +2290,7 @@ var STR = {
     /* DRAFT FR (2026-11-30, a11y) — the announcement strings below
        (positions, neighbours, moves, conflicts, lifecycle) and the
        reworded guide-glow and hint-placed strings are drafts
-       pending Alexandre's QA; do not treat as final FR copy. */
+       pending native-speaker QA; do not treat as final FR copy. */
     "cellPos": "rangée {r}, colonne {c}",
     "cellNbrs": "Voisines : {list}",
     "nbrNum": "nombre {n}",
@@ -2381,16 +2402,19 @@ var STR = {
     "shareCopied": "Copié !",
     /* DRAFT FR (2026-11-30, share-link batch) — the sharePuzzle /
        linkBadCode / linkFutureVersion strings are drafts pending
-       Alexandre's QA; do not treat as final FR copy. */
+       native-speaker QA; do not treat as final FR copy.
+       linkFutureDay (2026-12-21) reuses the native app's shipped
+       link.future_day wording; it hasn't had native QA on web. */
     "sharePuzzle": "Partager ce puzzle",
     "linkBadCode": "Ce code de plateau est invalide — il a peut-être été copié incomplètement. Votre partie est inchangée.",
     "linkFutureVersion": "Ce plateau provient d'une version plus récente de Sixways. Mettez l'application à jour — ou jouez le puzzle du jour ici — et le lien fonctionnera.",
+    "linkFutureDay": "Ce défi s'ouvrira le jour venu — il n'est pas encore jouable.",
     "shareAppLine": "Sixways — le puzzle de nombres en hexagones",
     "shareDaily": "🏁 Sixways · Défi du jour · {label} — ⏱ {time} · Score {score} · 🔥 {streakPhrase}",
     "shareFreeplay": "Sixways — plateau de {cells} cases · {diff} · terminé en {time} · Score {score}",
     /* DRAFT FR (2026-11-30, share-package batch) — the shareInvite /
        shareWinTook / openInApp strings below are drafts pending
-       Alexandre's QA; do not treat as final FR copy. installApp
+       native-speaker QA; do not treat as final FR copy. installApp
        (2026-12-05, web-guidance batch) is likewise a draft. */
     "shareInvite": "Un plateau Sixways pour toi : {cells} cases, {diff}. Une solution unique.",
     "shareWinTook": "Ce plateau Sixways m'a pris {time}. À toi de jouer :",
@@ -2651,7 +2675,18 @@ function consumeBestResetNote() {
 function loadDailyHistory() {
   try {
     var raw = lsGet("sixways.daily.history");
-    if (raw) { var h = JSON.parse(raw); if (h && h.results) return h; }
+    if (raw) {
+      var h = JSON.parse(raw);
+      if (h && h.results) {
+        // Repair a live streak the old blind increment split from
+        // the results map (a backfilled gap day): the map is the
+        // record, and the next recording persists the repair.
+        if (typeof h.lastCompletedDay === "number" && h.results[h.lastCompletedDay]) {
+          h.currentStreak = streakEndingAt(h.lastCompletedDay, h.results);
+        }
+        return h;
+      }
+    }
   } catch (e) { /* fall through to a fresh history */ }
   return emptyDailyHistory();
 }
@@ -2668,6 +2703,10 @@ function loadDailyBoards() {
 // finished day restores the won board.
 function saveDailyProgress() {
   if (mode !== "daily" || dailyDay === null || !G) return;
+  // A Play Again replay is ephemeral. The daily slot still holds
+  // the won board and the history the write-once result; writing
+  // the replay through would un-win the day for the next visit.
+  if (dailyReplay) return;
   var boards = loadDailyBoards();
   boards[dailyDay] = {
     entries: Array.from(placed.entries()),
@@ -2836,7 +2875,7 @@ function fmtTime(ms) {
   var s = Math.floor(ms / 1000);
   return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
 }
-/* Win-share time (Alexandre QA fix, 2026-12-04): the share
+/* Win-share time (QA fix, 2026-12-04): the share
    sentence carries its units — EN "2m 23s" / "47s", FR
    "2 min 23 s" / "47 s" — where the bare m:ss reads as a ratio
    out of context. fmtTime above stays untouched on purpose:
@@ -3146,8 +3185,8 @@ function buildBoard() {
     svg.appendChild(p);
     hexEls[c.id] = p;
 
-    // Single border for every cell state (2026-12-07, Alexandre
-    // feedback Item 5, ruled by Jordan): givens are distinguished by
+    // Single border for every cell state (2026-12-07, tester
+    // feedback Item 5): givens are distinguished by
     // their parchment fill plus the heavier .hex.given stroke — the
     // former inner ring polygon is gone (mirrors the native board).
 
@@ -3188,7 +3227,7 @@ function buildBoard() {
   // in their own groups above everything else; refresh() rebuilds
   // their contents. The bad connectors must paint above the cells:
   // in the under-cell line group a non-adjacent pair's dashed run
-  // is hidden by the intervening hexes (Jordan, 2026-11-25 — the
+  // is hidden by the intervening hexes (2026-11-25 — the
   // same paint-order bug the iOS board had).
   pipGroup = document.createElementNS(SVGNS, "g");
   svg.appendChild(pipGroup);
@@ -3451,7 +3490,7 @@ function refresh() {
     chips[i].disabled = won;
     var aria = num + ", " + (isGivenChip ? t("chipFixed") : isPlacedChip ? t("chipPlaced") : t("chipUnplaced"));
     // Candidate count (Step 3b): the visual corner badge was
-    // removed 2026-12-01 (Jordan's ruling — the corner numbers
+    // removed 2026-12-01 (the maintainer's ruling — the corner numbers
     // cluttered the chips). The count survives only in this aria
     // label and the pad-head readout: unplaced, non-given numbers
     // with at least one candidate cell, guides on only. Count 0
@@ -3745,8 +3784,8 @@ function onChipTap(num) {
   // FIRST pad tap on a different number never fires it: it records
   // a pending confirm and asks, on the message line, for a second
   // tap on the SAME number; only that confirming tap replaces.
-  // (Alexandre: one accidental tap on a filled cell armed a
-  // replace that his next pad tap then fired without his ever
+  // (The report: one accidental tap on a filled cell armed a
+  // replace that the next pad tap then fired without the player ever
   // meaning it — the gate makes the replace cost one deliberate
   // extra tap while a mis-tap now costs nothing.) The armed
   // cell's OWN number is a plain re-selection, and a fixed given
@@ -4097,7 +4136,11 @@ function renderWinText() {
 function currentBoardCode() {
   if (!G) return null;
   if (mode === "daily") {
-    if (dailyDay === null) return null;
+    // Only a committed race mints its day's code. After a failed
+    // generation the board on screen is still the leftover Free
+    // Play game, and sharing "this puzzle" must not send today's
+    // Daily link instead.
+    if (dailyDay === null || !genNoteState.daily) return null;
     return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay, version: dailyVersionForDay(dailyDay) });
   }
   if (isStarterPuzzle(G)) return null;
@@ -4198,23 +4241,22 @@ function countComplete() {
   if (window.SixwaysCount) window.SixwaysCount("complete");
   c1Count("show"); // C1: win-card exposure, same write-once gate
 }
-/* ============ C1 experiment (STAGED — branch c1-winscreen-prompt, NOT LIVE) ============
+/* ============ C1 experiment ============
    Win-screen store prompt with board-size hook (Outreach Plan
    \u00a73.3\u20133.4, test A). Design summary (full record: C1-STAGING.md):
    - Arm: a persistent per-visitor flag in localStorage
-     ("sixways.c1.arm" = "c" | "t"), rolled 50/50 at the first
+     (C1_ARM_KEY below = "c" | "t"), rolled 50/50 at the first
      counted event and never re-rolled (lsGet/lsSet, the site's
      existing storage helpers). Control sees today's win card,
      byte-for-byte; treatment sees the prompt in the upsell slot.
    - Prompt: one size-specific reason, ONE primary store button
      routed by the /get smart-link rule (Android -> the tester
-     page, everyone else -> the App Store), and a quiet "Not now"
+     page, everyone else -> the App Store), and a quiet "Skip"
      that dismisses PERMANENTLY ("sixways.c1.dismissed") \u2014 the
      passive upsell returns and the prompt never shows again.
    - Counting: the counter is event-name-only, so the arm rides in
-     the event name: c1_play_<arm>, c1_show_<arm>, c1_store_<arm>,
-     c1_share_<arm> (allowlisted in counter/worker.js + server.js
-     on this branch). Same privacy contract: names only, no
+     the event name, under the live run's namespace (see the
+     restart notes below; allowlisted in counter/worker.js + server.js). Same privacy contract: names only, no
      identifiers \u2014 the arm flag never leaves the device except
      as the suffix of an aggregate count. */
 /* C1 RESTART (2026-12-19). The first run (16-19 Dec) is unreadable:
@@ -4227,20 +4269,52 @@ function countComplete() {
    all have landed in treatment get re-randomized. The DISMISSAL key
    deliberately doesn't change: "Not now" was promised as permanent,
    and a measurement restart isn't a reason to re-nag anyone. */
-var C1_ARM_KEY = "sixways.c1r.arm";
+/* C1 RESTART v2 (2026-12-20). The treatment copy changed, so the
+   experiment starts over rather than mixing two prompts into one
+   readout: the old copy claimed "this board saved", which wasn't
+   true — a won free board clears its session — and the French
+   named a Daily that doesn't exist. The new copy says what the
+   board was, names the one-time unlock where it promises the
+   60/90 boards, and invites a Daily Race challenge. Fresh event
+   namespace (c1v2_*, dismissal included) and a fresh arm key, so
+   returning players re-randomize and no earlier run can leak into
+   the readout; c1_* and c1r_* stay allowlisted, archived by
+   disuse. The DISMISSAL key still doesn't change: dismissal was
+   promised as permanent under the old "Not now" label, and a copy
+   restart isn't a reason to re-nag anyone. The button now says
+   "Skip" precisely because "Not now" implied a later ask that
+   was never going to come. */
+var C1_ARM_KEY = "sixways.c1v2.arm";
 var C1_DISMISS_KEY = "sixways.c1.dismissed";
+/* In-memory mirrors: when localStorage is unavailable (blocked,
+   disabled, full), lsSet silently fails, and without these every
+   call would re-roll the arm mid-session and "Skip" wouldn't even
+   hide the prompt it was clicked on. The mirrors keep one page
+   session consistent; storage, when it works, keeps the promise
+   across sessions. */
+var c1ArmMem = null;
+var c1DismissedMem = false;
 function c1Arm() {
+  if (c1ArmMem) return c1ArmMem;
   var a = lsGet(C1_ARM_KEY);
   if (a !== "c" && a !== "t") {
     a = Math.random() < 0.5 ? "c" : "t";
     lsSet(C1_ARM_KEY, a);
   }
+  c1ArmMem = a;
   return a;
 }
 function c1Count(name) {
-  if (window.SixwaysCount) window.SixwaysCount("c1r_" + name + "_" + c1Arm());
+  if (window.SixwaysCount) window.SixwaysCount("c1v2_" + name + "_" + c1Arm());
 }
-function c1Dismissed() { return lsGet(C1_DISMISS_KEY) === "1"; }
+function c1Dismissed() {
+  if (lsGet(C1_DISMISS_KEY) === "1") c1DismissedMem = true;
+  return c1DismissedMem;
+}
+function c1MarkDismissed() {
+  c1DismissedMem = true;
+  lsSet(C1_DISMISS_KEY, "1");
+}
 function renderC1Prompt() {
   var block = document.getElementById("win-prompt");
   var upsell = document.getElementById("win-upsell");
@@ -4436,7 +4510,7 @@ function commitPuzzle(puzzle) {
   committedDiff = puzzle.diff;
   computeLinkNbrs(G);
   placed = new Map(); placedByNum = new Map();
-  undoStack = []; hintsUsed = 0; mistakesCharged = 0; winRecord = null; completeCounted = false; won = false; armedCell = -1; pendingReplaceNum = -1;
+  undoStack = []; hintsUsed = 0; mistakesCharged = 0; winRecord = null; completeCounted = false; won = false; dailyReplay = false; armedCell = -1; pendingReplaceNum = -1;
   setShowBestTime(false);
   // Zoom is a transient view of one board: a new puzzle (or a size /
   // difficulty change, which commits a new puzzle) starts at 1x.
@@ -4477,7 +4551,7 @@ function commitPuzzle(puzzle) {
     // A Restart tapped mid-generation is not lost: the new board is
     // already in its cleared state, and the player is told so.
     queuedRestart = false;
-    setMsg("msgRestarted");
+    if (mode !== "daily") setMsg("msgRestarted"); // a queue from Free Play doesn't narrate a race
   }
   // One-time recalibration note, on a board of the player's own
   // (never over a link landing, whose one message is the link
@@ -5113,6 +5187,21 @@ function intakeLink(rawParam, atBoot) {
     stripLinkParam();
     return false;
   }
+  if (dec.mode === "daily" && dec.day > dayNumberFor(new Date())) {
+    // No future-day surface anywhere (the native app's
+    // ShareLinkOpenPolicy). Opening tomorrow — a friend one
+    // timezone ahead shares it in good faith — used to move the
+    // frontier past today, so today's own official result then
+    // landed as a backfill and minted no total or best time.
+    // Refuse before the URL, the banking, or the mode is touched:
+    // the outgoing game stays exactly as it was, and at boot the
+    // normal flow deals the player's own game. Past days and the
+    // designed pre-epoch path (a clock before 1 Dec 2026) are
+    // untouched — the check is relative to the device's today.
+    setTimeout(function () { showToast("linkFutureDay"); }, 0);
+    stripLinkParam();
+    return false;
+  }
   try { history.replaceState(null, "", canonicalLinkUrl(dec.code)); } catch (e) { /* keep the given URL */ }
   if (!atBoot && G) {
     // Runtime intake (a link tapped while the app runs): bank the
@@ -5233,22 +5322,42 @@ function newDailyGame(day) {
         }
       }, 40);
     };
-    // Same pool-settle gate as the worker path below.
-    if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolSettled) dailyPoolSettledPromise.then(function () { if (requestId === genSeq) runMainThread(); });
+    // Same pool gate as the worker path below.
+    if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolLoaded) loadDailyPool().then(function () { if (requestId === genSeq) runMainThread(); });
     else runMainThread();
     return;
   }
   function postDaily() {
     if (requestId !== genSeq) return; // superseded while waiting for the pool
     var poolRec = dailyPoolRecord(day);
-    w.postMessage({ requestId: requestId, mode: "daily", day: day, poolRecord: poolRec });
+    // A pool fetch can outlast the 25 s watchdog, and the watchdog
+    // terminates the worker captured above. Posting to that dead
+    // handle would strand the player on the error note even though
+    // the pool just arrived (review round, 21 Dec 2026), so the
+    // post always takes a live worker — and if none can be made,
+    // the same board is generated on the main thread.
+    var live = ensureWorker();
+    if (live) {
+      live.postMessage({ requestId: requestId, mode: "daily", day: day, poolRecord: poolRec });
+      return;
+    }
+    var puzzle = null;
+    try { puzzle = generateDaily(day); } catch (e) { puzzle = null; }
+    if (puzzle) { isGenerating = false; commitPuzzle(puzzle); restoreDailyProgress(day); }
+    else {
+      document.getElementById("btn-new").disabled = false;
+      genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
+      setBoardStatus("error", "statusErrorDaily");
+    }
   }
-  // Pool days wait for the pool load to settle before posting:
-  // until it has, the record lookup misses and the worker would
-  // derive the v2 board for a day whose canonical board is the
-  // pool record. (The 25 s watchdog above remains the catastrophic
-  // fallback if the load itself hangs.)
-  if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolSettled) dailyPoolSettledPromise.then(postDaily);
+  // Pool days wait for a verified pool before posting, retrying
+  // the fetch if an earlier attempt failed: without the record
+  // the core refuses the day outright, and that refusal should
+  // mean the pool really isn't reachable, not that a tap was
+  // faster than the network. (The 25 s watchdog above remains
+  // the catastrophic fallback if the load itself hangs; it now
+  // lands in the same error state, never a substitute board.)
+  if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolLoaded) loadDailyPool().then(postDaily);
   else postDaily();
 }
 
@@ -5282,7 +5391,14 @@ function restoreDailyProgress(day) {
   if (saved) workBackward = !!saved.backward;
   var history = loadDailyHistory();
   var official = history.results[day] || null;
-  if (saved && saved.entries && saved.entries.length) {
+  // A stored record is progress even with zero entries: Clear
+  // All (or undoing to empty) saves exactly that, with the clock,
+  // the counters and the undo snapshot that would bring the board
+  // back. Requiring a non-empty entry list here used to refund
+  // all three on the next reload. A won-but-empty save is the one
+  // shape normal play can't write, so it keeps falling through to
+  // the official-result message instead of showing an empty win.
+  if (saved && Array.isArray(saved.entries) && (saved.entries.length || !saved.won)) {
     placed = new Map(saved.entries);
     placedByNum = new Map();
     placed.forEach(function (num, cell) { placedByNum.set(num, cell); });
@@ -5362,6 +5478,15 @@ function setMode(next) {
 }
 document.getElementById("mode-free").addEventListener("click", function () { setMode("free"); });
 document.getElementById("mode-daily").addEventListener("click", function (e) {
+  if (mode === "daily" && genNoteState.kind === "genHiccupDaily" && dailyDay !== null) {
+    /* The error note says "tap Daily Race to try again", so that
+       tap retries the same day for real — including a fresh pool
+       fetch when the pool was the thing that failed. The date
+       menu below is for a race that's actually on screen. */
+    closeMenu();
+    newDailyGame(dailyDay);
+    return;
+  }
   if (mode === "daily") {
     /* Already in the Daily: the button opens the date menu
        (re-anchored to the mode switch) instead of no-oping —
@@ -5663,7 +5788,7 @@ document.querySelectorAll("#set-sizes .size-card").forEach(function (b) {
 document.querySelectorAll("#set-diffs .diff-chip").forEach(function (b) {
   b.addEventListener("click", function () { pendingDiff = b.dataset.diff; syncSettingsModal(); });
 });
-/* Daily date-tap parity (Jordan, 2026-11-28): in Daily the date
+/* Daily date-tap parity (2026-11-28): in Daily the date
    pill is the way back to Free Play — the standalone button is
    hidden in Daily (see the .mode-switch:has rule) and the pill's
    dropdown carries the action. */
@@ -5783,6 +5908,9 @@ try {
 /* ---------- More menu ---------- */
 function openMenu() {
   menuOpen = true;
+  // No restart in a Daily Race: it would reset the race clock
+  // (see doRestart, which carries the invariant itself).
+  document.getElementById("btn-restart").disabled = mode === "daily";
   syncSharePuzzleRow();
   document.getElementById("menu").hidden = false;
   document.getElementById("btn-menu").setAttribute("aria-expanded", "true");
@@ -5870,7 +5998,7 @@ document.getElementById("btn-again").addEventListener("click", function () {
    app icon plus the result line (buildShareText's first line).
    The image therefore matches the theme the player is in. */
 /* The card shows the board's INITIAL state — givens and link
-   diamonds only (Jordan, 2026-11-30): the share carries the link
+   diamonds only (2026-11-30): the share carries the link
    so the recipient can play this board, and a picture of the
    completed board would hand them the solution. The style bake
    reads computed styles from the LIVE board, so the live board is
@@ -6077,14 +6205,16 @@ document.getElementById("btn-win-reopen").addEventListener("click", function () 
   document.getElementById("btn-win-reopen").classList.remove("show");
   document.getElementById("win").classList.add("show");
 });
-/* C1: "Not now" dismisses the prompt permanently for this visitor
+/* C1: "Skip" dismisses the prompt permanently for this visitor
    (plan \u00a73.3: easy to dismiss permanently, no re-nag on later
    wins). The passive upsell returns in its place. */
 document.getElementById("btn-win-prompt-dismiss").addEventListener("click", function () {
-  // Counted from the restart on: the first run could only estimate
-  // its dismissal rate, and a prompt people swat away is a result.
-  if (window.SixwaysCount) window.SixwaysCount("c1r_dismiss_t");
-  lsSet(C1_DISMISS_KEY, "1");
+  // Counted under the live run's namespace: the first run could
+  // only estimate its dismissal rate, and a prompt people swat
+  // away is a result. The key it writes is the original one.
+  if (c1Dismissed()) return; // one dismissal, one count
+  if (window.SixwaysCount) window.SixwaysCount("c1v2_dismiss_t");
+  c1MarkDismissed();
   renderC1Prompt();
 });
 
@@ -6478,6 +6608,23 @@ function syncChrome() {
   positionZoomPill();
 }
 function doRestart() {
+  // NEVER on an in-progress Daily Race (the native app's
+  // GameViewModel.restart guard): restart resets the placements,
+  // the hint and mistake counters AND the clock, and on the
+  // race's one shared board that is a mulligan — study time
+  // erased from what becomes the official result. Undo made it
+  // worse here, restoring the placements while race undo
+  // deliberately kept the zeroed counters: two clicks refunded
+  // spent hints and charged mistakes. The menu disables the item
+  // in daily mode; this guard is the invariant behind it,
+  // independent of UI wiring.
+  // The one distinct daily path is Play Again on a WON board.
+  // The official result is already write-once, so the replay
+  // can't improve it — and it stays ephemeral (dailyReplay), so
+  // it can't un-win the saved board either. A reload mid-replay
+  // returns to the won official board.
+  if (mode === "daily" && !won) return;
+  if (mode === "daily") dailyReplay = true;
   snapshot(null);
   placed.clear(); placedByNum.clear();
   won = false;
@@ -6493,6 +6640,7 @@ function doRestart() {
 }
 document.getElementById("btn-restart").addEventListener("click", function () {
   closeMenu();
+  if (mode === "daily") return; // disabled in the menu; nothing queues for a race either
   if (isGenerating) {
     // Not lost: applied (and announced) when the new board commits.
     queuedRestart = true;
@@ -6522,7 +6670,7 @@ document.getElementById("btn-undo").addEventListener("click", function () {
   placed.forEach(function (num, cell) { placedByNum.set(num, cell); });
   // Restore the pre-move hint count (undoing a hint placement gives
   // the hint back). The clock is NOT rewound with the board: it is
-  // total elapsed playing time and monotonic (Jordan's ruling,
+  // total elapsed playing time and monotonic (the maintainer's ruling,
   // 2026-11-27) — Undo restores board state only, so a live board
   // keeps the current clock. The one exception is a board that
   // comes back won: it refreezes at the snapshot's recorded time,
@@ -6536,7 +6684,7 @@ document.getElementById("btn-undo").addEventListener("click", function () {
     hintsUsed = (!Array.isArray(parsed) && typeof parsed.hintsUsed === "number") ? parsed.hintsUsed : hintsUsed;
     mistakesCharged = (!Array.isArray(parsed) && typeof parsed.mistakesCharged === "number") ? parsed.mistakesCharged : mistakesCharged;
   }
-  // Monotonic clock (Jordan's ruling, 2026-11-27): the timer is
+  // Monotonic clock (the maintainer's ruling, 2026-11-27): the timer is
   // total elapsed playing time, so Undo — which restores board
   // state only — never rewinds it in either mode. A live board
   // keeps the later of the snapshot's banked time and the current
@@ -6759,7 +6907,7 @@ document.getElementById("chk-sound").addEventListener("change", function (ev) {
    the stroke as ONE undo step. Tap remains the canonical input
    everywhere; the Daily Race has no draw mode.
 
-   OFF SWITCH (three layers, Jordan's condition):
+   OFF SWITCH (three layers, the maintainer's condition):
    1. DRAW_PATH_ENABLED below gates the whole feature: when
       false, the Settings row is removed at boot and no draw UI
       exists anywhere. Flip this ONE line per platform to kill
@@ -6835,6 +6983,25 @@ function drawNextNum() {
   var st = drawStroke;
   return st.anchorNum + st.dir * (st.trailNums + 1);
 }
+/* Which way a stroke starting on num runs. The working-direction
+   toggle decides whenever that side is open — the stroke used to
+   prefer forward unconditionally, so 36 -> 1 changed nothing in
+   Draw unless the next number was already on the board, while Tap
+   honoured the toggle all along. When the chosen side is sealed
+   (its number already placed or printed, or off the end) the
+   stroke falls back to the open side, mirroring what forward
+   mode always did at the top number; 0 means neither side is
+   open and the press is not a draw at all. */
+function drawStrokeDir(num) {
+  var open = function (d) {
+    var n = num + d;
+    return n >= 1 && n <= G.N && cellOfNum(n) === -1;
+  };
+  var want = backwardEffective() ? -1 : 1;
+  if (open(want)) return want;
+  if (open(-want)) return -want;
+  return 0;
+}
 function drawRenderTrail() {
   var old = document.getElementById("trail-g");
   if (old) old.remove();
@@ -6889,14 +7056,24 @@ function drawExtend(cell) {
   }
   var head = drawHeadCell();
   if (cell === head) return;
-  var next = drawNextNum();
-  if (next < 1 || next > G.N) return;
+  // The number is read per push, not once per pointermove: a
+  // fast swipe lays several cells in one call, and a closed-over
+  // `next` stamped every one of them with the same number. The
+  // range is re-checked on every push for the same reason.
+  // An empty cell also refuses a number that is a printed given
+  // elsewhere — that number is already on the board, and a second
+  // copy corrupts cellOfNum() and conflicts(). The stroke may
+  // only reach it by locking through the given's own cell, which
+  // is what Tap mode's fixed-number refusal means here. Mirrors
+  // the native session's tryCell.
   var tryCell = function (c) {
+    var next = drawNextNum();
+    if (next < 1 || next > G.N) return false;
     if (G.givens.has(c)) {
       if (G.givens.get(c) === next) { st.trail.push(c); st.nums.set(c, next); st.trailNums++; return true; }
       return false;
     }
-    if (placed.has(c) || st.nums.has(c)) return false;
+    if (placed.has(c) || st.nums.has(c) || G.givenByNum.has(next)) return false;
     st.trail.push(c); st.nums.set(c, next); st.trailNums++; return true;
   };
   if (G.cells[head].nbrs.indexOf(cell) >= 0) { tryCell(cell); return; }
@@ -6964,9 +7141,7 @@ svg.addEventListener("pointerdown", function (ev) {
   if (cell < 0) return;
   var num = G.givens.has(cell) ? G.givens.get(cell) : placed.get(cell);
   if (num === undefined) return; // strokes start on a placed number
-  var dir = 0;
-  if (num + 1 <= G.N && cellOfNum(num + 1) === -1) dir = 1;
-  else if (num - 1 >= 1 && cellOfNum(num - 1) === -1) dir = -1;
+  var dir = drawStrokeDir(num);
   if (!dir) return;
   ev.preventDefault();
   try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* capture is a nicety */ }
@@ -7027,7 +7202,7 @@ document.getElementById("btn-zoom-reset").addEventListener("click", function () 
 });
 
 /* ---------- Pinch zoom + drag pan (60/90 boards) ----------
-   Alexandre plays the 90 board zoomed (he was using browser zoom at
+   Players do play the 90 board zoomed (browser zoom at
    125%); this makes the gesture native to the board. Pinch drives
    the SAME zoomLevel/applyZoom() as the pill buttons — one zoom
    mechanism, three drivers. While zoomed, a one-finger drag pans
@@ -7174,7 +7349,7 @@ document.addEventListener("keydown", function (ev) {
   }
   // Plain + / - step the board zoom through the pill's own
   // buttons — same steppers, clamps and show/hide rule as a
-  // click (Jordan, 2026-11-24). This is also how a zoom can
+  // click (2026-11-24). This is also how a zoom can
   // START now that the pill is hidden at 100%. Modified keys
   // stay the browser's (Ctrl/Cmd + zooms the page), and keys
   // typed into a form field stay the field's.
@@ -7258,7 +7433,7 @@ function positionZoomPill() {
    Landscape (>=1024px): the right control column spans EXACTLY
    the drawn hex field's height — toolbar top flush with the top
    of the hexagons, pad bottom flush with the bottom of the
-   hexagons (Jordan, 2026-11-20). The field's position is measured
+   hexagons (2026-11-20). The field's position is measured
    from the live SVG geometry, the two grid spacer rows are set to
    the measured offsets, and the pad key height (--chipH) absorbs
    the rest, so 36 keeps its large keys and 60/90 compress to fit
@@ -7266,7 +7441,7 @@ function positionZoomPill() {
 /* ---------- HUD placement ----------
    On phone (<768px) the three stats live in the toolbar row as
    chips, right-aligned as a group after the spacer — mode
-   switch left, chips right (Batch 15, Jordan 2026-11-21); at
+   switch left, chips right (Batch 15, 2026-11-21); at
    ≥768px they sit back in the HUD row, where display:contents
    on the wrapper keeps that row's layout exactly as designed.
    The old Daily-at-≤370px exception is gone: it existed only
