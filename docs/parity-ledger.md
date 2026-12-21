@@ -176,7 +176,7 @@ iOS first-run UX is a start-page “Your First Puzzle” card, not the web invit
 
 ### 2.1 Daily’s French name
 
-Required name: **« Défi du jour »**.
+Required name: **« Défi du Jour »** (capital J, maintainer ruling 2026-12-20). Shipped strings below still read « Défi du jour »; that lowercase form is now a recorded gap, not the standard — closing it is a French-copy change needing native-speaker QA and an Android re-sync, and the frozen share headline stays frozen.
 
 | Surface | iOS | Android | Web |
 |---|---|---|---|
