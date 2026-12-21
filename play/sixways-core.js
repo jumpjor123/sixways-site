@@ -1100,18 +1100,23 @@ function generateSeededChain(side, diffKey, streamSeed, budget, seed32) {
 // PuzzleGenerator.generateDaily: seeded pipeline, unlimited budget,
 // seeded bundled-path carve, then the by-construction floor.
 function generateDaily(day) {
-  if (day >= DAILY_POOL_CUTOVER_DAY) {
+  if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY) {
     var rec = dailyPoolRecord(day);
     if (rec) return boardFromDailyPoolRecord(rec);
-    if (dailyPoolByDay && day <= DAILY_POOL_LAST_DAY &&
-        typeof console !== "undefined" && console.warn) {
-      // In-range miss with a pool loaded: the bundled data is
-      // corrupt. Fall back to the v2 derivation for this day and
-      // say so — never serve a floor board silently (SPEC §7).
-      console.warn("Sixways daily pool: no record for day " + day + " — v2 derivation fallback");
+    // A pool day IS its bundled record — there is no second
+    // board for it. Deriving the v2 board here (the old
+    // "pre-pool behaviour") silently dealt a different puzzle
+    // from everyone else's, recorded a streak on it, and then
+    // minted a v3 share code that opens the pool board, not the
+    // one played. Null instead: every caller already turns a
+    // null daily into the visible Daily error state, and the
+    // retry refetches the pool (21 Dec 2026 sweep).
+    if (typeof console !== "undefined" && console.warn) {
+      console.warn("Sixways daily pool: no verified record for day " + day + " — refusing to derive a substitute");
     }
-    return generateDailyV2(day);
+    return null;
   }
+  if (day > DAILY_POOL_LAST_DAY) return generateDailyV2(day);
   if (day >= DAILY_V2_CUTOVER_DAY) return generateDailyV2(day);
   var p = generateSeededChain(DAILY_SIDE, DAILY_DIFF, dailySeed(day), null, null);
   if (p) p.version = 1;
@@ -1125,14 +1130,16 @@ function generateDaily(day) {
    a pool day is a lookup — no generator run, no solver search.
    Routing: day < 5 v1 derivation, 5..61 v2 derivation, 62..792 pool
    lookup, > 792 v2 derivation (the designed post-horizon path). An
-   in-range lookup miss while a pool is loaded is data corruption:
-   generateDaily falls back to the v2 derivation and logs — never a
-   silent floor board. The pool file's integrity (SHA-256 over the
+   in-range lookup miss — a failed fetch, a bad hash, corrupt data —
+   returns null: the pool record is the only board a pool day has,
+   and a derived substitute under its v3 code would be a different
+   puzzle from everyone else's. The pool file's integrity (SHA-256 over the
    canonical days payload) is verified by whoever loads it (the page
    loader, the harness) before setDailyPool is called; setDailyPool
    itself validates the file's structure and refuses a malformed
    pool, leaving any previous state untouched. With no pool loaded,
-   generateDaily is exactly the pre-pool behaviour on every day. */
+   derived days behave exactly as they did before the pool; pool
+   days wait for their pool or fail visibly. */
 var DAILY_POOL_CUTOVER_DAY = 62;
 var DAILY_POOL_LAST_DAY = 792;
 var dailyPoolByDay = null;
@@ -2007,15 +2014,18 @@ function recordingDaily(history, result) {
                   hintsUsed: result.hintsUsed, streak: 0 };
   h.results[result.day] = stamped;
   stamped.streak = streakEndingAt(result.day, h.results);
-  if (h.lastCompletedDay != null) {
-    var last = h.lastCompletedDay;
-    if (result.day === last + 1) h.currentStreak += 1;
-    else if (result.day > last + 1) h.currentStreak = 1;
-    h.lastCompletedDay = Math.max(last, result.day);
-  } else {
-    h.currentStreak = 1;
-    h.lastCompletedDay = result.day;
-  }
+  h.lastCompletedDay = h.lastCompletedDay == null
+    ? result.day : Math.max(h.lastCompletedDay, result.day);
+  // The live streak is read back off the results map, never
+  // incremented blind. Incrementing assumed the map behind the
+  // frontier couldn't change, but a share link backfills it:
+  // finish day 10, backfill 9, finish 11, and the old fold
+  // stamped 11's share line with 3 while currentStreak said 2
+  // (21 Dec 2026 sweep). Frozen per-result stamps stay frozen —
+  // day 10 still says what it earned on the day — and a backfill
+  // still mints no total or best time below. Only the live
+  // counter tells the truth about the run that exists now.
+  h.currentStreak = streakEndingAt(h.lastCompletedDay, h.results);
   var backfilled = history.lastCompletedDay != null && result.day < history.lastCompletedDay;
   if (!backfilled) {
     h.totalCompleted += 1;
