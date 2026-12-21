@@ -1273,12 +1273,13 @@ function setFreePool(pool) {
         typeof rec.metrics.longestRun !== "number" || !Number.isFinite(rec.metrics.longestRun)) return false;
     // Labelling fields (schema 2). dealDiff may differ from the
     // identity cell — that is normal after a recalibration, not an
-    // error — but it must be a real difficulty, and retired must be
-    // a real boolean rather than a truthy accident.
+    // error — but it must be a real difficulty, retired must be a
+    // real boolean rather than a truthy accident, and calibration
+    // must name the definition set (whitespace alone is not a name).
     if (!Number.isInteger(rec.id) || rec.id < 0 || byId.has(rec.id) ||
         ["easy", "medium", "hard", "expert"].indexOf(rec.dealDiff) === -1 ||
         typeof rec.retired !== "boolean" ||
-        typeof rec.calibration !== "string" || rec.calibration.length === 0) return false;
+        typeof rec.calibration !== "string" || rec.calibration.trim() === "") return false;
     // A seeded record's code is minted from originDiff, and a seeded
     // link is looked up by (side, originDiff, seed32), so that triple
     // must be present, valid and unique.

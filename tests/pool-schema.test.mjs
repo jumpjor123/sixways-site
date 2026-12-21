@@ -186,6 +186,7 @@ test("loader rejects malformed labelling and keeps the prior pool", () => {
   assert.equal(core.setFreePool(bad((p) => { p.boards[0].dealDiff = "nightmare"; })), false);
   assert.equal(core.setFreePool(bad((p) => { p.boards[0].retired = "yes"; })), false);
   assert.equal(core.setFreePool(bad((p) => { p.boards[0].calibration = ""; })), false);
+  assert.equal(core.setFreePool(bad((p) => { p.boards[0].calibration = "   "; })), false);
   assert.equal(core.setFreePool(bad((p) => { p.nextId = 1; })), false);
   assert.equal(core.setFreePool(bad((p) => { delete p.boards[1].originDiff; })), false);
   assert.equal(core.setFreePool(bad((p) => { p.boards[0].index = 7; })), false);
@@ -298,4 +299,138 @@ test("a player with no bests to lose gets no note", () => {
   assert.equal(bestBlock(1, { "sixways.daily.history": "{}" }).consumeBestResetNote(), false);
   // Bests set under the current epoch aren't a reason to note either.
   assert.equal(bestBlock(1, { "sixways.besttime.e1.36.easy": "200" }).consumeBestResetNote(), false);
+});
+
+test("page FREE_POOL_SHA256, file header, and boards payload agree", () => {
+  const digest = createHash("sha256").update(JSON.stringify(pool.boards)).digest("hex");
+  assert.equal(pool.sha256, digest);
+  const pin = html.match(/var FREE_POOL_SHA256 = "([0-9a-f]{64})"/);
+  assert.ok(pin, "page pins FREE_POOL_SHA256");
+  assert.equal(pin[1], digest);
+  assert.equal(pin[1], pool.sha256);
+});
+
+test("ids and per-cell indices are append-only; nextId never reuses", () => {
+  load();
+  for (const [cell, count] of Object.entries(pool.cells)) {
+    const recs = pool.boards.filter((b) => b.cell === cell).sort((a, b) => a.index - b.index);
+    assert.equal(recs.length, count, cell);
+    recs.forEach((rec, i) => assert.equal(rec.index, i, cell + " index " + i));
+  }
+  const ids = pool.boards.map((b) => b.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(pool.nextId, Math.max(...ids) + 1);
+
+  const base = makePool([
+    { source: stored4[0], cell: "4-easy" },
+    { source: stored4[1], cell: "4-easy" },
+  ]);
+  assert.equal(core.setFreePool(base), true);
+  const firstId = core.freePoolRecord("4-easy", 0).id;
+  const secondId = core.freePoolRecord("4-easy", 1).id;
+
+  const appended = structuredClone(base);
+  const extra = structuredClone(stored4[2]);
+  extra.cell = "4-easy";
+  extra.side = 4;
+  extra.diff = "easy";
+  extra.index = 2;
+  extra.id = appended.nextId;
+  extra.dealDiff = "easy";
+  extra.retired = false;
+  extra.calibration = "test";
+  appended.boards.push(extra);
+  appended.cells["4-easy"] = 3;
+  appended.nextId = extra.id + 1;
+  assert.equal(core.setFreePool(appended), true);
+  assert.equal(core.freePoolRecord("4-easy", 0).id, firstId);
+  assert.equal(core.freePoolRecord("4-easy", 1).id, secondId);
+  assert.equal(core.freePoolRecord("4-easy", 2).id, extra.id);
+  const opened = core.freePoolRecordForCode(core.decodeBoardCode(core.freeBoardCode(
+    core.boardFromFreePoolRecord(core.freePoolRecord("4-easy", 0)))));
+  assert.equal(opened.id, firstId);
+
+  const reuse = structuredClone(appended);
+  reuse.boards[2].id = firstId;
+  reuse.nextId = extra.id + 1;
+  assert.equal(core.setFreePool(reuse), false);
+  assert.equal(core.freePoolRecord("4-easy", 2).id, extra.id);
+
+  const gap = structuredClone(base);
+  gap.boards[1].index = 2;
+  assert.equal(core.setFreePool(gap), false);
+
+  const staleNext = structuredClone(base);
+  staleNext.nextId = Math.max(...base.boards.map((b) => b.id));
+  assert.equal(core.setFreePool(staleNext), false);
+  assert.equal(core.freePoolRecord("4-easy", 0).id, firstId);
+});
+
+function candidateCountFor(board) {
+  const start = html.indexOf("function candidateCellsFor(n) {");
+  const src = html.slice(start, html.indexOf("\nfunction refresh()", start));
+  let n = 1;
+  while (board.givenByNum.has(n) && n <= board.N) n++;
+  const ctx = {
+    G: board,
+    won: false,
+    cellOfNum(num) {
+      if (board.givenByNum.has(num)) return board.givenByNum.get(num);
+      return -1;
+    },
+    valueAt(cell) {
+      return board.givens.has(cell) ? board.givens.get(cell) : 0;
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(src + "\nthis.f = candidateCellsFor;", ctx);
+  return { n, size: ctx.f(n).size };
+}
+
+test("a dealDiff-only tier change moves label, guides, and par; the v4 code still opens the same board", () => {
+  const p = makePool([
+    { source: stored4[0], cell: "4-expert", dealDiff: "easy" },
+  ]);
+  assert.equal(core.setFreePool(p), true);
+  const easyBoard = core.boardFromFreePoolRecord(p.boards[0]);
+  const code = core.freeBoardCode(easyBoard);
+  const decoded = core.decodeBoardCode(code);
+  assert.equal(easyBoard.diff, "easy");
+  assert.equal(decoded.diffKey, "expert");
+  assert.equal(decoded.poolIndex, p.boards[0].index);
+  assert.equal(core.parFor(easyBoard.N, easyBoard.diff), core.PAR_TABLE[36].easy);
+  const easyGuides = candidateCountFor(easyBoard);
+  assert.ok(easyGuides.size > 0, "Easy still paints guides from the committed dealt label");
+
+  p.boards[0].dealDiff = "hard";
+  assert.equal(core.setFreePool(p), true);
+  const opened = core.freePoolRecordForCode(decoded);
+  const hardBoard = core.boardFromFreePoolRecord(opened);
+  assert.equal(opened.id, p.boards[0].id);
+  assert.equal(fingerprint(hardBoard), fingerprint(easyBoard));
+  assert.equal(hardBoard.diff, "hard");
+  assert.equal(core.freeBoardCode(hardBoard), code);
+  assert.equal(core.parFor(hardBoard.N, hardBoard.diff), core.PAR_TABLE[36].hard);
+  assert.notEqual(core.PAR_TABLE[36].hard, core.PAR_TABLE[36].easy);
+  assert.equal(candidateCountFor(hardBoard).size, 0, "Hard turns guides off");
+  assert.deepEqual(core.freePoolDealableRecords(4, "easy").map((r) => r.id), []);
+  assert.deepEqual(core.freePoolDealableRecords(4, "hard").map((r) => r.id), [p.boards[0].id]);
+
+  p.boards[0].dealDiff = "expert";
+  assert.equal(core.setFreePool(p), true);
+  const expertBoard = core.boardFromFreePoolRecord(core.freePoolRecordForCode(decoded));
+  assert.equal(fingerprint(expertBoard), fingerprint(easyBoard));
+  assert.equal(expertBoard.diff, "expert");
+  assert.equal(core.freeBoardCode(expertBoard), code);
+  assert.equal(core.parFor(expertBoard.N, expertBoard.diff), core.PAR_TABLE[36].expert);
+  assert.equal(candidateCountFor(expertBoard).size, 0, "Expert turns guides off");
+
+  // Page scoring, bests, and the glow all read the committed dealt label.
+  assert.match(html, /if \(G\.diff === "hard" \|\| G\.diff === "expert"\) return set;/);
+  assert.match(html, /var guidesOn = G\.diff !== "hard" && G\.diff !== "expert";/);
+  assert.match(html, /scoreParts\(G\.N, G\.diff,/);
+  assert.match(html, /computeScore\(G\.N, G\.diff,/);
+  assert.match(html, /bestKey\("best", G\.N, G\.diff\)/);
+  assert.match(html, /bestKey\("besttime", G\.N, G\.diff\)/);
+  assert.match(html, /function scoreParts\(count, diffKey, hints, mistakes, elapsed\) \{\s*var par = parFor\(count, diffKey\);/);
 });
