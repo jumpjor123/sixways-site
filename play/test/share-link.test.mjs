@@ -176,6 +176,15 @@ transpositionSweep("6400040yk", "ex3-daily");
 transpositionSweep("5fzzzzzyn", "ex2-free");
 
 // ---- Board vectors: code -> board fingerprint + sha256 ----
+// Day 365 is a pool day, so its board is the bundled record and
+// the pool has to be loaded to serve it at all. Until 21 Dec 2026
+// this vector pinned the v2 derivation instead — the different
+// puzzle a failed pool fetch used to deal under a code that
+// canonicalizes to v3. The fingerprint now carries the pool
+// board; the v2-era alias code stays, so the vector also proves
+// the alias opens the canonical board.
+check("daily pool loads for the board vectors",
+  core.setDailyPool(JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "daily-pool-v1.json"), "utf8"))) === true);
 for (const v of vectors.boards) {
   const p = v.mode === "daily" ? core.generateDaily(v.day) : core.generateSeeded(v.side, v.diffKey, v.seed32);
   check(`board vector ${v.code}`, !!p, "generation returned null");
@@ -200,8 +209,8 @@ for (const [side, diffKey, seed32] of [[4, "medium", 987654321], [5, "hard", 123
   check("vector regeneration is stable", fpOf(again) === v.fingerprint);
 }
 // Daily goldens: days -1/0/1 are pre-cutover and unchanged; day 365
-// is post-cutover and its vector above now carries the v2 board
-// (regenerated 2026-12-04 for the generator-v2 cutover).
+// is a pool day and its vector above carries the pool record
+// (repointed 2026-12-21 — it had pinned the derived substitute).
 for (const day of [-1, 0, 1, 365]) {
   const v = vectors.boards.find((b) => b.mode === "daily" && b.day === day);
   check(`daily golden day ${day} present`, !!v);
