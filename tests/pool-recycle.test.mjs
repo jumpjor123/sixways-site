@@ -52,3 +52,29 @@ test("retired boards never recycle back, in any tier", () => {
 test("all retired is empty, not a fallback", () => {
   assert.deepEqual(setup(3, { retiredIds: [0, 1, 2] })(), []);
 });
+
+/* Nearest-difficulty fallback (Jordan's ruling 2026-12-22): empty
+   label deals nearest at same size, ties prefer easier, null only
+   when nothing at the size is dealable. */
+test("nearest diff: asked label dealable returns itself", () => {
+  setup(3); // 4-expert only
+  assert.equal(core.freePoolNearestDiff(4, "expert"), "expert");
+});
+test("nearest diff: empty label walks to nearest, tie prefers easier", () => {
+  // Only expert dealable: hard->expert, medium->expert (only option).
+  setup(3);
+  assert.equal(core.freePoolNearestDiff(4, "hard"), "expert");
+  assert.equal(core.freePoolNearestDiff(4, "easy"), "expert");
+  // Nothing at another size: null (the remaining error case).
+  assert.equal(core.freePoolNearestDiff(6, "easy"), null);
+  assert.equal(core.freePoolNearestDiff(4, "bogus"), null);
+});
+test("nearest diff: equidistant prefers easier, retired doesn't count", () => {
+  const p = makePool([
+    ...seeded4.slice(0, 2).map((source) => ({ source, cell: "4-easy" })),
+    ...seeded4.slice(2, 4).map((source) => ({ source, cell: "4-hard" })),
+  ]);
+  assert.equal(core.setFreePool(p), true);
+  assert.equal(core.freePoolNearestDiff(4, "medium"), "easy"); // tie easy/hard
+  assert.equal(core.freePoolNearestDiff(4, "expert"), "hard");
+});

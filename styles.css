@@ -228,8 +228,8 @@ section p strong { color: var(--ink); }
      sizes, so it breathes below the browser toolbar instead of
      hugging it. The play page header gets the identical cushion. */
   header { padding-top: 40px; }
-  /* Header pair steps up a notch at tablet sizes (Jordan,
-     2026-11-20): logo mark 46px, wordmark 1.8rem, and the Play
+  /* Header pair steps up a notch at tablet sizes
+     (2026-11-20): logo mark 46px, wordmark 1.8rem, and the Play
      pill scaled with them so the pair stays balanced. The base
      sizes above carry a smaller step so the phone header doesn't
      crowd. */
@@ -361,7 +361,7 @@ section p strong { color: var(--ink); }
   .faq details { margin-bottom: 0; }
 }
 
-/* Dark mode (Batch 16, Jordan 2026-11-21): device preference only,
+/* Dark mode (Batch 16, 2026-11-21): device preference only,
    no manual toggle. Same palette as the play page; the hero board
    artwork and the daily mark carry literal fills, so they are
    remapped here by attribute. */
