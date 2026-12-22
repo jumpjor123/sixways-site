@@ -1214,26 +1214,51 @@ function dailyVersionForDay(day) {
     : day >= DAILY_V2_CUTOVER_DAY ? 2 : 1;
 }
 
-/* ============ Free Play pool (2026-12-05): bundled boards ============
-   Free Play deals from a bundled, offline-verified pool wherever a
-   (side x difficulty) cell is present (SPEC: sixways-freeplay-pool-
-   2026-12-05/SPEC.md). Every record was proven offline (unique
-   solution, full gate set, measured difficulty band) and is a pure
-   function of its seed32, so a pool board's share code names exactly
-   the board served. Serving is a lookup — no on-device generation
-   on the pool path. Cells absent from the pool (or exhausted under
-   the caller's no-repeat window) deal through the v2 generator as
-   before; the dealing policy (session set + persistent recent-100)
-   lives with the caller, the pool store here only validates and
-   materializes. The pool file's integrity (SHA-256 over the
-   canonical boards payload) is verified by whoever loads it before
-   setFreePool is called; setFreePool validates the structure deeply
-   and refuses a malformed pool, leaving prior state untouched. */
+/* ============ Free Play pool: bundled boards, labels as data ============
+   Free Play deals from a bundled, offline-verified pool. Serving is
+   a lookup — no on-device generation on the pool path. The pool
+   file's integrity (SHA-256 over the canonical boards payload) is
+   verified by whoever loads it before setFreePool is called;
+   setFreePool validates the structure deeply and refuses a
+   malformed pool, leaving prior state untouched.
+
+   Schema (poolFormat 2, 2026-12-20) — identity is immutable,
+   labelling is not. This split is the whole point: difficulty gets
+   recalibrated, and a recalibration must be a data change, never a
+   reindex that silently repoints shared links.
+
+     Identity, assigned once and never changed afterwards:
+       id          global integer, unique forever (header nextId
+                   says where appends continue; ids are never reused)
+       cell/index  the identity cell and its append-only index; a
+                   version-4 share code names exactly this pair
+       side/diff   the cell's side and difficulty (diff is the
+                   IDENTITY difficulty, not what the board counts as)
+       version, seed32, originDiff, givens, links, solution
+     Labelling, rewritten by each calibration:
+       dealDiff    the difficulty the board currently counts as;
+                   dealing, guides, scoring and best times follow it
+       retired     true takes the record out of dealing entirely,
+                   without erasing it — its links keep opening it
+       calibration which definition set last judged the record
+
+   Every record stays in the file forever. The dealer considers
+   only non-retired records whose dealDiff matches the request, so
+   misfits stop being dealt the moment new data ships while every
+   code ever shared still opens the exact board it meant. The
+   loader deliberately does NOT check how deep any size/label is:
+   a thin or empty label is a data problem for offline ship-gate
+   tests to catch, because rejecting the pool at runtime would be
+   a far worse outcome than dealing from a thin set. */
 var freePoolByCell = null;
+var freePoolById = null;
+var freePoolBySeed = null;
+var freePoolRecords = null;
 function setFreePool(pool) {
-  if (!pool || pool.poolFormat !== 1 || !pool.cells || typeof pool.cells !== "object" ||
+  if (!pool || pool.poolFormat !== 2 || !pool.cells || typeof pool.cells !== "object" ||
+      !Number.isInteger(pool.nextId) || pool.nextId < 0 ||
       !Array.isArray(pool.boards) || pool.boards.length === 0) return false;
-  var byCell = new Map();
+  var byCell = new Map(), byId = new Map(), bySeed = new Map(), maxId = -1;
   for (var i = 0; i < pool.boards.length; i++) {
     var rec = pool.boards[i];
     if (!rec || typeof rec.cell !== "string") return false;
@@ -1246,6 +1271,21 @@ function setFreePool(pool) {
         typeof rec.metrics.forwardForcedPct !== "number" || !Number.isFinite(rec.metrics.forwardForcedPct) ||
         typeof rec.metrics.backwardForcedPct !== "number" || !Number.isFinite(rec.metrics.backwardForcedPct) ||
         typeof rec.metrics.longestRun !== "number" || !Number.isFinite(rec.metrics.longestRun)) return false;
+    // Labelling fields (schema 2). dealDiff may differ from the
+    // identity cell — that is normal after a recalibration, not an
+    // error — but it must be a real difficulty, retired must be a
+    // real boolean rather than a truthy accident, and calibration
+    // must name the definition set (whitespace alone is not a name).
+    if (!Number.isInteger(rec.id) || rec.id < 0 || byId.has(rec.id) ||
+        ["easy", "medium", "hard", "expert"].indexOf(rec.dealDiff) === -1 ||
+        typeof rec.retired !== "boolean" ||
+        typeof rec.calibration !== "string" || rec.calibration.trim() === "") return false;
+    // A seeded record's code is minted from originDiff, and a seeded
+    // link is looked up by (side, originDiff, seed32), so that triple
+    // must be present, valid and unique.
+    if (rec.version === 2 &&
+        (["easy", "medium", "hard", "expert"].indexOf(rec.originDiff) === -1 ||
+         bySeed.has(rec.side + "-" + rec.originDiff + "-" + (rec.seed32 >>> 0)))) return false;
     var side = rec.side;
     var grid = buildGrid(side), N = grid.length;
     if (!Array.isArray(rec.solution) || rec.solution.length !== N ||
@@ -1288,7 +1328,12 @@ function setFreePool(pool) {
     }
     if (!byCell.has(rec.cell)) byCell.set(rec.cell, []);
     byCell.get(rec.cell).push(rec);
+    byId.set(rec.id, rec);
+    if (rec.id > maxId) maxId = rec.id;
+    if (rec.version === 2) bySeed.set(rec.side + "-" + rec.originDiff + "-" + (rec.seed32 >>> 0), rec);
   }
+  // nextId must leave room for appends without ever reusing an id.
+  if (pool.nextId <= maxId) return false;
   // Header counts must match the records exactly, and each cell's
   // indices must be the complete range 0..count-1.
   var total = 0;
@@ -1303,8 +1348,12 @@ function setFreePool(pool) {
   }
   if (total !== pool.boards.length) return false;
   freePoolByCell = byCell;
+  freePoolById = byId;
+  freePoolBySeed = bySeed;
+  freePoolRecords = pool.boards.slice();
   return true;
 }
+function freePoolLoaded() { return freePoolRecords !== null; }
 function freePoolCount(cellKey) {
   var arr = freePoolByCell ? freePoolByCell.get(cellKey) : null;
   return arr ? arr.length : 0;
@@ -1313,6 +1362,105 @@ function freePoolRecord(cellKey, index) {
   var arr = freePoolByCell ? freePoolByCell.get(cellKey) : null;
   if (!arr || !Number.isInteger(index) || index < 0 || index >= arr.length) return null;
   return arr[index];
+}
+function freePoolRecordById(id) {
+  return (freePoolById && Number.isInteger(id)) ? (freePoolById.get(id) || null) : null;
+}
+// Seeded-link lookup: a version-2 code carries the board's ORIGIN
+// difficulty, which is exactly how records are keyed here, so the
+// lookup finds the board however it has been labelled since.
+function freePoolRecordBySeed(side, originDiff, seed32) {
+  if (!freePoolBySeed || !Number.isInteger(seed32)) return null;
+  return freePoolBySeed.get(side + "-" + originDiff + "-" + (seed32 >>> 0)) || null;
+}
+// What the dealer may deal for a request: this size, this CURRENT
+// label, not retired. Identity cells play no part — a board born in
+// the expert cell that now counts as easy deals as easy.
+function freePoolDealableRecords(side, diff) {
+  if (!freePoolRecords) return [];
+  return freePoolRecords.filter(function (rec) {
+    return rec.side === side && rec.dealDiff === diff && !rec.retired;
+  });
+}
+/* Nearest dealable difficulty at the same size (ruling
+   2026-12-22): when the asked label holds no passing board, deal
+   the nearest label instead of erroring or generating. Ordering
+   easy < medium < hard < expert; nearest by distance, ties prefer
+   the EASIER label — a player who asked for Medium and gets Easy
+   is inconvenienced less than one handed Hard unasked. Returns
+   null when no label at this size is dealable (whole pool empty
+   at this size), which is the only remaining error case. The
+   asked label itself is returned when it is dealable. */
+var FREE_DIFF_ORDER = ["easy", "medium", "hard", "expert"];
+function freePoolNearestDiff(side, diff) {
+  var at = FREE_DIFF_ORDER.indexOf(diff);
+  if (at === -1 || !freePoolRecords) return null;
+  for (var d = 0; d < FREE_DIFF_ORDER.length; d++) {
+    // Easier first at each distance (tie rule above).
+    var easier = at - d, harder = at + d;
+    if (easier >= 0 && freePoolDealableRecords(side, FREE_DIFF_ORDER[easier]).length)
+      return FREE_DIFF_ORDER[easier];
+    if (d > 0 && harder < FREE_DIFF_ORDER.length &&
+        freePoolDealableRecords(side, FREE_DIFF_ORDER[harder]).length)
+      return FREE_DIFF_ORDER[harder];
+  }
+  return null;
+}
+/* No-repeat eligibility over RECORDS, with recycling.
+   recentIds is the persistent recent list in recency order (oldest
+   first) and sessionIds what this session already dealt; both hold
+   immutable record ids, so a recalibration can't make them exclude
+   the wrong boards the way bare per-cell indices did.
+
+   Tier 1 excludes both. When it empties, RECYCLE the verified pool
+   rather than falling through to live generation: a pool board is
+   proven offline and a generator board is not — v2's deal check
+   never runs gate 4, and its best-effort rung can fail more gates
+   than that (2026-12-20 audit). A repeat the player last saw dozens
+   of deals ago beats an unverified board. Tier 2 keeps the session
+   exclusion and drops the recent one; tier 3 (the session has dealt
+   everything dealable) allows the set again. Either tier holds back
+   the most recently dealt board whenever an alternative exists.
+
+   Recycling happens strictly INSIDE the dealable set. A retired
+   board never comes back because a window exhausted, and a thin
+   label simply repeats sooner. An empty dealable set returns [];
+   the caller then deals the nearest difficulty at the same size
+   (freePoolNearestDiff, ruling 2026-12-22) with a notice
+   to the player — never a silently generated board nobody
+   verified, and an error only when the whole pool is empty. */
+function freePoolEligibleRecords(side, diff, recentIds, sessionIds) {
+  var dealable = freePoolDealableRecords(side, diff);
+  if (!dealable.length) return [];
+  var recent = Array.isArray(recentIds) ? recentIds : [];
+  var session = sessionIds instanceof Set ? sessionIds : new Set(sessionIds || []);
+  var out = dealable.filter(function (rec) {
+    return !session.has(rec.id) && recent.indexOf(rec.id) === -1;
+  });
+  if (out.length) return out;
+  out = dealable.filter(function (rec) { return !session.has(rec.id); });
+  if (!out.length) out = dealable.slice();
+  var last = recent.length ? recent[recent.length - 1] : null;
+  if (out.length > 1 && last !== null) {
+    var kept = out.filter(function (rec) { return rec.id !== last; });
+    if (kept.length) out = kept;
+  }
+  return out;
+}
+// Resolve a decoded free-play code to its pool record, or null when
+// the pool doesn't hold that board (a generator-dealt seeded board,
+// a version-1 board, or no pool loaded). Version 4 names an identity
+// cell+index and must find a stored record there; version 2 names a
+// seed. Retired and relabelled records resolve exactly like any
+// other — that's the promise a shared link makes.
+function freePoolRecordForCode(dec) {
+  if (!dec || !dec.ok || dec.mode !== "free") return null;
+  if (dec.version === 4) {
+    var rec = freePoolRecord(dec.side + "-" + dec.diffKey, dec.poolIndex);
+    return (rec && rec.version === 4) ? rec : null;
+  }
+  if (dec.version === 2) return freePoolRecordBySeed(dec.side, dec.diffKey, dec.seed32);
+  return null;
 }
 // A pool record IS the board (same materialization contract as the
 // daily pool): the record's measured band rides on the puzzle as
@@ -1329,14 +1477,20 @@ function boardFromFreePoolRecord(rec) {
   var givens = new Map(), givenByNum = new Map();
   rec.givens.forEach(function (pair) { givens.set(pair[1], pair[0]); givenByNum.set(pair[0], pair[1]); });
   return { cells: cells, N: N, solution: solution, solByNum: solByNum, givens: givens, givenByNum: givenByNum,
-    links: new Set(rec.links), side: rec.side, diff: rec.diff, fallback: false,
+    links: new Set(rec.links), side: rec.side,
+    // Presented under the CURRENT label: guides, mistake defaults,
+    // scoring and best times all read puzzle.diff, so a recipient
+    // opening a shared board gets the same experience as someone
+    // dealt that board today, whatever the code had to carry.
+    diff: rec.dealDiff, fallback: false,
     // Stored records (version 4, 2026-12-20): no shipped generator
     // regenerates them, so they carry NO seed — identity is the
     // pool cell+index, named by a version-4 share code. Pool
     // indices are append-only from here: reindexing would repoint
     // every v4 code and recent-list entry.
     version: rec.version === 4 ? 4 : 2,
-    seed32: rec.version === 4 ? null : rec.seed32 >>> 0, seedDiff: rec.originDiff || rec.diff, servePath: "pool", poolCell: rec.cell, poolIndex: rec.index,
+    seed32: rec.version === 4 ? null : rec.seed32 >>> 0, seedDiff: rec.originDiff || rec.diff, servePath: "pool",
+    poolCell: rec.cell, poolIndex: rec.index, poolId: rec.id, poolRetired: !!rec.retired,
     metrics: rec.metrics || null };
 }
 
@@ -1989,6 +2143,28 @@ function decodeBoardCode(input) {
     code: encodeBoardCode({ mode: "free", side: sideCode + 4, diffKey: BOARD_DIFF_KEYS[diffCode], seed32: field, version: version }) };
 }
 
+/* The share code for a free-play puzzle, minted from IDENTITY only.
+   This is the one place codes come from, because the page used to
+   mint version-4 codes from the played difficulty plus the pool
+   index — correct only while a board's label happened to match its
+   identity cell, and a code for the WRONG cell the moment a
+   recalibration separated them (the recipient would open a
+   different board, or none). A stored board's code now reads the
+   difficulty out of poolCell, and a board with no poolCell gets no
+   code at all rather than a guessed one. Seeded boards keep using
+   seedDiff (the origin difficulty the seed regenerates under). */
+function freeBoardCode(puzzle) {
+  if (!puzzle) return null;
+  if (puzzle.version === 4) {
+    var m = /^([456])-(easy|medium|hard|expert)$/.exec(puzzle.poolCell || "");
+    if (!m || puzzle.poolIndex == null) return null;
+    return encodeBoardCode({ mode: "free", side: +m[1], diffKey: m[2], poolIndex: puzzle.poolIndex, version: 4 });
+  }
+  if (puzzle.seed32 == null) return null;
+  return encodeBoardCode({ mode: "free", side: puzzle.side, diffKey: puzzle.seedDiff || puzzle.diff,
+    seed32: puzzle.seed32, version: puzzle.version != null ? puzzle.version : 1 });
+}
+
 /* ============ Phase 2: daily history (DailyRacePolicy) ============ */
 // Pure port of DailyRacePolicy's recording rules: write-once per
 // day, streaks frozen onto each result at recording time, backfilled
@@ -2145,8 +2321,16 @@ var SixwaysCore = {
   boardFromDailyPoolRecord: boardFromDailyPoolRecord,
   dailyVersionForDay: dailyVersionForDay,
   setFreePool: setFreePool,
+  freePoolLoaded: freePoolLoaded,
   freePoolCount: freePoolCount,
   freePoolRecord: freePoolRecord,
+  freePoolRecordById: freePoolRecordById,
+  freePoolRecordBySeed: freePoolRecordBySeed,
+  freePoolDealableRecords: freePoolDealableRecords,
+  freePoolEligibleRecords: freePoolEligibleRecords,
+  freePoolNearestDiff: freePoolNearestDiff,
+  freePoolRecordForCode: freePoolRecordForCode,
+  freeBoardCode: freeBoardCode,
   boardFromFreePoolRecord: boardFromFreePoolRecord,
   BOARD_CODE_VERSION: BOARD_CODE_VERSION,
   BOARD_CODE_ALPHABET: BOARD_CODE_ALPHABET,

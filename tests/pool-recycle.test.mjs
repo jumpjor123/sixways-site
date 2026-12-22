@@ -1,52 +1,80 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import { repoPath } from "./helpers/repo.mjs";
+import { core, makePool, seeded4 } from "./helpers/pool.mjs";
 
-// Extract the real eligibility function from the page so the test
-// cannot drift from what ships.
-const html = readFileSync(repoPath("play/index.html"), "utf8");
-const start = html.indexOf("function freePoolEligibleIndices");
-const end = html.indexOf("\n/* Deal one Free Play board", start);
-assert.ok(start > 0 && end > start, "eligibility function found");
-const src = html.slice(start, end);
-
-function eligible({ n, recent = [], session = [] }) {
-  const ctx = {
-    freePoolCount: () => n,
-    freePoolRecentMap: () => ({ "6-expert": recent }),
-    freePoolSessionDealt: { "6-expert": new Set(session) },
-  };
-  vm.createContext(ctx);
-  vm.runInContext(src + "\nthis.f = freePoolEligibleIndices;", ctx);
-  return [...ctx.f(6, "expert")]; // copy out of the vm realm
+/* Recycling tiers, now over records and immutable ids. The core owns
+   eligibility, so these run the shipped function directly rather
+   than extracting page source. */
+function setup(n, { retiredIds = [] } = {}) {
+  const p = makePool(seeded4.slice(0, n).map((source, i) => ({
+    source, cell: "4-expert", retired: retiredIds.includes(i),
+  })));
+  assert.equal(core.setFreePool(p), true);
+  return (recent = [], session = []) =>
+    core.freePoolEligibleRecords(4, "expert", recent, new Set(session)).map((r) => r.id);
 }
 const range = (n) => [...Array(n).keys()];
 
 test("strict window: recent and session both excluded", () => {
-  assert.deepEqual(eligible({ n: 5, recent: [0, 1], session: [2] }), [3, 4]);
+  assert.deepEqual(setup(5)([0, 1], [2]), [3, 4]);
 });
-test("6-expert shape (75 boards, recent-100): exhaustion recycles, never empties", () => {
+test("thin label (75 boards, recent-100): exhaustion recycles, never empties", () => {
   // Every board in the persistent recent list, fresh session. The old
   // policy returned [] here forever, because the recent list only
-  // slides on a pool deal.
-  // 74, not 75: board 74 was dealt most recently (last session), so
-  // recycling must not serve it again immediately.
-  assert.deepEqual(eligible({ n: 75, recent: range(75) }), range(74));
+  // slides on a pool deal. 74, not 75: board 74 was dealt most
+  // recently (last session), so recycling must not serve it again.
+  assert.deepEqual(setup(75)(range(75)), range(74));
 });
 test("tier 2 keeps the session exclusion", () => {
-  assert.deepEqual(eligible({ n: 75, recent: range(75), session: [0, 1, 2] }), range(74).slice(3));
+  assert.deepEqual(setup(75)(range(75), [0, 1, 2]), range(74).slice(3));
 });
-test("tier 3: session dealt the whole cell, only the last board is held back", () => {
-  const out = eligible({ n: 75, recent: [...range(74), 74], session: range(75) });
+test("tier 3: session dealt everything dealable, only the last board is held back", () => {
+  const out = setup(75)(range(75), range(75));
   assert.equal(out.length, 74);
   assert.ok(!out.includes(74));
 });
-test("absent cell still returns empty (generator remains the only path)", () => {
-  assert.deepEqual(eligible({ n: 0 }), []);
+test("a label with no passing boards returns empty, for the caller to surface", () => {
+  setup(5);
+  assert.deepEqual(core.freePoolEligibleRecords(4, "easy", [], new Set()), []);
+  assert.deepEqual(core.freePoolEligibleRecords(6, "expert", [], new Set()), []);
+});
+test("single-board label still deals (no alternative to hold back for)", () => {
+  assert.deepEqual(setup(1)([0], [0]), [0]);
+});
+test("retired boards never recycle back, in any tier", () => {
+  const eligible = setup(5, { retiredIds: [3, 4] });
+  assert.deepEqual(eligible(), [0, 1, 2]);
+  assert.deepEqual(eligible([0, 1, 2]), [0, 1]);           // tier 2
+  assert.deepEqual(eligible([0, 1, 2], [0, 1, 2]), [0, 1]); // tier 3
+  // Even when the only recent entry is retired, dealing stays clean.
+  assert.deepEqual(eligible([4], [0, 1, 2]), [0, 1, 2]);
+});
+test("all retired is empty, not a fallback", () => {
+  assert.deepEqual(setup(3, { retiredIds: [0, 1, 2] })(), []);
 });
 
-test("single-board cell still deals (no alternative to hold back for)", () => {
-  assert.deepEqual(eligible({ n: 1, recent: [0], session: [0] }), [0]);
+/* Nearest-difficulty fallback (Jordan's ruling 2026-12-22): empty
+   label deals nearest at same size, ties prefer easier, null only
+   when nothing at the size is dealable. */
+test("nearest diff: asked label dealable returns itself", () => {
+  setup(3); // 4-expert only
+  assert.equal(core.freePoolNearestDiff(4, "expert"), "expert");
+});
+test("nearest diff: empty label walks to nearest, tie prefers easier", () => {
+  // Only expert dealable: hard->expert, medium->expert (only option).
+  setup(3);
+  assert.equal(core.freePoolNearestDiff(4, "hard"), "expert");
+  assert.equal(core.freePoolNearestDiff(4, "easy"), "expert");
+  // Nothing at another size: null (the remaining error case).
+  assert.equal(core.freePoolNearestDiff(6, "easy"), null);
+  assert.equal(core.freePoolNearestDiff(4, "bogus"), null);
+});
+test("nearest diff: equidistant prefers easier, retired doesn't count", () => {
+  const p = makePool([
+    ...seeded4.slice(0, 2).map((source) => ({ source, cell: "4-easy" })),
+    ...seeded4.slice(2, 4).map((source) => ({ source, cell: "4-hard" })),
+  ]);
+  assert.equal(core.setFreePool(p), true);
+  assert.equal(core.freePoolNearestDiff(4, "medium"), "easy"); // tie easy/hard
+  assert.equal(core.freePoolNearestDiff(4, "expert"), "hard");
 });

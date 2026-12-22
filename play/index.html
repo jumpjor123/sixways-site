@@ -1541,13 +1541,15 @@ var dailyPoolSettledPromise = loadDailyPool();
 /* ============ Free Play pool loader (2026-12-05) ============
    Fetches the bundled Free Play pool, verifies its integrity
    (SHA-256 over the canonical boards payload, checked against the
-   digest PINNED here) and hands it to the core. Free Play deals
-   from the pool wherever a cell is present — instantly, with no
-   on-device generation; cells the pool does not carry (or whose
-   no-repeat window is exhausted) deal through the v2 generator
-   exactly as before. A failed fetch or a bad hash leaves the pool
-   unloaded and every deal on the generator path. */
-var FREE_POOL_SHA256 = "da3204d737f6a23f078c20d1e616cd67cd8022b5a2943ba22fb4488b6ba14365";
+   digest PINNED here) and hands it to the core. Once the pool is
+   loaded it deals everything, instantly and with no on-device
+   generation: a size/label with no passing board deals the
+   nearest difficulty at the same size with a notice (
+   ruling 2026-12-22), never a silent trip to the unverified
+   generator; an error only when the whole pool is empty.
+   Only a pool that never loaded at all (failed fetch, bad hash)
+   leaves deals on the generator path. */
+var FREE_POOL_SHA256 = "ab07d1b2fd1d47b44cc8feaec6f83d787383cc9c0ff2646b94b038f7b61ec894";
 var freePoolSettled = false;
 var freePoolSettledPromise = (function loadFreePool() {
   function settle() { freePoolSettled = true; }
@@ -1564,104 +1566,78 @@ var freePoolSettledPromise = (function loadFreePool() {
     });
   }).catch(function () { /* no verified pool: generator deals everything */ }).then(settle, settle);
 })();
-/* No-repeat windows for pool deals (SPEC §8): a session set (this
-   page session only) plus a persistent recent-100 list per cell.
-   When a cell's eligible set empties, dealing falls back to the
-   generator — the windows slide as pool boards are dealt, so a
-   cell re-opens as its oldest deals age out of the recent list. */
-/* Recent key V2 (2026-12-20): score-band relabelling reindexed every cell, so V1 indices name different boards; history resets rather than excluding the wrong boards. */
+/* No-repeat windows for pool deals: a session set (this page
+   session only) plus a persistent recent-100 list per size and
+   CURRENT label. Eligibility itself lives in the core
+   (freePoolEligibleRecords), which recycles strictly inside the
+   dealable records; the page owns only the storage. */
+/* Recent key V3 (2026-12-20): lists hold immutable record ids, not
+   per-cell indices. Indices were why the last relabelling had to
+   reset everyone's history — an id names the same board however it
+   gets labelled later, so this reset should be the last one. V2 had
+   at most a day of web history in it. */
 var freePoolSessionDealt = {};
 var freePoolRecentCache = null;
 function freePoolRecentMap() {
   if (freePoolRecentCache) return freePoolRecentCache;
   var map = {};
   try {
-    var raw = localStorage.getItem("swFreeRecentV2");
+    var raw = localStorage.getItem("swFreeRecentV3");
     if (raw) { var parsed = JSON.parse(raw); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) map = parsed; }
   } catch (e) {}
   // Sanitize: persisted data is untrusted (older builds, hand
-  // edits, storage corruption). Only arrays of valid indices
-  // survive, deduplicated and capped — anything else is treated
-  // as an empty recent list rather than throwing mid-deal. When
-  // the pool is loaded, indices are also bounded by the cell's
-  // actual count, so a bogus entry can never displace a genuine
-  // recent deal from the capped list.
+  // edits, storage corruption). Only ids the loaded pool actually
+  // holds survive, deduplicated and capped — a bogus entry can
+  // never displace a genuine recent deal from the capped list, and
+  // anything malformed reads as an empty list rather than throwing
+  // mid-deal. Retired ids stay: they're harmless (never dealable)
+  // and dropping them would rewrite history for no gain. Callers
+  // only reach here with the pool loaded, so the cache can't freeze
+  // a list sanitized against no pool at all.
   for (var key of Object.keys(map)) {
     if (!Array.isArray(map[key])) { delete map[key]; continue; }
-    var bound = freePoolCount(key) || 10000;
     var clean = [];
     for (var v of map[key]) {
-      if (Number.isInteger(v) && v >= 0 && v < bound && clean.indexOf(v) === -1) clean.push(v);
+      if (Number.isInteger(v) && freePoolRecordById(v) && clean.indexOf(v) === -1) clean.push(v);
     }
     map[key] = clean.slice(-100);
   }
   freePoolRecentCache = map;
   return map;
 }
-function freePoolEligibleIndices(side, diff) {
+function eligibleFreePoolRecords(side, diff) {
+  if (!freePoolLoaded()) return [];
   var key = side + "-" + diff;
-  var n = freePoolCount(key);
-  if (!n) return [];
-  var recent = freePoolRecentMap()[key] || [];
-  var session = freePoolSessionDealt[key];
-  var out = [];
-  for (var i = 0; i < n; i++) {
-    if (session && session.has(i)) continue;
-    if (recent.indexOf(i) !== -1) continue;
-    out.push(i);
-  }
-  if (out.length) return out;
-  /* No-repeat window exhausted: RECYCLE the verified pool, never
-     fall through to the live generator. A pool board is proven
-     offline (unique, full gate set, difficulty band); a generator
-     board is not — v2's deal check never runs gate 4, and its
-     best-effort rung can fail gates 2/3/6 too (2026-12-20 audit).
-     A repeat the player last saw dozens of deals ago beats an
-     unverified board that takes up to minutes to produce. This
-     matters most where the cell is no larger than the recent-100
-     list (6-expert carries 75, 6-hard 100): there the old policy
-     exhausted PERMANENTLY, because the recent list only slides on
-     a pool deal and no pool deal could ever happen again.
-     Tier 2 keeps the session exclusion and drops the recent one,
-     so a session still never repeats itself while it can avoid it.
-     Tier 3 (the session has dealt the whole cell) allows the cell
-     again. Either tier holds back the board dealt most recently
-     whenever an alternative exists — in tier 2 that board came
-     from a previous session, so the session set alone would not
-     stop an immediate repeat across the boundary. */
-  var last = recent.length ? recent[recent.length - 1] : -1;
-  for (var j = 0; j < n; j++) if (!session || !session.has(j)) out.push(j);
-  if (!out.length) for (var k = 0; k < n; k++) out.push(k);
-  if (out.length > 1 && out.indexOf(last) !== -1) out.splice(out.indexOf(last), 1);
-  return out;
+  return freePoolEligibleRecords(side, diff, freePoolRecentMap()[key] || [], freePoolSessionDealt[key]);
 }
 /* Deal one Free Play board from the pool for these settings, or
-   null only when the pool has no cell for these settings;
-   exhaustion recycles inside freePoolEligibleIndices. The pick is uniform over the eligible
-   indices from the CSPRNG seed source. */
+   null when nothing is dealable for them (no pool loaded, or the
+   loaded pool holds no passing board for this size and label —
+   newGame tells those two apart, because they deserve different
+   answers). Exhaustion recycles inside the core's eligibility. The
+   pick is uniform over the eligible records from the CSPRNG seed
+   source. */
 function dealFromFreePool(side, diff) {
   var key = side + "-" + diff;
-  var eligible = freePoolEligibleIndices(side, diff);
+  var eligible = eligibleFreePoolRecords(side, diff);
   if (!eligible.length) return null;
-  // Uniform pick over the eligible indices: rejection-sample the
+  // Uniform pick over the eligible records: rejection-sample the
   // CSPRNG draw so the modulo reduction is exactly uniform.
   var limit = Math.floor(4294967296 / eligible.length) * eligible.length;
   var draw;
   do { draw = drawSeed32(); } while (draw >= limit);
-  var pick = eligible[draw % eligible.length];
-  var rec = freePoolRecord(key, pick);
-  if (!rec) return null;
+  var rec = eligible[draw % eligible.length];
   var puzzle = boardFromFreePoolRecord(rec);
-  (freePoolSessionDealt[key] || (freePoolSessionDealt[key] = new Set())).add(pick);
+  (freePoolSessionDealt[key] || (freePoolSessionDealt[key] = new Set())).add(rec.id);
   var map = freePoolRecentMap();
   var arr = map[key] || (map[key] = []);
   // A recycled board re-enters as the most recent deal rather than
   // duplicating its old slot, so the list stays a true recency order.
-  var dup = arr.indexOf(pick);
+  var dup = arr.indexOf(rec.id);
   if (dup !== -1) arr.splice(dup, 1);
-  arr.push(pick);
+  arr.push(rec.id);
   while (arr.length > 100) arr.shift();
-  try { localStorage.setItem("swFreeRecentV2", JSON.stringify(map)); } catch (e) {}
+  try { localStorage.setItem("swFreeRecentV3", JSON.stringify(map)); } catch (e) {}
   return puzzle;
 }
 /* ============ Generation worker (off the main thread) ============ */
@@ -1952,6 +1928,11 @@ var STR = {
     "mistakesHiddenAria": "Mistakes hidden. Activate to show mistakes",
     "retry": "Retry",
     "toastBackup": "Loaded a verified backup puzzle.",
+    /* DRAFT copy, not approved and unreachable while BEST_EPOCH is 0:
+       the recalibration change that bumps the epoch needs this
+       wording signed off (and the French checked by a native
+       speaker) before it can show. */
+    "toastBestReset": "Difficulty levels have been recalibrated, so best times and scores start fresh. Your Daily history hasn't changed.",
     "boardAria": "Sixways hexagonal board. Tab to a cell, then press Enter or Space to place the selected number. Arrow keys move between cells.",
     "viewBoard": "View board",
     "winSummaryAria": "Show win summary",
@@ -2115,6 +2096,7 @@ var STR = {
     "statusCreating": "Creating puzzle…",
     "statusCreatingToday": "Creating today's puzzle…",
     "statusErrorFree": "Couldn't create a puzzle.",
+    "toastNearestDiff": "No {cells} {asked} boards right now — here's a {given} instead.",
     "statusErrorDaily": "Couldn't create today's puzzle.",
     "genGeneratingFree": "Generating a fresh puzzle…",
     "genGeneratingDaily": "Generating today's Daily Race board…",
@@ -2197,6 +2179,7 @@ var STR = {
     "mistakesHiddenAria": "Erreurs masquées. Touche pour afficher les erreurs.",
     "retry": "Réessayer",
     "toastBackup": "Puzzle de secours vérifié chargé.",
+    "toastBestReset": "Les niveaux de difficulté ont été réétalonnés : les records de temps et de score repartent de zéro. Ton historique du Défi du jour ne change pas.",
     "boardAria": "Plateau hexagonal Sixways. Avec la touche Tab, atteins une case, puis appuie sur Entrée ou Espace pour y placer le nombre sélectionné. Les touches fléchées déplacent la sélection.",
     "viewBoard": "Voir le plateau",
     "winSummaryAria": "Afficher le résumé de victoire",
@@ -2370,6 +2353,7 @@ var STR = {
     "statusCreating": "Création du puzzle…",
     "statusCreatingToday": "Création du puzzle du jour…",
     "statusErrorFree": "Impossible de créer un puzzle.",
+    "toastNearestDiff": "Pas de plateau {asked} en {cells} cases pour le moment — en voici un {given} à la place.",
     "statusErrorDaily": "Impossible de créer le puzzle du jour.",
     "genGeneratingFree": "Génération d'un nouveau puzzle…",
     "genGeneratingDaily": "Génération du plateau du Défi du jour…",
@@ -2639,8 +2623,26 @@ document.getElementById("btn-lang-en").addEventListener("click", function () {
 document.getElementById("btn-lang-fr").addEventListener("click", function () {
   setLang("fr");
 });
+/* Best times and scores, and the recalibration reset.
+   Bests are keyed by size and difficulty, which quietly stops
+   meaning anything when difficulty itself is redefined — an Easy
+   best set on yesterday's harder boards isn't comparable to a time
+   on today's gentler ones. BEST_EPOCH is the deliberate lever:
+   epoch 0 keeps the original unversioned keys, and bumping it in
+   the same change that ships recalibrated labels starts everyone
+   on fresh keys and shows the one-time note below to players who
+   actually had bests to lose. Old keys aren't deleted; they're
+   simply no longer read, so a mistaken bump is reversible.
+   The Daily isn't involved at all — its history has its own keys
+   and its own boards. */
+var BEST_EPOCH = 0;
+function bestKey(kind, count, diff) {
+  return BEST_EPOCH === 0
+    ? "sixways." + kind + "." + count + "." + diff
+    : "sixways." + kind + ".e" + BEST_EPOCH + "." + count + "." + diff;
+}
 function bestScore(count, diff) {
-  var v = lsGet("sixways.best." + count + "." + diff);
+  var v = lsGet(bestKey("best", count, diff));
   if (v === null) return null;
   var n = +v;
   return isFinite(n) ? n : null;
@@ -2649,10 +2651,30 @@ function bestScore(count, diff) {
    size x difficulty alongside the best score. Only ranked Free Play
    wins record one (showWin) — the same gate as the best score. */
 function bestTime(count, diff) {
-  var v = lsGet("sixways.besttime." + count + "." + diff);
+  var v = lsGet(bestKey("besttime", count, diff));
   if (v === null) return null;
   var n = +v;
   return isFinite(n) ? n : null;
+}
+/* True once per epoch, for a player who had bests under an earlier
+   epoch and hasn't seen this epoch's note. Marking it seen happens
+   here, so the note can't repeat even if the toast gets tapped away
+   or the page closes mid-display. */
+function consumeBestResetNote() {
+  if (BEST_EPOCH === 0) return false;
+  var seenKey = "sixways.bestreset.e" + BEST_EPOCH;
+  if (lsGet(seenKey) === "1") return false;
+  var hadBests = false;
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k) continue;
+      var m = /^sixways\.(?:best|besttime)\.(?:e(\d+)\.)?\d+\.(?:easy|medium|hard|expert)$/.exec(k);
+      if (m && (m[1] == null || +m[1] < BEST_EPOCH)) { hadBests = true; break; }
+    }
+  } catch (e) { return false; }
+  lsSet(seenKey, "1");
+  return hadBests;
 }
 function loadDailyHistory() {
   try {
@@ -2759,7 +2781,7 @@ function saveFreeProgress() {
       givens: Array.from(G.givens.entries()), givenByNum: Array.from(G.givenByNum.entries()),
       links: Array.from(G.links), side: G.side, diffKey: G.diff, seedDiff: G.seedDiff || null,
       fallback: !!G.fallback, unranked: !!G.unranked,
-      seed32: G.seed32 != null ? G.seed32 : null, poolCell: G.poolCell || null, poolIndex: G.poolIndex != null ? G.poolIndex : null,
+      seed32: G.seed32 != null ? G.seed32 : null, poolCell: G.poolCell || null, poolIndex: G.poolIndex != null ? G.poolIndex : null, poolId: G.poolId != null ? G.poolId : null,
       version: G.version != null ? G.version : null
     },
     entries: Array.from(placed.entries()),
@@ -4126,10 +4148,9 @@ function currentBoardCode() {
     return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay, version: dailyVersionForDay(dailyDay) });
   }
   if (isStarterPuzzle(G)) return null;
-  if (G.version === 4) return G.poolIndex != null ?
-    encodeBoardCode({ mode: "free", side: G.side, diffKey: G.diff, poolIndex: G.poolIndex, version: 4 }) : null;
-  if (G.seed32 == null) return null;
-  return encodeBoardCode({ mode: "free", side: G.side, diffKey: G.seedDiff || G.diff, seed32: G.seed32, version: G.version != null ? G.version : 1 });
+  // Identity only, in the core: a stored board's code reads its
+  // cell, never the difficulty it's being played under.
+  return freeBoardCode(G);
 }
 function currentBoardLink() {
   var c = currentBoardCode();
@@ -4387,13 +4408,13 @@ function showWin() {
     if (!winRecord) {
       var prevBest = bestScore(G.N, G.diff);
       var isNewBest = prevBest === null || score > prevBest;
-      if (isNewBest) lsSet("sixways.best." + G.N + "." + G.diff, String(score));
+      if (isNewBest) lsSet(bestKey("best", G.N, G.diff), String(score));
       // Best time records alongside the best score, same gate: any
       // ranked Free Play win counts, hint-assisted included (hints
       // already cost score; the clock is the clock).
       var prevBestTime = bestTime(G.N, G.diff);
       var isNewBestTime = prevBestTime === null || elapsedSec < prevBestTime;
-      if (isNewBestTime) lsSet("sixways.besttime." + G.N + "." + G.diff, String(elapsedSec));
+      if (isNewBestTime) lsSet(bestKey("besttime", G.N, G.diff), String(elapsedSec));
       winRecord = { score: score, best: isNewBest ? score : prevBest, isNewBest: isNewBest,
         bestTime: isNewBestTime ? elapsedSec : prevBestTime, isNewBestTime: isNewBestTime };
       countWin(elapsedSec); // solve-time capture (see countWin above)
@@ -4464,7 +4485,7 @@ function materializePuzzle(d) {
     givens: new Map(d.givens), givenByNum: new Map(d.givenByNum),
     links: new Set(d.links), side: d.side, diff: d.diffKey, fallback: !!d.fallback, unranked: !!d.unranked,
     servePath: d.servePath || null, seedDiff: d.seedDiff || null,
-    seed32: d.seed32 != null ? d.seed32 : null, poolCell: d.poolCell || null, poolIndex: d.poolIndex != null ? d.poolIndex : null,
+    seed32: d.seed32 != null ? d.seed32 : null, poolCell: d.poolCell || null, poolIndex: d.poolIndex != null ? d.poolIndex : null, poolId: d.poolId != null ? d.poolId : null,
     version: d.version != null ? d.version : null
   };
 }
@@ -4479,6 +4500,7 @@ function commitPuzzle(puzzle) {
   // restores, link opens, dailies) record null.
   window.__swLastDeal = { path: puzzle.servePath || null,
     cell: puzzle.poolCell || null, index: puzzle.poolIndex != null ? puzzle.poolIndex : null,
+    id: puzzle.poolId != null ? puzzle.poolId : null,
     seed32: puzzle.seed32 != null ? puzzle.seed32 : null, side: puzzle.side, diff: puzzle.diff };
   window.__swPlayFired = false; // funnel counting: a fresh board may count one game start (see placeNum)
   // Guidance belongs to the starter board only: a guide left
@@ -4535,14 +4557,19 @@ function commitPuzzle(puzzle) {
     queuedRestart = false;
     if (mode !== "daily") setMsg("msgRestarted"); // a queue from Free Play doesn't narrate a race
   }
+  // One-time recalibration note, on a board of the player's own
+  // (never over a link landing, whose one message is the link
+  // outcome, and never over the backup toast). Dormant while
+  // BEST_EPOCH is 0.
+  if (mode === "free" && !linkSessionActive && !bootLinkParam && !puzzle.fallback &&
+      consumeBestResetNote()) showToast("toastBestReset", 8000);
   // Pre-deal (2026-12-05): with a board committed, start dealing
   // the NEXT free board in the background so a later New Puzzle
-  // can commit instantly. No-op outside free mode. While the Free
-  // Play pool can deal for the current settings, the next board is
-  // an instant lookup at click time, so no slot is started; the
-  // generator pre-deal resumes on its own once the pool's
-  // no-repeat window is exhausted.
-  if (mode !== "free" || !freePoolEligibleIndices(desiredSide, desiredDiff).length) startPredeal();
+  // can commit instantly. No-op outside free mode, and no-op once
+  // the pool is loaded — the pool deals everything then, including
+  // surfacing an empty label as an error, so there is no generator
+  // deal left to prepare.
+  if (mode !== "free" || !freePoolLoaded()) startPredeal();
 }
 
 function onWorkerMessage(e) {
@@ -4709,6 +4736,7 @@ function onPredealMessage(e, workerRef) {
 }
 function startPredeal() {
   if (mode !== "free") return;
+  if (freePoolLoaded()) return; // the pool owns dealing; see newGame
   if (linkSessionActive) return; // no speculative work behind a share-link board
   var key = predealKeyFor(desiredSide, desiredDiff);
   if (predealKey === key) return; // in flight, cached, or terminally failed for these settings
@@ -4799,6 +4827,38 @@ function newGame() {
   // worker, no watchdog. commitPuzzle starts the next pre-deal,
   // which itself stays out of the way while the pool can deal.
   var poolPuzzle = dealFromFreePool(side, diff);
+  if (!poolPuzzle && freePoolLoaded()) {
+    // The verified pool holds no passing board for this size and
+    // label. That should never ship — offline tests gate label
+    // depth — but if it ever does, ruling (2026-12-22):
+    // deal the nearest difficulty at the same size, tell the
+    // player, and log it so the data hole surfaces to us. What
+    // they don't get is a silently generated board: nobody
+    // verified it, and hiding a data hole behind the generator
+    // is how the old exhaustion bug stayed invisible. An error
+    // only when no label at this size is dealable at all.
+    var nearest = freePoolNearestDiff(side, diff);
+    if (nearest && nearest !== diff) poolPuzzle = dealFromFreePool(side, nearest);
+    if (poolPuzzle) {
+      if (window.console && console.warn) console.warn(
+        "sixways: empty label " + side + "-" + diff + ", dealt nearest " + nearest);
+      if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+      isGenerating = false;
+      if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+      commitPuzzle(poolPuzzle);
+      showToast("toastNearestDiff", 6000, {
+        cells: ({ 4: "36", 5: "60", 6: "90" })[side],
+        asked: t("diff." + diff), given: t("diff." + nearest) });
+      return;
+    }
+    if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    isGenerating = false;
+    if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+    document.getElementById("btn-new").disabled = false;
+    genNoteState = { kind: "genHiccupFree" }; renderGenNote();
+    setBoardStatus("error", "statusErrorFree");
+    return;
+  }
   if (poolPuzzle) {
     if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
     isGenerating = false;
@@ -5051,23 +5111,47 @@ function openLinkBoard(dec) {
   var requestId = ++genSeq;
   pendingLinkOpen = { requestId: requestId, code: dec.code,
     prevActive: prevActive, prevCode: prevCode, banked: prevBanked };
-  if (dec.version === 4) {
-    // Stored pool board: identity is cell+index, so wait for the
-    // verified pool and look it up. A missing pool or index fails
-    // coherently (failLinkOpen) — never a substitute board.
+  if (dec.version === 4 || dec.version === 2) {
+    // Ask the pool first. A version-4 code names an identity
+    // cell+index, so the pool is the only place that board exists.
+    // A version-2 code names a seed, and the pool usually holds
+    // that board too — finding it there matters, because the code
+    // itself has to carry the board's ORIGIN difficulty, and
+    // regenerating from it used to play 165 boards dealt as Easy
+    // as Hard or Expert, glow and all. From the record, the
+    // recipient gets the board under its current label, which is
+    // the same board, guides and best-time bucket as someone dealt
+    // it today. Retired boards resolve here as well: retirement
+    // stops dealing, it doesn't break links.
     isGenerating = true;
     genNoteState = { kind: "genGeneratingFree" }; renderGenNote();
     setBoardStatus("busy", "statusCreating"); hideToast();
     document.getElementById("btn-new").disabled = true;
     freePoolSettledPromise.then(function () {
       if (requestId !== genSeq) return;
-      isGenerating = false;
-      var rec = freePoolRecord(dec.side + "-" + dec.diffKey, dec.poolIndex);
-      if (rec && rec.version === 4) { commitPuzzle(boardFromFreePoolRecord(rec)); finishLinkOpen(); }
-      else failLinkOpen();
+      var rec = freePoolRecordForCode(dec);
+      if (rec) {
+        isGenerating = false;
+        commitPuzzle(boardFromFreePoolRecord(rec));
+        finishLinkOpen();
+        return;
+      }
+      // No record. For version 4 that's final — a missing pool or
+      // index fails coherently, never a substitute board. A seeded
+      // board the pool never held (dealt by the generator, or the
+      // pool didn't load) still regenerates exactly as its code
+      // names it, under the difficulty the code carries.
+      if (dec.version === 4) { isGenerating = false; failLinkOpen(); return; }
+      openSeededLinkBoard(dec, requestId);
     });
     return;
   }
+  openSeededLinkBoard(dec, requestId);
+}
+/* The seeded lane of a link open: regenerate the exact board the
+   code names, in the worker where one exists. Split out of
+   openLinkBoard so the pool lookup above can fall through to it. */
+function openSeededLinkBoard(dec, requestId) {
   linkIntakeBanked = false;
   if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
   isGenerating = true;
@@ -5608,13 +5692,13 @@ function pillLabel() {
     ({ 4: "36", 5: "60", 6: "90" })[side] + " · " + t("diff." + diff);
 }
 
-function showToast(key) {
+function showToast(key, ms, vars) {
   var toast = document.getElementById("toast");
   toastKey = key;
-  toast.textContent = t(key);
+  toast.textContent = t(key, vars);
   toast.classList.add("show");
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { toast.classList.remove("show"); toastKey = null; }, 3000);
+  toastTimer = setTimeout(function () { toast.classList.remove("show"); toastKey = null; }, ms || 3000);
 }
 function hideToast() {
   document.getElementById("toast").classList.remove("show");
