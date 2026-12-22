@@ -1382,7 +1382,7 @@ function freePoolDealableRecords(side, diff) {
     return rec.side === side && rec.dealDiff === diff && !rec.retired;
   });
 }
-/* Nearest dealable difficulty at the same size (Jordan's ruling
+/* Nearest dealable difficulty at the same size (ruling
    2026-12-22): when the asked label holds no passing board, deal
    the nearest label instead of erroring or generating. Ordering
    easy < medium < hard < expert; nearest by distance, ties prefer
@@ -1426,7 +1426,7 @@ function freePoolNearestDiff(side, diff) {
    board never comes back because a window exhausted, and a thin
    label simply repeats sooner. An empty dealable set returns [];
    the caller then deals the nearest difficulty at the same size
-   (freePoolNearestDiff, Jordan's ruling 2026-12-22) with a notice
+   (freePoolNearestDiff, ruling 2026-12-22) with a notice
    to the player — never a silently generated board nobody
    verified, and an error only when the whole pool is empty. */
 function freePoolEligibleRecords(side, diff, recentIds, sessionIds) {

@@ -1544,7 +1544,7 @@ var dailyPoolSettledPromise = loadDailyPool();
    digest PINNED here) and hands it to the core. Once the pool is
    loaded it deals everything, instantly and with no on-device
    generation: a size/label with no passing board deals the
-   nearest difficulty at the same size with a notice (Jordan's
+   nearest difficulty at the same size with a notice (
    ruling 2026-12-22), never a silent trip to the unverified
    generator; an error only when the whole pool is empty.
    Only a pool that never loaded at all (failed fetch, bad hash)
@@ -4830,7 +4830,7 @@ function newGame() {
   if (!poolPuzzle && freePoolLoaded()) {
     // The verified pool holds no passing board for this size and
     // label. That should never ship — offline tests gate label
-    // depth — but if it ever does, Jordan's ruling (2026-12-22):
+    // depth — but if it ever does, ruling (2026-12-22):
     // deal the nearest difficulty at the same size, tell the
     // player, and log it so the data hole surfaces to us. What
     // they don't get is a silently generated board: nobody
