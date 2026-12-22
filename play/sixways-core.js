@@ -1382,6 +1382,30 @@ function freePoolDealableRecords(side, diff) {
     return rec.side === side && rec.dealDiff === diff && !rec.retired;
   });
 }
+/* Nearest dealable difficulty at the same size (Jordan's ruling
+   2026-12-22): when the asked label holds no passing board, deal
+   the nearest label instead of erroring or generating. Ordering
+   easy < medium < hard < expert; nearest by distance, ties prefer
+   the EASIER label — a player who asked for Medium and gets Easy
+   is inconvenienced less than one handed Hard unasked. Returns
+   null when no label at this size is dealable (whole pool empty
+   at this size), which is the only remaining error case. The
+   asked label itself is returned when it is dealable. */
+var FREE_DIFF_ORDER = ["easy", "medium", "hard", "expert"];
+function freePoolNearestDiff(side, diff) {
+  var at = FREE_DIFF_ORDER.indexOf(diff);
+  if (at === -1 || !freePoolRecords) return null;
+  for (var d = 0; d < FREE_DIFF_ORDER.length; d++) {
+    // Easier first at each distance (tie rule above).
+    var easier = at - d, harder = at + d;
+    if (easier >= 0 && freePoolDealableRecords(side, FREE_DIFF_ORDER[easier]).length)
+      return FREE_DIFF_ORDER[easier];
+    if (d > 0 && harder < FREE_DIFF_ORDER.length &&
+        freePoolDealableRecords(side, FREE_DIFF_ORDER[harder]).length)
+      return FREE_DIFF_ORDER[harder];
+  }
+  return null;
+}
 /* No-repeat eligibility over RECORDS, with recycling.
    recentIds is the persistent recent list in recency order (oldest
    first) and sessionIds what this session already dealt; both hold
@@ -1400,9 +1424,11 @@ function freePoolDealableRecords(side, diff) {
 
    Recycling happens strictly INSIDE the dealable set. A retired
    board never comes back because a window exhausted, and a thin
-   label simply repeats sooner. An empty dealable set returns [] and
-   the caller must surface that, not paper over it with a generated
-   board the player didn't ask for and nobody verified. */
+   label simply repeats sooner. An empty dealable set returns [];
+   the caller then deals the nearest difficulty at the same size
+   (freePoolNearestDiff, Jordan's ruling 2026-12-22) with a notice
+   to the player — never a silently generated board nobody
+   verified, and an error only when the whole pool is empty. */
 function freePoolEligibleRecords(side, diff, recentIds, sessionIds) {
   var dealable = freePoolDealableRecords(side, diff);
   if (!dealable.length) return [];
@@ -2302,6 +2328,7 @@ var SixwaysCore = {
   freePoolRecordBySeed: freePoolRecordBySeed,
   freePoolDealableRecords: freePoolDealableRecords,
   freePoolEligibleRecords: freePoolEligibleRecords,
+  freePoolNearestDiff: freePoolNearestDiff,
   freePoolRecordForCode: freePoolRecordForCode,
   freeBoardCode: freeBoardCode,
   boardFromFreePoolRecord: boardFromFreePoolRecord,

@@ -1543,8 +1543,10 @@ var dailyPoolSettledPromise = loadDailyPool();
    (SHA-256 over the canonical boards payload, checked against the
    digest PINNED here) and hands it to the core. Once the pool is
    loaded it deals everything, instantly and with no on-device
-   generation: a size/label with no passing board is an error the
-   player sees, never a silent trip to the unverified generator.
+   generation: a size/label with no passing board deals the
+   nearest difficulty at the same size with a notice (Jordan's
+   ruling 2026-12-22), never a silent trip to the unverified
+   generator; an error only when the whole pool is empty.
    Only a pool that never loaded at all (failed fetch, bad hash)
    leaves deals on the generator path. */
 var FREE_POOL_SHA256 = "ab07d1b2fd1d47b44cc8feaec6f83d787383cc9c0ff2646b94b038f7b61ec894";
@@ -2094,6 +2096,7 @@ var STR = {
     "statusCreating": "Creating puzzle…",
     "statusCreatingToday": "Creating today's puzzle…",
     "statusErrorFree": "Couldn't create a puzzle.",
+    "toastNearestDiff": "No {cells} {asked} boards right now — here's a {given} instead.",
     "statusErrorDaily": "Couldn't create today's puzzle.",
     "genGeneratingFree": "Generating a fresh puzzle…",
     "genGeneratingDaily": "Generating today's Daily Race board…",
@@ -2350,6 +2353,7 @@ var STR = {
     "statusCreating": "Création du puzzle…",
     "statusCreatingToday": "Création du puzzle du jour…",
     "statusErrorFree": "Impossible de créer un puzzle.",
+    "toastNearestDiff": "Pas de plateau {asked} en {cells} cases pour le moment — en voici un {given} à la place.",
     "statusErrorDaily": "Impossible de créer le puzzle du jour.",
     "genGeneratingFree": "Génération d'un nouveau puzzle…",
     "genGeneratingDaily": "Génération du plateau du Défi du jour…",
@@ -4826,11 +4830,27 @@ function newGame() {
   if (!poolPuzzle && freePoolLoaded()) {
     // The verified pool holds no passing board for this size and
     // label. That should never ship — offline tests gate label
-    // depth — but if it ever does, the player gets an honest error
-    // and can pick another difficulty. What they don't get is a
-    // silently generated board: nobody verified it, it may not
-    // resemble the label they chose, and hiding a data hole behind
-    // the generator is how the old exhaustion bug stayed invisible.
+    // depth — but if it ever does, Jordan's ruling (2026-12-22):
+    // deal the nearest difficulty at the same size, tell the
+    // player, and log it so the data hole surfaces to us. What
+    // they don't get is a silently generated board: nobody
+    // verified it, and hiding a data hole behind the generator
+    // is how the old exhaustion bug stayed invisible. An error
+    // only when no label at this size is dealable at all.
+    var nearest = freePoolNearestDiff(side, diff);
+    if (nearest && nearest !== diff) poolPuzzle = dealFromFreePool(side, nearest);
+    if (poolPuzzle) {
+      if (window.console && console.warn) console.warn(
+        "sixways: empty label " + side + "-" + diff + ", dealt nearest " + nearest);
+      if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+      isGenerating = false;
+      if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+      commitPuzzle(poolPuzzle);
+      showToast("toastNearestDiff", 6000, {
+        cells: ({ 4: "36", 5: "60", 6: "90" })[side],
+        asked: t("diff." + diff), given: t("diff." + nearest) });
+      return;
+    }
     if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
     isGenerating = false;
     if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
@@ -5672,10 +5692,10 @@ function pillLabel() {
     ({ 4: "36", 5: "60", 6: "90" })[side] + " · " + t("diff." + diff);
 }
 
-function showToast(key, ms) {
+function showToast(key, ms, vars) {
   var toast = document.getElementById("toast");
   toastKey = key;
-  toast.textContent = t(key);
+  toast.textContent = t(key, vars);
   toast.classList.add("show");
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { toast.classList.remove("show"); toastKey = null; }, ms || 3000);

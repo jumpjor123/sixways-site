@@ -199,7 +199,7 @@ test("loader accepts a thin pool: depth is a ship gate, not a runtime brick", ()
   assert.equal(core.freePoolLoaded(), true);
 });
 
-test("the page surfaces an empty label instead of generating", () => {
+test("the page deals nearest difficulty on an empty label instead of generating (ruling 2026-12-22)", () => {
   const start = html.indexOf("function newGame()");
   const segment = html.slice(start, html.indexOf("function onWorkerMessage", start) > 0
     ? html.indexOf("/* ============ Share-link intake", start) : start + 8000);
@@ -208,7 +208,13 @@ test("the page surfaces an empty label instead of generating", () => {
   // The guard must land before any pre-deal or generator lane.
   assert.ok(guard < segment.indexOf("takePredeal(side, diff)"));
   assert.ok(guard < segment.indexOf("dealSeededV2"));
-  assert.match(segment.slice(guard, guard + 900), /setBoardStatus\("error", "statusErrorFree"\);\s*return;/);
+  const guardBody = segment.slice(guard, guard + 2600);
+  assert.match(guardBody, /freePoolNearestDiff\(side, diff\)/);
+  assert.match(guardBody, /toastNearestDiff/);
+  assert.match(guardBody, /console\.warn/);
+  // Error survives only for the whole-pool-empty case, after nearest.
+  assert.ok(guardBody.indexOf("freePoolNearestDiff") <
+    guardBody.indexOf('setBoardStatus("error", "statusErrorFree")'));
   assert.match(html, /function startPredeal\(\) \{\s*if \(mode !== "free"\) return;\s*if \(freePoolLoaded\(\)\) return;/);
 });
 
