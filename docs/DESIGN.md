@@ -214,10 +214,12 @@ of cream hexagons on deep teal with a burnt-orange dotted path — and the rule
 is absolute: **the app icon is the logo everywhere**; there is no separate
 wordmark artwork and no badge variant.
 
-The feel is warm paper, not glass: a cream canvas, teal ink, one orange
-accent, hairline borders, generous whitespace. Nothing glows, nothing floats,
-there are no shadows. It should read like a well-printed puzzle page that
-happens to be software. Dark mode is the same world at night — deep teal
+The feel is warm paper: a cream canvas, teal ink, one orange accent,
+hairline borders, generous whitespace. Nothing glows and there are no
+shadows. It should read like a well-printed puzzle page that happens to be
+software. The one material exception is Liquid Glass on iOS controls and
+the board frame (Jordan's ruling, December 2026; see Liquid Glass below) —
+glass is chrome, never the page. Dark mode is the same world at night — deep teal
 canvas, cream text — driven by the device preference only; there is no
 manual theme toggle.
 
@@ -335,12 +337,33 @@ is enforced by the layout-proof gate, not by taste.
 
 ## Elevation & Depth
 
-There is none, deliberately. No shadows, no blur, no glass. Hierarchy is
-tonal: canvas → surface → surface-elevated → parchment, separated by
-hairline borders. If a design seems to need a shadow, it needs a border or
-a tonal step instead. (The web board's centre hole carries an inner-shadow
+There is none, deliberately. No shadows, no blur. Hierarchy is tonal:
+canvas → surface → surface-elevated → parchment, separated by hairline
+borders. If a design seems to need a shadow, it needs a border or a tonal
+step instead. (The web board's centre hole carries an inner-shadow
 *rendering detail* — {colors.light.hex-hole-shadow-opacity} — which is a
-drawing technique for the hole, not elevation.)
+drawing technique for the hole, not elevation.) Liquid Glass is not
+elevation either: it is the system material for controls and the board
+frame only, under the rules below.
+
+## Liquid Glass (iOS)
+
+Jordan approved Liquid Glass throughout the iOS app in December 2026, with
+variant B — subtle frame, solid hexes — merged 24 December 2026 after
+cross-family review. The rules that ruling carries:
+
+- Glass belongs on controls and the board frame: toolbar, timer/hex pill,
+  tray and rail chrome. The board itself stays solid — hexes are solid
+  fills, never glass, so numerals and state colours read at full contrast.
+- Glass never becomes a sheet background. Build 191 device QA showed muddy
+  dark-mode sheet colours and a double-surface close button; sheets keep
+  tonal surfaces from the palette, one surface per sheet, one close control.
+- The logo stays outlined with no wordmark beside it, glass or not.
+- Dark mode is the gate: every glass change is checked on device in dark
+  and light before release, because glass over the deep-teal canvas is
+  where contrast fails first.
+- Android and web do not imitate glass. They keep tonal hierarchy; the
+  material difference is a platform delta, not drift.
 
 ## Shapes
 
@@ -364,7 +387,7 @@ Product surfaces only — app UI, site copy, store copy, share text.
 - **Tone:** plain, warm, exact. No hype, no exclamation marks, no
   "revolutionary". State what the thing does.
 - **Terminology (binding):** the board is a « plateau » in French, never
-  « grille »; Daily Race is « Défi du jour »; in French, *chiffre* is a
+  « grille »; Daily Race is « Défi du Jour »; in French, *chiffre* is a
   single digit only — multi-digit values are *nombres*. In English the
   pre-given linked pairs are "links" (players call them diamonds; UI copy
   says links).
@@ -446,7 +469,9 @@ and refreshes at build time.
   light-mode accents exist for this.
 - Do update this file in the same change as any token change, and run
   `tools/design_check.py` before a palette or type change ships.
-- Don't add shadows, gradients, glows or glass surfaces.
+- Don't add shadows, gradients or glows. Glass only where the Liquid
+  Glass rules above put it — controls and board frame, never sheet
+  backgrounds, never hexes, never imitated on Android or web.
 - Don't introduce a new colour without adding it here first.
 - Don't use a colour from the wrong scheme's group (dark-canvas values
   are not light-mode accents).
