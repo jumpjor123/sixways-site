@@ -393,24 +393,25 @@ describe("a pool day without its pool is an error, never a different board", () 
     let fetches = 0, handed = null;
     const ctx = runInPlayContext(loaderSrc, {
       window: { crypto: webcrypto }, crypto: webcrypto, TextEncoder,
+      setTimeout(fn) { fn(); return 0; },
       fetch: () => {
         fetches++;
-        return fetches === 1
+        return fetches <= 4
           ? Promise.reject(new Error("offline"))
           : Promise.resolve({ ok: true, json: () => Promise.resolve(pool) });
       },
       setDailyPool: (p) => { handed = p; return true; }
     });
     await ctx.dailyPoolSettledPromise;
-    assert.equal(fetches, 1);
+    assert.equal(fetches, 4, "a failed load retries with backoff before settling");
     assert.equal(handed, null);
     assert.equal(typeof ctx.loadDailyPool, "function", "a retry must be callable");
     await ctx.loadDailyPool();
-    assert.equal(fetches, 2, "'tap Daily Race to try again' refetches for real");
+    assert.equal(fetches, 5, "'tap Daily Race to try again' refetches for real");
     assert.equal(handed, pool, "the hash-verified pool reaches the core");
     assert.equal(ctx.dailyPoolLoaded, true);
     await ctx.loadDailyPool();
-    assert.equal(fetches, 2, "a loaded pool is not refetched");
+    assert.equal(fetches, 5, "a loaded pool is not refetched");
   });
   it("a pool fetch slower than the watchdog still posts, to a live worker", async () => {
     const h = boot();

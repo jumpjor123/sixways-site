@@ -1514,18 +1514,29 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
    rather than deriving a substitute under a v3 code — so a
    pool-day request waits for this load, a failure surfaces the
    Daily error state, and the next pool-day request retries the
-   fetch for real instead of reusing a settled failure. */
+   fetch for real instead of reusing a settled failure.
+   A failed fetch, a 404, corrupt JSON, a hash mismatch (including
+   a service-worker stale cache copy) or a rejected pool is retried
+   with backoff before that load settles. */
 var DAILY_POOL_SHA256 = "0fe139168bdbcd8fb04097b5684661ca5a4fe9d5b8bdcbb39714a8bd0ce45df4";
+var DAILY_POOL_FETCH_ATTEMPTS = 4;
+var DAILY_POOL_RETRY_MS = [400, 1200, 2800];
 var dailyPoolLoaded = false;
 var dailyPoolInFlight = null;
-function loadDailyPool() {
-  if (dailyPoolLoaded) return Promise.resolve();
-  if (dailyPoolInFlight) return dailyPoolInFlight;
-  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) return Promise.resolve();
-  dailyPoolInFlight = fetch("daily-pool-v1.json").then(function (r) {
-    if (!r.ok) throw new Error("pool fetch " + r.status);
+function dailyPoolRetryWait(attemptIndex) {
+  var ms = DAILY_POOL_RETRY_MS[attemptIndex];
+  if (ms == null) ms = DAILY_POOL_RETRY_MS[DAILY_POOL_RETRY_MS.length - 1] || 0;
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+function fetchDailyPoolOnce(attemptIndex) {
+  // Later attempts bypass the HTTP cache so a truncated or stale
+  // copy can be replaced when the network is actually reachable.
+  var opts = attemptIndex > 0 ? { cache: "reload" } : undefined;
+  return fetch("daily-pool-v1.json", opts).then(function (r) {
+    if (!r || !r.ok) throw new Error("pool fetch " + (r && r.status));
     return r.json();
   }).then(function (pool) {
+    if (!pool || typeof pool !== "object") throw new Error("pool json");
     var payload = JSON.stringify(pool.days);
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload)).then(function (buf) {
       var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
@@ -1533,7 +1544,19 @@ function loadDailyPool() {
       if (!setDailyPool(pool)) throw new Error("pool rejected");
       dailyPoolLoaded = true;
     });
-  }).catch(function () { /* no verified pool yet: the next pool-day request retries */ })
+  });
+}
+function loadDailyPool() {
+  if (dailyPoolLoaded) return Promise.resolve();
+  if (dailyPoolInFlight) return dailyPoolInFlight;
+  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) return Promise.resolve();
+  function attempt(n) {
+    return fetchDailyPoolOnce(n).catch(function (err) {
+      if (n + 1 >= DAILY_POOL_FETCH_ATTEMPTS) throw err;
+      return dailyPoolRetryWait(n).then(function () { return attempt(n + 1); });
+    });
+  }
+  dailyPoolInFlight = attempt(0).catch(function () { /* no verified pool yet: the next pool-day request retries */ })
     .then(function () { dailyPoolInFlight = null; });
   return dailyPoolInFlight;
 }
@@ -4589,7 +4612,8 @@ function onWorkerMessage(e) {
   } else if (d.mode === "daily") {
     // The seeded daily generator also runs on the main thread (it
     // is fast and deterministic) — a worker failure never costs
-    // the player today's board.
+    // the player today's board. A pool day without its record
+    // returns null here, never a substitute board.
     var dp = null;
     try { dp = generateDaily(d.day); } catch (e) { dp = null; }
     if (dp) { commitPuzzle(dp); restoreDailyProgress(d.day); }
