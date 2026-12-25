@@ -159,6 +159,7 @@ function bootProbe() {
         capture.commitCount++;
         ctx.G = puzzle;
       },
+      applyAids() {},
       finishLinkOpen() { capture.finished++; },
       failLinkOpen() { capture.failed++; },
       refresh() {},

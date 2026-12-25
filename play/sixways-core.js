@@ -2260,6 +2260,66 @@ function conflictCells(cells, values, links) {
   return bad;
 }
 
+/* Free Play aids (proposal): glow and conflict display are player
+   settings with per-difficulty defaults that match the shipped
+   board. Daily keeps the Medium defaults so every player sees the
+   same aids. Scoring never reads these flags — a charged mistake
+   is a conflicting non-hint placement, whether or not conflicts
+   are drawn. */
+var AID_DIFFS = ["easy", "medium", "hard", "expert"];
+var AID_DEFAULTS = {
+  easy: { glow: true, conflicts: true },
+  medium: { glow: true, conflicts: true },
+  hard: { glow: false, conflicts: true },
+  expert: { glow: false, conflicts: false }
+};
+var DAILY_AIDS = { glow: true, conflicts: true };
+var GUIDE_AIDS = { glow: true, conflicts: true };
+
+function defaultAidsForDiff(diff) {
+  var d = AID_DEFAULTS[diff] || AID_DEFAULTS.medium;
+  return { glow: !!d.glow, conflicts: !!d.conflicts };
+}
+function dailyAids() {
+  return { glow: !!DAILY_AIDS.glow, conflicts: !!DAILY_AIDS.conflicts };
+}
+function cloneAids(a) {
+  return { glow: !!(a && a.glow), conflicts: !!(a && a.conflicts) };
+}
+function parseAidStore(raw) {
+  var out = {};
+  AID_DIFFS.forEach(function (d) { out[d] = defaultAidsForDiff(d); });
+  if (raw == null || raw === "") return out;
+  var parsed;
+  try { parsed = typeof raw === "string" ? JSON.parse(raw) : raw; }
+  catch (e) { return out; }
+  if (!parsed || typeof parsed !== "object") return out;
+  AID_DIFFS.forEach(function (d) {
+    var row = parsed[d];
+    if (!row || typeof row !== "object") return;
+    if (typeof row.glow === "boolean") out[d].glow = row.glow;
+    if (typeof row.conflicts === "boolean") out[d].conflicts = row.conflicts;
+  });
+  return out;
+}
+function serializeAidStore(store) {
+  return JSON.stringify(parseAidStore(store));
+}
+function resolveAids(opts) {
+  opts = opts || {};
+  if (opts.mode === "daily") return dailyAids();
+  if (opts.guideActive) return cloneAids(GUIDE_AIDS);
+  var diff = opts.diff || "medium";
+  var store = parseAidStore(opts.store);
+  return cloneAids(store[diff] || defaultAidsForDiff(diff));
+}
+function shouldChargeMistake(isHint, cellInConflict) {
+  return !isHint && !!cellInConflict;
+}
+function shouldChargeDrawStroke(anyPlacedCellInConflict) {
+  return !!anyPlacedCellInConflict;
+}
+
 /* ============ Module export (browser global + CommonJS) ============ */
 var SixwaysCore = {
   DIRS: DIRS,
@@ -2348,6 +2408,17 @@ var SixwaysCore = {
   parFor: parFor,
   parTimeFor: parTimeFor,
   computeScore: computeScore,
-  conflictCells: conflictCells
+  conflictCells: conflictCells,
+  AID_DIFFS: AID_DIFFS,
+  AID_DEFAULTS: AID_DEFAULTS,
+  DAILY_AIDS: DAILY_AIDS,
+  GUIDE_AIDS: GUIDE_AIDS,
+  defaultAidsForDiff: defaultAidsForDiff,
+  dailyAids: dailyAids,
+  parseAidStore: parseAidStore,
+  serializeAidStore: serializeAidStore,
+  resolveAids: resolveAids,
+  shouldChargeMistake: shouldChargeMistake,
+  shouldChargeDrawStroke: shouldChargeDrawStroke
 };
 if (typeof module !== "undefined" && module.exports) module.exports = SixwaysCore;
