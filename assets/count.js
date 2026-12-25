@@ -34,6 +34,10 @@
  *             youtube, instagram, x, search, direct, share, other
  *   "playpage", "play_daily", "store_apple/google/tester",
  *   "player_new/returning" — 2026-12-19 additions, below.
+ *   "play_<size>_<tier>" — a Free Play start at that size and
+ *             difficulty (36/60/90 × easy/medium/hard/expert),
+ *             fired by the game on first move beside `play`.
+ *             Daily starts stay on play_daily.
  *
  * Privacy contract (this is a brand promise, not a detail):
  *   - the request carries the event name and NOTHING else;

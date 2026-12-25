@@ -22,6 +22,7 @@ buckets per event name, nothing else:
 | `c1_share_c` / `c1_share_t` | C1: a share-control click, by arm (guardrail metric) |
 | `playpage` | a `/play` page load (2026-12-19; arrivals were invisible before, because `visit` only counts the homepage) |
 | `play_daily` | a Daily Race start, twinning `play` at the same call sites |
+| `play_<size>_<tier>` | a Free Play start at that size and difficulty (36/60/90 × easy/medium/hard/expert); Daily stays on `play_daily` (proposal, not yet live until the worker is redeployed) |
 | `store_apple` / `store_google` / `store_tester` | which door a `store` click went through |
 | `src_<page>_<bucket>` | coarse source of an arrival (`visit`/`playpage`/`test`/`shared` × reddit/youtube/instagram/x/search/direct/share/other) |
 | `player_new` / `player_returning` | one per browser per day on `/play`, from a date that stays on the device |
@@ -58,6 +59,17 @@ opened. Both events carry only the event name, like everything else
 here, and the native apps send neither.
 The full 65 win names are built programmatically in worker.js and
 server.js (identical lists) so they cannot drift by a typo.
+
+The `play_<size>_<tier>` events (proposal) split Free Play starts
+the same way ranked wins are already split: 36/60/90 ×
+easy/medium/hard/expert. They fire beside `play` on the first move
+of a new board, including shared-board plays at their size and
+tier, and including unranked boards because `play` already counts
+those starts. Daily Race starts stay on `play_daily` and are not
+also counted as 36 medium. Only the event name is sent. The 12
+names are built programmatically in worker.js and server.js
+(identical lists). Until the worker is redeployed it answers 400
+to the new names and the beacons drop, by design.
 
 ## The 2026-12-19 race fix, and how to read older days
 
@@ -175,6 +187,17 @@ untagged because they're frozen, which is why `share` is inferred.
 - Aggregate daily counts cannot identify or profile anyone.
   `player_new`/`player_returning` count browsers, not people, and
   should always be reported that way.
+- Rate and abuse: the allowlist is the intake gate. Unknown names,
+  including crafted start labels such as `play_36_easy_extra` or
+  `play_48_hard`, answer 400 and record nothing. Extra query
+  parameters are ignored. Writes are POST-only, and a browser that
+  labels the beacon as cross-site gets 403. There is no per-visitor
+  rate limit in this code, because that would require reading an IP
+  address or setting an identifier, which this counter refuses to
+  do. A flood of scripted POSTs can only inflate a daily aggregate.
+  A Cloudflare rule in front of `/api/count` would be a maintainer
+  deploy choice and needs a privacy-wording decision first, because
+  edge rate limiting keys on the IP address.
 
 ## Why this exists as a separate service
 
@@ -211,6 +234,13 @@ node server.js            # listens on $PORT (default 8787)
 3. Add the route `sixways.app/api/*` (requires the sixways.app zone to
    be on Cloudflare with the site proxied), or use a workers.dev /
    subdomain URL plus `SIXWAYS_COUNT_ENDPOINT`.
+
+Redeploying for the `play_<size>_<tier>` names needs no D1 schema
+change: the table is still one row per UTC day and event name. The
+existing `DB` and `COUNTS` bindings and the `COUNTS_KEY` secret stay
+as they are. Until that redeploy, the live worker answers 400 to the
+new names. This repository change does not deploy the worker and
+does not change Cloudflare.
 
 Counts live in D1, one row per UTC day and event.
 

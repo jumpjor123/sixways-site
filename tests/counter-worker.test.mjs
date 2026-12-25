@@ -1,10 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   documentedEvents,
   eventsFromSource,
-  winEventsFromSource
+  winEventsFromSource,
+  startEventsFromSource,
+  buildStartEvents
 } from "./helpers/events.mjs";
+import { repoPath } from "./helpers/repo.mjs";
 import { createD1Fake, createKvFake, createThrowingD1, UPSERT_SQL, READ_SQL } from "./helpers/d1-fake.mjs";
 import {
   loadWorker,
@@ -21,7 +25,9 @@ const EVENTS = documentedEvents();
 describe("counter worker validation", () => {
   it("rejects unknown event names with 400 and records nothing", async () => {
     const env = makeEnv();
-    for (const name of ["", "nope", "win_36_easy", "src_visit_tiktok", "c1r_play", "c1v2_play", "c1v2_dismiss_c", "VISIT"]) {
+    for (const name of ["", "nope", "win_36_easy", "src_visit_tiktok", "c1r_play", "c1v2_play", "c1v2_dismiss_c", "VISIT",
+      "play_36_easy_extra", "play_48_hard", "play_36_insane", "play_daily_medium",
+      "start_36_easy", "play_36_Easy"]) {
       const res = await countBeacon(worker, env, name);
       assert.equal(res.status, 400, "expected 400 for " + JSON.stringify(name));
     }
@@ -104,6 +110,14 @@ describe("counter worker validation", () => {
     assert.deepEqual(eventsFromSource("counter/worker.js"), eventsFromSource("counter/server.js"));
     assert.deepEqual(eventsFromSource("counter/worker.js"), EVENTS);
   });
+
+  it("keeps worker.js and server.js start-event lists identical", () => {
+    const fromWorker = startEventsFromSource("counter/worker.js");
+    const fromServer = startEventsFromSource("counter/server.js");
+    assert.equal(fromWorker.length, 12);
+    assert.deepEqual(fromWorker, fromServer);
+    assert.deepEqual(fromWorker, buildStartEvents());
+  });
 });
 
 describe("counter worker atomic writes", () => {
@@ -146,6 +160,75 @@ describe("counter worker atomic writes", () => {
       assert.equal(env.DB.count(day, event), n, event);
     }
     assert.equal(env.DB.snapshot().reduce((s, r) => s + r.n, 0), burst.length);
+  });
+
+  it("records a mixed start-twin burst exactly, including play_<size>_<tier>", async () => {
+    const env = makeEnv();
+    const burst = [];
+    const expected = {
+      play: 30,
+      play_36_easy: 10,
+      play_60_hard: 8,
+      play_90_expert: 6,
+      play_daily: 6,
+      c1r_play_c: 15,
+      c1r_play_t: 15
+    };
+    for (const [event, n] of Object.entries(expected)) {
+      for (let i = 0; i < n; i++) burst.push(countBeacon(worker, env, event));
+    }
+    const results = await Promise.all(burst);
+    assert.ok(results.every((r) => r.status === 204));
+    const day = utcDay();
+    for (const [event, n] of Object.entries(expected)) {
+      assert.equal(env.DB.count(day, event), n, event);
+    }
+    assert.equal(env.DB.snapshot().reduce((s, r) => s + r.n, 0), burst.length);
+  });
+});
+
+describe("counter worker rate and abuse sanity", () => {
+  it("ignores extra query parameters and still records only the event name", async () => {
+    const env = makeEnv();
+    const res = await worker.fetch(new Request(
+      "https://sixways.app/api/count?e=play_36_easy&ip=203.0.113.9&board=SECRET&t=12",
+      { method: "POST" }
+    ), env, {});
+    assert.equal(res.status, 204);
+    assert.equal(env.DB.count(utcDay(), "play_36_easy"), 1);
+    assert.deepEqual(env.DB.snapshot().map((r) => r.event), ["play_36_easy"]);
+  });
+
+  it("never reads connecting IPs, user agents, cookies, or referrers", async () => {
+    const src = readFileSync(repoPath("counter/worker.js"), "utf8");
+    for (const needle of [
+      "CF-Connecting-IP", "cf-connecting-ip", "X-Forwarded-For",
+      "x-forwarded-for", "user-agent", "User-Agent",
+      "cookie", "Cookie", "Referer", "referer"
+    ]) {
+      assert.equal(src.includes(needle), false, "worker.js must not mention " + needle);
+    }
+    assert.match(src, /request\.headers\.get\("Origin"\)/);
+    assert.match(src, /request\.headers\.get\("Sec-Fetch-Site"\)/);
+    const env = makeEnv();
+    const res = await worker.fetch(new Request(
+      "https://sixways.app/api/count?e=play_daily",
+      {
+        method: "POST",
+        headers: {
+          "CF-Connecting-IP": "203.0.113.9",
+          "User-Agent": "abuse-probe",
+          Cookie: "sid=secret",
+          Referer: "https://sixways.app/play/?b=SECRETBOARD"
+        }
+      }
+    ), env, {});
+    assert.equal(res.status, 204);
+    assert.equal(env.DB.count(utcDay(), "play_daily"), 1);
+    const dumped = JSON.stringify(env.DB.snapshot());
+    assert.equal(dumped.includes("203.0.113.9"), false);
+    assert.equal(dumped.includes("SECRETBOARD"), false);
+    assert.equal(dumped.includes("abuse-probe"), false);
   });
 });
 

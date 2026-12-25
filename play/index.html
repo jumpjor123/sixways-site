@@ -3651,18 +3651,37 @@ function snapshot(undoneNum) {
   }));
   if (undoStack.length > 300) undoStack.shift();
 }
+/* Funnel counting: the first move a player makes on a board counts
+   one game start. `play` stays the rollup. Daily still twins as
+   play_daily. Free Play also twins as play_<size>_<tier> so starts
+   can be read by 36/60/90 × difficulty — the event name and nothing
+   else. Unranked boards (starter, floor, fallback) are included
+   here because `play` already counts them; Daily is not also
+   counted as 36 medium. See counter/README.md. */
+function countPlayStart() {
+  if (window.__swPlayFired) return;
+  window.__swPlayFired = true;
+  if (window.SixwaysCount) {
+    window.SixwaysCount("play");
+    // Daily starts weren't separable from free-play starts before
+    // 2026-12-19; the twin keeps "play" meaning what it always did.
+    if (mode === "daily") window.SixwaysCount("play_daily");
+    else {
+      var n = G && G.N;
+      var d = G && G.diff;
+      if ((n === 36 || n === 60 || n === 90) &&
+          (d === "easy" || d === "medium" || d === "hard" || d === "expert")) {
+        window.SixwaysCount("play_" + n + "_" + d);
+      }
+    }
+  }
+  c1Count("play"); // C1: arm-tagged game start
+}
 function placeNum(num, cell, isHint) {
   if (!G || won || G.givens.has(cell)) return;
   // Funnel counting: the first move a player makes on a board counts
   // one game start. Aggregate-only beacon; see assets/count.js.
-  if (!isHint && !window.__swPlayFired) {
-    window.__swPlayFired = true;
-    if (window.SixwaysCount) window.SixwaysCount("play");
-    // Daily starts weren't separable from free-play starts before
-    // 2026-12-19; the twin keeps "play" meaning what it always did.
-    if (mode === "daily" && window.SixwaysCount) window.SixwaysCount("play_daily");
-    c1Count("play"); // C1: arm-tagged game start
-  }
+  if (!isHint) countPlayStart();
   snapshot(num); // captures hintsUsed BEFORE a hint increments it
   if (isHint) hintsUsed++;
   var old = placedByNum.get(num);
@@ -7132,7 +7151,7 @@ function drawCommit() {
   if (!st || !st.trail.length) return;
   var cellsToPlace = st.trail.filter(function (c) { return !G.givens.has(c); });
   if (!cellsToPlace.length) return;
-  if (!window.__swPlayFired) { window.__swPlayFired = true; if (window.SixwaysCount) window.SixwaysCount("play"); if (mode === "daily" && window.SixwaysCount) window.SixwaysCount("play_daily"); c1Count("play"); }
+  countPlayStart();
   snapshot(st.nums.get(cellsToPlace[0])); // ONE undo step per stroke
   cellsToPlace.forEach(function (c) {
     var num = st.nums.get(c);

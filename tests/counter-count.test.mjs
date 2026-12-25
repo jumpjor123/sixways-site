@@ -163,8 +163,10 @@ describe("count.js privacy: only a one-word event name leaves the device", () =>
     });
     page.fetches.length = 0;
     page.window.SixwaysCount("complete");
+    page.window.SixwaysCount("play_36_easy");
+    page.window.SixwaysCount("play_daily");
     page.window.SixwaysCountSrc("shared");
-    assert.deepEqual(page.events(), ["complete", "src_shared_instagram"]);
+    assert.deepEqual(page.events(), ["complete", "play_36_easy", "play_daily", "src_shared_instagram"]);
     assertPrivacy(page);
   });
 
