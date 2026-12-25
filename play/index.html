@@ -3752,7 +3752,18 @@ function onCellTap(cell) {
   if (!G || won) return;
   if (G.givens.has(cell)) {
     armedCell = -1; pendingReplaceNum = -1;
-    selectedNum = G.givens.get(cell); selectedCell = cell; refresh(); return;
+    // A given can't be placed, so tapping one arms the next
+    // unplaced number in the working direction instead of
+    // selecting the given itself — normal mode given 10 arms
+    // 11, backward mode arms 9 — and the next empty-cell tap
+    // places it. advanceSelection skips placed/given numbers
+    // and wraps at the ends; it stays on the given only when
+    // nothing is left unplaced, where cellOfNum keeps the
+    // given's own cell selected.
+    advanceSelection(G.givens.get(cell));
+    selectedCell = cellOfNum(selectedNum);
+    setMsg("");
+    refresh(); return;
   }
   var v = placed.get(cell);
   if (v !== undefined) {
