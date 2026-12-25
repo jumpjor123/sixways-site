@@ -3,7 +3,7 @@
    No DOM or browser references: this module runs in the web page, in a
    Web Worker, under Node for verification, and is the shared core a
    future Android (Capacitor) build will reuse.
-   Extracted verbatim from the original web build;
+   Extracted verbatim from the original Sixways web build;
    behaviour, constants and generation are unchanged. */
 "use strict";
 /* ================= Grid ================= */
