@@ -111,6 +111,7 @@ function boot({ store = new Map(), today = 20 } = {}) {
     t: (k) => k,
     setMsg: (k) => capture.msgs.push(k),
     announceText() {}, refresh() {}, hideWin() {}, hideToast() {},
+    clearHintRing() {}, cellLongPress: null,
     showWin: () => { ctx.won = true; capture.showWins++; },
     showToast: (k) => capture.toasts.push(k),
     renderGenNote: () => capture.notes.push({ ...ctx.genNoteState }),
