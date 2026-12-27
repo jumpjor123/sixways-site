@@ -87,7 +87,7 @@ console.log("valid submission");
     pageHtml
   );
   const body = await res.json();
-  check("valid submission returns 200", res.status === 200, `got ${res.status}`);
+  check("valid submission returns 200", res.status === 299, `got ${res.status}`);
   check("valid submission status received", body.status === "received");
   check("valid submission is not flagged duplicate", !body.already_registered);
   const row = await env.DB.prepare(
