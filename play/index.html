@@ -3827,7 +3827,11 @@ function onCellTap(cell) {
   if (!G || won) return;
   if (G.givens.has(cell)) {
     armedCell = -1; pendingReplaceNum = -1;
-    selectedNum = G.givens.get(cell); selectedCell = cell; refresh(); return;
+    var givenNum = G.givens.get(cell);
+    var prevSel = selectedNum;
+    selectedCell = cell;
+    advanceSelection(givenNum);
+    refresh(); announceSelection(prevSel); return;
   }
   var v = placed.get(cell);
   if (v !== undefined) {
@@ -6284,12 +6288,12 @@ document.getElementById("btn-share").addEventListener("click", function () {
     // along; a cancelled share sheet is silent — no error UI.
     buildShareImageFile().then(function (file) {
       if (file && navigator.canShare) {
-        var payload = { text: text, files: [file] };
+        var payload = { title: "Sixways", text: text, files: [file] };
         var canFiles = false;
         try { canFiles = !!navigator.canShare(payload); } catch (e) { canFiles = false; }
         if (canFiles) { navigator.share(payload).catch(function () {}); return; }
       }
-      navigator.share({ text: text }).catch(function () {});
+      navigator.share({ title: "Sixways", text: text }).catch(function () {});
     });
     return;
   }
