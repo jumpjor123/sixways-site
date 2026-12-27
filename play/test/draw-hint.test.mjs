@@ -191,6 +191,7 @@ function bootCommit(src, { givens = [], placed = [] } = {}) {
     saveDailyProgress() {},
     clearHintRing() {},
     c1Count() {},
+    countPlayStart() {},
     mode: "free",
     window: { __swPlayFired: true }
   });
