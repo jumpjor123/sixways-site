@@ -400,6 +400,7 @@ text.cellnum.bad { fill: var(--error); }
 .linkdot { fill: var(--surface); pointer-events: none; }
 .errorpip { fill: var(--error); pointer-events: none; }
 .hintpulse { fill: none; stroke: var(--orange); stroke-width: 2.5; pointer-events: none; }
+.hintring { fill: none; stroke: var(--orange); stroke-width: 3; pointer-events: none; }
 
 .zoom-pill {
   /* Compact corner overlay (2026-11-20): small − / % / +
@@ -1457,11 +1458,11 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="3.5"/><path d="M12 3v3M5.5 5.5l2 2M18.5 5.5l-2 2"/></svg>
-        <div><strong id="howto-c3-t">Place &amp; edit.</strong><p id="howto-c3-p">Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. Fixed numbers can't move.</p></div>
+        <div><strong id="howto-c3-t">Place &amp; edit.</strong><p id="howto-c3-p">Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. You can also long-press a placed number to erase it. Fixed numbers can't move.</p></div>
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-        <div><strong id="howto-c5-t">Undo, Erase, Clear All.</strong><p id="howto-c5-p">Undo is always free and refunds any points the move cost. Erase clears the selected cell. Clear All empties the board but keeps the printed numbers. Stuck? Hint places one correct number for you.</p></div>
+        <div><strong id="howto-c5-t">Undo, Erase, Clear All.</strong><p id="howto-c5-p">Undo is always free and refunds any points the move cost. Erase clears the selected cell. Double-tap a placed number, or long-press it, to erase it. Clear All empties the board but keeps the printed numbers. Stuck? Hint places one correct number for you.</p></div>
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -1835,6 +1836,9 @@ var workBackward = false;
 function backwardEffective() { return workBackward && !guideActive; }
 var committedDiff = "medium";
 var hexEls = [], numEls = [], linkEls = {}, linkDotEls = {}, lineGroup = null, badLineGroup = null, pipGroup = null, pulseGroup = null;
+var hintRingCell = -1;
+var suppressCellClick = false;
+var cellLongPress = null;
 // Generation bookkeeping
 var genSeq = 0, isGenerating = false, genTimeoutId = null, genWorker = null, queuedRestart = false;
 // Timer: elapsedAccum holds banked time; startedAt is the live segment,
@@ -1977,11 +1981,11 @@ var STR = {
     "howtoC2T": "Follow the links.",
     "howtoC2P": "An orange ◆ on a border means those two cells must be consecutive.",
     "howtoC3T": "Place & edit.",
-    "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
+    "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. You can also long-press a placed number to erase it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
     "howtoC4T": "Difficulty.",
     "howtoC4P": "Easy and Medium highlight valid moves — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert remove the guides.",
     "howtoC5T": "Undo, Erase, Clear All.",
-    "howtoC5P": "Undo is always free and refunds any points the move cost. Erase clears the selected cell. Clear All empties the board but keeps the printed numbers. Stuck? Hint places one correct number for you.",
+    "howtoC5P": "Undo is always free and refunds any points the move cost. Erase clears the selected cell. Double-tap a placed number, or long-press it, to erase it. Clear All empties the board but keeps the printed numbers. Stuck? Hint places one correct number for you.",
     "howtoC6T": "Work in either direction.",
     "howtoC6P": "Working forwards counts up from 1; tap 1 → 36 to work backwards from the top number — the fast way to build down from a high given number.",
     "aboutTitle": "About Sixways (六道)",
@@ -2053,7 +2057,7 @@ var STR = {
     "msgConflictResolved": "Conflict resolved: {a} at {pa} and {b} at {pb}.",
     "msgConflictsChanged": "Conflicts changed.",
     "msgNewPuzzle": "New puzzle ready.",
-    "hintDest": "It goes at {pos}, next to {nbrs}.",
+    "hintDest": "It goes in the highlighted hex.",
     "rangeAria": "Jump to numbers {s} to {e}",
     "coachMove": "Tap a highlighted cell to move {n}, or pick another number.",
     "coachPick": "One rule: consecutive numbers must touch. Pick a number below, then tap a cell.",
@@ -2075,10 +2079,10 @@ var STR = {
     "guideDone": "Exactly — every move is a deduction like that. The rest of this puzzle is yours.",
     "guideGotIt": "Got it",
     "guideSkip": "Skip the guide",
-    "hintBetween": "Hint: {n} must touch both {lo} and {hi} — only one hex can still take it.",
-    "hintLink": "Hint: this hex is linked ◆ to {v}, so it's {lo} or {hi} — {o} is already placed.",
-    "hintLinkSolo": "Hint: this hex is linked ◆ to {v}, so it must be {o}.",
-    "hintSingle": "Hint: only one hex can still take {n}.",
+    "hintBetween": "Hint: {n} must touch both {lo} and {hi} — it goes in the highlighted hex.",
+    "hintLink": "Hint: this hex is linked ◆ to {v}, so it's {lo} or {hi} — {o} is already placed. This is the highlighted hex.",
+    "hintLinkSolo": "Hint: this hex is linked ◆ to {v}, so it must be {o}. This is the highlighted hex.",
+    "hintSingle": "Hint: {n} can only go in the highlighted hex.",
     "dirForwardAria": "Working forward from 1 — tap to work backwards",
     "dirBackwardAria": "Working backwards from {n} — tap to work forwards",
     "dirToast": "Working backwards — the pad now counts down. Tap again to work forwards.",
@@ -2092,7 +2096,7 @@ var STR = {
     "msgRestartQueued": "Restart queued — it will apply when the new puzzle arrives.",
     "msgDailySettings": "The Daily Race is the same 36-cell Medium board for everyone — switch to Free Play for other sizes and difficulties.",
     "msgHintNone": "Nothing left to hint — the board matches the solution.",
-    "msgHintPlaced": "Hint placed: {n} at {pos}, next to {nbrs}.",
+    "msgHintPlaced": "Hint: {n} can only go in the highlighted hex.",
     "statusCreating": "Creating puzzle…",
     "statusCreatingToday": "Creating today's puzzle…",
     "statusErrorFree": "Couldn't create a puzzle.",
@@ -2224,11 +2228,14 @@ var STR = {
     "howtoC2T": "Suis les liens.",
     "howtoC2P": "Un ◆ orange entre deux cases signifie qu'elles doivent contenir des nombres consécutifs.",
     "howtoC3T": "Place et modifie.",
-    "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre deux fois pour le remplacer, ou touche la case de nouveau pour la vider. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
+    "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre deux fois pour le remplacer, ou touche la case de nouveau pour la vider. Tu peux aussi maintenir un nombre placé pour l'effacer. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
     "howtoC4T": "Difficulté.",
     "howtoC4P": "Facile et Moyen mettent les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile et Expert retirent ces guides.",
     "howtoC5T": "Annuler, Effacer, Tout effacer.",
-    "howtoC5P": "Annuler est toujours gratuit et rend les points du coup. Effacer vide la case sélectionnée. Tout effacer vide le plateau mais garde les nombres imprimés. Bloqué ? Indice place un nombre correct pour toi.",
+    /* DRAFT FR (2026-12-27, erase parity) — howtoC3P/howtoC5P now
+       mention double-tap and long-press erase; drafts pending
+       native-speaker QA; do not treat as final FR copy. */
+    "howtoC5P": "Annuler est toujours gratuit et rend les points du coup. Effacer vide la case sélectionnée. Touche deux fois un nombre placé, ou maintiens-le, pour l'effacer. Tout effacer vide le plateau mais garde les nombres imprimés. Bloqué ? Indice place un nombre correct pour toi.",
     "howtoC6T": "Travaille dans les deux sens.",
     "howtoC6P": "Vers l'avant, les nombres montent depuis le 1. Touche 1 → 36 pour travailler à rebours depuis le plus grand nombre — la façon la plus rapide de redescendre depuis un nombre fixe élevé.",
     "aboutTitle": "À propos de Sixways (六道)",
@@ -2310,7 +2317,7 @@ var STR = {
     "msgConflictResolved": "Conflit résolu : le {a} en {pa} et le {b} en {pb}.",
     "msgConflictsChanged": "Les conflits ont changé.",
     "msgNewPuzzle": "Nouveau puzzle prêt.",
-    "hintDest": "Il va en {pos}, à côté de {nbrs}.",
+    "hintDest": "Il va dans la case surlignée.",
     "rangeAria": "Aller aux nombres {s} à {e}",
     "coachMove": "Touche une case en surbrillance pour déplacer le {n}, ou choisis un autre nombre.",
     "coachPick": "Une seule règle : les nombres consécutifs doivent se toucher. Choisis un nombre en bas, puis touche une case.",
@@ -2332,10 +2339,14 @@ var STR = {
     "guideDone": "Exactement — chaque coup est une déduction comme celle-là. Le reste du puzzle est à toi.",
     "guideGotIt": "Compris",
     "guideSkip": "Passer le guide",
-    "hintBetween": "Indice : le {n} doit toucher à la fois le {lo} et le {hi} — un seul hexagone peut encore le recevoir.",
-    "hintLink": "Indice : cette case est liée ◆ au {v}, donc elle vaut {lo} ou {hi} — le {o} est déjà placé.",
-    "hintLinkSolo": "Indice : cette case est liée ◆ au {v}, donc elle vaut forcément {o}.",
-    "hintSingle": "Indice : un seul hexagone peut encore recevoir le {n}.",
+    /* DRAFT FR (2026-12-27, hint copy) — hintBetween/hintLink/
+       hintLinkSolo/hintSingle/msgHintPlaced now point at the
+       highlighted hex; drafts pending native-speaker QA (Alexandre);
+       do not treat as final FR copy. */
+    "hintBetween": "Indice : le {n} doit toucher à la fois le {lo} et le {hi} — il va dans la case surlignée.",
+    "hintLink": "Indice : cette case est liée ◆ au {v}, donc elle vaut {lo} ou {hi} — le {o} est déjà placé. C'est la case surlignée.",
+    "hintLinkSolo": "Indice : cette case est liée ◆ au {v}, donc elle vaut forcément {o}. C'est la case surlignée.",
+    "hintSingle": "Indice : le {n} ne peut aller que dans la case surlignée.",
     "dirForwardAria": "Sens normal depuis le 1 — toucher pour travailler à rebours",
     "dirBackwardAria": "À rebours depuis le {n} — toucher pour travailler vers l'avant",
     "dirToast": "À rebours — le pavé descend maintenant. Touche de nouveau pour travailler vers l'avant.",
@@ -2349,7 +2360,7 @@ var STR = {
     "msgRestartQueued": "Recommencement en attente — il s'appliquera à l'arrivée du nouveau puzzle.",
     "msgDailySettings": "Le Défi du jour est le même plateau Moyen de 36 cases pour tout le monde — passe en Partie libre pour d'autres tailles et difficultés.",
     "msgHintNone": "Plus rien à indiquer — le plateau correspond à la solution.",
-    "msgHintPlaced": "Indice placé : le {n} en {pos}, à côté de {nbrs}.",
+    "msgHintPlaced": "Indice : le {n} ne peut aller que dans la case surlignée.",
     "statusCreating": "Création du puzzle…",
     "statusCreatingToday": "Création du puzzle du jour…",
     "statusErrorFree": "Impossible de créer un puzzle.",
@@ -3184,7 +3195,11 @@ function buildBoard() {
     p.setAttribute("tabindex", "0");
     p.setAttribute("role", "button");
     p.setAttribute("aria-label", cellLabel(c.id));
-    p.addEventListener("click", function () { onCellTap(c.id); });
+    p.addEventListener("click", function () {
+      if (suppressCellClick) { suppressCellClick = false; return; }
+      onCellTap(c.id);
+    });
+    bindCellEraseGesture(p, c.id);
     p.addEventListener("keydown", function (ev) { onCellKey(ev, c.id); });
     svg.appendChild(p);
     hexEls[c.id] = p;
@@ -3653,6 +3668,7 @@ function snapshot(undoneNum) {
 }
 function placeNum(num, cell, isHint) {
   if (!G || won || G.givens.has(cell)) return;
+  clearHintRing();
   // Funnel counting: the first move a player makes on a board counts
   // one game start. Aggregate-only beacon; see assets/count.js.
   if (!isHint && !window.__swPlayFired) {
@@ -3683,8 +3699,9 @@ function placeNum(num, cell, isHint) {
   // Queued before refresh() so any conflict news the placement
   // created composes after it in the same action, ahead of
   // checkWin's win/error text. Hint placements skip the generic
-  // line: the hint's own message follows and names the same
-  // destination (fix 8), so speaking both would duplicate it.
+  // line: the hint handler speaks a short row/column after its
+  // visible highlighted-hex message, so speaking both would
+  // duplicate the placement.
   if (!isHint) announceText(t("msgPlacedAt", { n: num, pos: cellPosText(cell) }));
   refresh();
   checkWin();
@@ -3714,6 +3731,7 @@ function eraseCell(cell) {
   // pull numbers off a solved board.
   if (!G || won) return;
   if (G.givens.has(cell) || !placed.has(cell)) return;
+  clearHintRing();
   armedCell = -1; pendingReplaceNum = -1;
   snapshot(placed.get(cell));
   var num = placed.get(cell);
@@ -3738,6 +3756,7 @@ function clearAllPlaced() {
   // (Restart confirms because it also resets the clock/counters,
   // which Daily Race undo deliberately never rewinds).
   if (!G || won || placed.size === 0) return;
+  clearHintRing();
   armedCell = -1; pendingReplaceNum = -1;
   snapshot(null);
   placed.clear(); placedByNum.clear();
@@ -3748,6 +3767,62 @@ function clearAllPlaced() {
   saveDailyProgress();
 }
 
+var cellLongPressWindowBound = false;
+function cancelCellLongPress() {
+  if (!cellLongPress) return;
+  clearTimeout(cellLongPress.timer);
+  var el = cellLongPress.el, pid = cellLongPress.pointerId;
+  cellLongPress = null;
+  if (el && pid != null) {
+    try { el.releasePointerCapture(pid); } catch (e) { /* capture already gone */ }
+  }
+}
+function onCellLongPressMove(ev) {
+  if (!cellLongPress || cellLongPress.pointerId !== ev.pointerId) return;
+  if (Math.hypot(ev.clientX - cellLongPress.x, ev.clientY - cellLongPress.y) > 10) cancelCellLongPress();
+}
+function onCellLongPressEnd(ev) {
+  if (!cellLongPress) return;
+  if (ev && ev.pointerId !== cellLongPress.pointerId) return;
+  cancelCellLongPress();
+}
+function bindCellLongPressWindow() {
+  if (cellLongPressWindowBound) return;
+  cellLongPressWindowBound = true;
+  window.addEventListener("pointermove", onCellLongPressMove);
+  window.addEventListener("pointerup", onCellLongPressEnd);
+  window.addEventListener("pointercancel", onCellLongPressEnd);
+}
+function bindCellEraseGesture(el, cell) {
+  bindCellLongPressWindow();
+  el.addEventListener("pointerdown", function (ev) {
+    if (ev.button > 0) return;
+    if (!G || won || inputMode !== "tap") return;
+    if (G.givens.has(cell) || !placed.has(cell)) return;
+    cancelCellLongPress();
+    try { el.setPointerCapture(ev.pointerId); } catch (e) { /* capture is a nicety */ }
+    cellLongPress = {
+      cell: cell, el: el, x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId,
+      timer: setTimeout(function () {
+        var held = cellLongPress;
+        cellLongPress = null;
+        if (held && held.el && held.pointerId != null) {
+          try { held.el.releasePointerCapture(held.pointerId); } catch (e2) { /* already released */ }
+        }
+        if (!G || won || inputMode !== "tap") return;
+        if (G.givens.has(cell) || !placed.has(cell)) return;
+        if (typeof boardPointers !== "undefined" && boardPointers.size > 1) return;
+        suppressCellClick = true;
+        if (typeof suppressBoardClick !== "undefined") suppressBoardClick = true;
+        eraseCell(cell);
+      }, 450)
+    };
+  });
+  el.addEventListener("pointerleave", function (ev) {
+    if (!cellLongPress || cellLongPress.pointerId !== ev.pointerId) return;
+    cancelCellLongPress();
+  });
+}
 function onCellTap(cell) {
   if (!G || won) return;
   if (G.givens.has(cell)) {
@@ -4367,6 +4442,7 @@ document.addEventListener("click", function (ev) {
 }, true);
 function showWin() {
   won = true;
+  clearHintRing();
   armedCell = -1; pendingReplaceNum = -1;
   stripLinkParam(); // the game is over: a reload boots the normal flow
   if (guideActive) completeGuide();
@@ -4494,6 +4570,10 @@ function commitPuzzle(puzzle) {
   if (typeof updateDrawUI === "function") setTimeout(updateDrawUI, 0);
   // Board + settings commit together, here and nowhere else.
   G = puzzle;
+  hintRingCell = -1;
+  cancelCellLongPress();
+  suppressCellClick = false;
+  if (typeof suppressBoardClick !== "undefined") suppressBoardClick = false;
   // Serve-path diagnostics (SPEC decision 7): every dealt board is
   // tagged where it was dealt — pool (with cell + index), generator
   // or best-effort (with seed32). Unstamped commits (starter,
@@ -6366,8 +6446,27 @@ document.getElementById("btn-next-num").addEventListener("click", function () {
   focusSelectedCellIfPlaced();
 });
 
-function showHintPulse(cell) {
+function clearHintRing() {
+  hintRingCell = -1;
+  if (!pulseGroup) return;
+  var rings = pulseGroup.querySelectorAll(".hintring");
+  for (var i = 0; i < rings.length; i++) rings[i].remove();
+}
+function showHintRing(cell) {
+  clearHintRing();
   if (!pulseGroup || !G || !G.coords || !G.coords[cell]) return;
+  hintRingCell = cell;
+  var ring = document.createElementNS(SVGNS, "polygon");
+  ring.setAttribute("points", hexPoints(G.coords[cell].x, G.coords[cell].y, 30));
+  ring.setAttribute("class", "hintring");
+  pulseGroup.appendChild(ring);
+}
+function showHintPulse(cell) {
+  showHintRing(cell);
+  if (!pulseGroup || !G || !G.coords || !G.coords[cell]) return;
+  // Reduced motion: the fading pulse is skipped; the steady ring
+  // stays until the next placement, erase, undo, or new game.
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var cx = G.coords[cell].x, cy = G.coords[cell].y;
   var ring = document.createElementNS(SVGNS, "polygon");
   ring.setAttribute("points", hexPoints(cx, cy, 30));
@@ -6645,6 +6744,8 @@ function doRestart() {
   // returns to the won official board.
   if (mode === "daily" && !won) return;
   if (mode === "daily") dailyReplay = true;
+  cancelCellLongPress();
+  clearHintRing();
   snapshot(null);
   placed.clear(); placedByNum.clear();
   won = false;
@@ -6679,6 +6780,7 @@ document.getElementById("btn-restart-confirm").addEventListener("click", functio
 document.getElementById("btn-clearall").addEventListener("click", clearAllPlaced);
 document.getElementById("btn-undo").addEventListener("click", function () {
   if (!undoStack.length || !G) return;
+  clearHintRing();
   armedCell = -1; pendingReplaceNum = -1;
   var parsed = JSON.parse(undoStack.pop());
   var prevEntries = Array.isArray(parsed) ? parsed : parsed.entries;
@@ -6877,12 +6979,14 @@ document.getElementById("btn-hint").addEventListener("click", function () {
   var taught = teachingHint();
   if (taught) {
     placeNum(taught.num, taught.cell, true);
-    showHintPulse(taught.cell);
     // A winning hint keeps the "Solved!" message — never overwrite it.
-    // The explanation gains the destination cell (a11y fix 8): the
-    // pulse that shows it is visual-only.
-    if (!won) setMsg(taught.key, taught.vars, false, "hintDest",
-      { pos: cellPosText(taught.cell), nbrs: nbrsDesc(taught.cell) });
+    // Visible copy points at the highlighted hex; the live region
+    // also hears a short row/column (announceText is SR-only).
+    if (!won) {
+      showHintPulse(taught.cell);
+      setMsg(taught.key, taught.vars);
+      announceText(t("msgPlacedAt", { n: taught.num, pos: cellPosText(taught.cell) }));
+    }
     return;
   }
   var wrong = [], empty = [];
@@ -6897,10 +7001,12 @@ document.getElementById("btn-hint").addEventListener("click", function () {
   var cell = pool[Math.floor(Math.random() * pool.length)];
   var hintNum = G.solution.get(cell);
   placeNum(hintNum, cell, true);
-  showHintPulse(cell);
   // A winning hint keeps the "Solved!" message — never overwrite it.
-  // The message names the destination cell (a11y fix 8).
-  if (!won) setMsg("msgHintPlaced", { n: hintNum, pos: cellPosText(cell), nbrs: nbrsDesc(cell) });
+  if (!won) {
+    showHintPulse(cell);
+    setMsg("msgHintPlaced", { n: hintNum });
+    announceText(t("msgPlacedAt", { n: hintNum, pos: cellPosText(cell) }));
+  }
 });
 document.getElementById("chk-errors").addEventListener("change", function (ev) {
   showErrors = ev.target.checked;
@@ -6951,6 +7057,7 @@ function drawAvailable() {
 function updateDrawUI() {
   var row = document.getElementById("draw-mode-row");
   if (!row) return;
+  cancelCellLongPress();
   var key = G ? (mode + ":" + (G.seed32 != null ? G.seed32 : "x") + ":" + G.side + ":" + G.diff) : null;
   if (key !== drawBoardKey) { drawBoardKey = key; inputMode = "tap"; }
   if (!drawAvailable()) { row.hidden = true; if (inputMode !== "tap") inputMode = "tap"; return; }
@@ -6961,7 +7068,7 @@ function updateDrawUI() {
   document.getElementById("btn-input-draw").setAttribute("aria-pressed", inputMode === "draw" ? "true" : "false");
 }
 document.getElementById("btn-input-tap").addEventListener("click", function () { inputMode = "tap"; updateDrawUI(); });
-document.getElementById("btn-input-draw").addEventListener("click", function () { if (drawAvailable()) { inputMode = "draw"; updateDrawUI(); } });
+document.getElementById("btn-input-draw").addEventListener("click", function () { if (drawAvailable()) { cancelCellLongPress(); inputMode = "draw"; updateDrawUI(); } });
 (function initDrawToggle() {
   var rowEl = document.getElementById("row-draw-toggle");
   var chk = document.getElementById("chk-draw");
@@ -7132,6 +7239,10 @@ function drawCommit() {
   if (!st || !st.trail.length) return;
   var cellsToPlace = st.trail.filter(function (c) { return !G.givens.has(c); });
   if (!cellsToPlace.length) return;
+  // Defensive: a trail number that is a printed given elsewhere
+  // must never land as a second copy, even if extend missed it.
+  if (cellsToPlace.some(function (c) { return G.givenByNum.has(st.nums.get(c)); })) return;
+  clearHintRing();
   if (!window.__swPlayFired) { window.__swPlayFired = true; if (window.SixwaysCount) window.SixwaysCount("play"); if (mode === "daily" && window.SixwaysCount) window.SixwaysCount("play_daily"); c1Count("play"); }
   snapshot(st.nums.get(cellsToPlace[0])); // ONE undo step per stroke
   cellsToPlace.forEach(function (c) {
@@ -7271,10 +7382,12 @@ function boardTapTarget(e) {
 }
 if (boardScrollEl) {
   boardScrollEl.addEventListener("pointerdown", function (e) {
-    if (!G || G.N <= 36) return;
     suppressBoardClick = false;
+    suppressCellClick = false;
+    if (!G || G.N <= 36) return;
     boardPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (boardPointers.size === 2) {
+      cancelCellLongPress();
       var pts = Array.from(boardPointers.values());
       pinchStart = { dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
         zoom: zoomLevel, anchor: zoomAnchor((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2) };
@@ -7347,8 +7460,9 @@ if (boardScrollEl) {
   boardScrollEl.addEventListener("pointerup", boardPointerEnd);
   boardScrollEl.addEventListener("pointercancel", boardPointerEnd);
   boardScrollEl.addEventListener("click", function (e) {
-    if (suppressBoardClick) {
+    if (suppressBoardClick || suppressCellClick) {
       suppressBoardClick = false;
+      suppressCellClick = false;
       e.stopPropagation();
       e.preventDefault();
     }
