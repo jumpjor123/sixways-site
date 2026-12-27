@@ -81,23 +81,81 @@ function extractQuoted(src, key) {
   return hits;
 }
 
-function bootDraw(src, { givens = [], placed = [] } = {}) {
+function playCellOfNumSrc(src) {
+  return sliceSource(src, "function cellOfNum(num)", "function firstUnplacedNum()");
+}
+function playBackwardSrc(src) {
+  // Production toggle state + predicate, not a reimplementation:
+  // var workBackward ... function backwardEffective() { ... }
+  return sliceSource(src, "var workBackward = false;", "var committedDiff");
+}
+
+function bootDraw(src, { givens = [], placed = [], workBackward = false, guideActive = false } = {}) {
   const drawSrc = sliceSource(src, "function drawHeadCell", "function drawCommit");
   const cells = Array.from({ length: 8 }, (_, i) => ({
     id: i,
     nbrs: [i - 1, i + 1].filter((n) => n >= 0 && n < 8)
   }));
   const givenMap = new Map(givens);
-  return runInPlayContext(drawSrc, {
-    G: {
-      N: 36,
-      cells,
-      givens: givenMap,
-      givenByNum: new Map(givens.map(([c, n]) => [n, c]))
-    },
-    placed: new Map(placed),
-    drawStroke: null
-  });
+  const placedMap = new Map(placed);
+  const placedByNum = new Map(placed.map(([c, n]) => [n, c]));
+  return runInPlayContext(
+    playCellOfNumSrc(src) +
+      "\n" + playBackwardSrc(src) + "\nworkBackward = " + workBackward + ";\n" +
+      drawSrc,
+    {
+      G: {
+        N: 36,
+        cells,
+        givens: givenMap,
+        givenByNum: new Map(givens.map(([c, n]) => [n, c]))
+      },
+      placed: placedMap,
+      placedByNum,
+      workBackward,
+      guideActive,
+      drawStroke: null
+    }
+  );
+}
+
+function bootTap(src, { givens = [], placed = [], workBackward = false, won = false, selectedNum = 1 } = {}) {
+  const tapSrc = sliceSource(src, "function advanceSelection(from)", "function onChipTap(num)");
+  const givenMap = new Map(givens);
+  const placedMap = new Map(placed);
+  const placedByNum = new Map(placed.map(([c, n]) => [n, c]));
+  const placeCalls = [];
+  const msgCalls = [];
+  let refreshCount = 0;
+  const ctx = runInPlayContext(
+    playCellOfNumSrc(src) +
+      "\n" + playBackwardSrc(src) + "\nworkBackward = " + workBackward + ";\n" +
+      tapSrc,
+    {
+      G: {
+        N: 36,
+        givens: givenMap,
+        givenByNum: new Map(givens.map(([c, n]) => [n, c]))
+      },
+      placed: placedMap,
+      placedByNum,
+      workBackward,
+      guideActive: false,
+      won,
+      armedCell: -1,
+      pendingReplaceNum: -1,
+      selectedNum,
+      selectedCell: -1,
+      refresh() { refreshCount++; },
+      announceSelection() {},
+      setMsg(key) { msgCalls.push(key); },
+      placeNum(num, cell, isHint) { placeCalls.push({ num, cell, isHint }); }
+    }
+  );
+  ctx.placeCalls = placeCalls;
+  ctx.msgCalls = msgCalls;
+  ctx.refreshCount = () => refreshCount;
+  return ctx;
 }
 
 function stroke(ctx, { anchorNum, dir = 1, startCell }) {
@@ -245,6 +303,104 @@ function assertHintCopy(label, src) {
     hintHandler.includes("cellPosText(cell)"));
 }
 
+function assertDrawStrokeDir(label, src) {
+  if (!src.includes("function drawStrokeDir(num)")) {
+    console.log("SKIP: " + label + " drawStrokeDir absent (expected Android pre-sync)");
+    return;
+  }
+  {
+    const ctx = bootDraw(src, { workBackward: true });
+    check(label + " backward both neighbours open => -1",
+      ctx.drawStrokeDir(10) === -1);
+  }
+  {
+    const ctx = bootDraw(src, { workBackward: false });
+    check(label + " forward both neighbours open => +1",
+      ctx.drawStrokeDir(10) === 1);
+  }
+  {
+    const ctx = bootDraw(src, { workBackward: true, givens: [[0, 9]] });
+    check(label + " backward prev given => fallback +1",
+      ctx.drawStrokeDir(10) === 1);
+  }
+  {
+    const ctx = bootDraw(src, { givens: [[0, 9], [1, 11]], placed: [[2, 10]] });
+    check(label + " neither neighbour open => 0",
+      ctx.drawStrokeDir(10) === 0);
+  }
+}
+
+function assertGivenTap(label, src) {
+  {
+    const ctx = bootTap(src, { givens: [[5, 10]], workBackward: false });
+    ctx.onCellTap(5);
+    check(label + " forward given 10 selects 11",
+      ctx.selectedNum === 11 && ctx.selectedCell === 5 && ctx.armedCell === -1);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 10]], workBackward: true });
+    ctx.onCellTap(5);
+    check(label + " backward given 10 selects 9",
+      ctx.selectedNum === 9 && ctx.selectedCell === 5);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 10]], placed: [[1, 11]], workBackward: false });
+    ctx.onCellTap(5);
+    check(label + " forward skips placed 11 => 12",
+      ctx.selectedNum === 12);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 10], [2, 9]], workBackward: true });
+    ctx.onCellTap(5);
+    check(label + " backward skips given 9 => 8",
+      ctx.selectedNum === 8);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 36]], workBackward: false });
+    ctx.onCellTap(5);
+    check(label + " forward wrap from 36 => first unplaced 1",
+      ctx.selectedNum === 1);
+  }
+  {
+    const placed = [];
+    for (let n = 1; n <= 36; n++) {
+      if (n === 10) continue;
+      placed.push([n, n]);
+    }
+    const ctx = bootTap(src, { givens: [[0, 10]], placed, workBackward: false });
+    ctx.onCellTap(0);
+    check(label + " all placed except given stays on 10",
+      ctx.selectedNum === 10);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 10]], workBackward: false });
+    ctx.onCellTap(5);
+    ctx.onCellTap(6);
+    check(label + " empty cell after given-tap places advanced number",
+      ctx.placeCalls.length === 1 &&
+      ctx.placeCalls[0].num === 11 &&
+      ctx.placeCalls[0].cell === 6);
+    check(label + " empty cell after given-tap not msgFixed",
+      !ctx.msgCalls.includes("msgFixed"));
+  }
+}
+
+function assertWinShareTitle(label, src) {
+  if (!src.includes('document.getElementById("btn-share")')) return;
+  const handler = sliceSource(
+    src,
+    'document.getElementById("btn-share").addEventListener("click"',
+    'document.getElementById("btn-win-dismiss")'
+  );
+  check(label + " win share canShare payload includes title Sixways",
+    /navigator\.share\(Object\.assign\(\{ title: "Sixways" \}, payload\)\)/.test(handler) ||
+    /title:\s*"Sixways"[\s\S]{0,80}files:/.test(handler));
+  check(label + " win share text-only payload includes title Sixways",
+    /navigator\.share\(\{\s*title:\s*"Sixways",\s*text:\s*text\s*\}\)/.test(handler));
+  check(label + " win share handler omits url field",
+    !/\burl\s*:/.test(handler));
+}
+
 function assertLongPressFlags(label, src) {
   const capture = sliceSource(
     src,
@@ -303,6 +459,9 @@ assertDrawExtend("site", html);
     st.trail.length === 0 && st.nums.size === 0);
 }
 assertDrawCommitGuard("site", html);
+assertDrawStrokeDir("site", html);
+assertGivenTap("site", html);
+assertWinShareTitle("site", html);
 assertHintCopy("site", html);
 assertLongPressFlags("site", html);
 
@@ -310,6 +469,9 @@ assertLongPressFlags("site", html);
 if (androidHtml) {
   assertDrawExtend("android", androidHtml);
   assertDrawCommitGuard("android", androidHtml);
+  assertDrawStrokeDir("android", androidHtml);
+  assertGivenTap("android", androidHtml);
+  assertWinShareTitle("android", androidHtml);
   assertHintCopy("android", androidHtml);
   assertLongPressFlags("android", androidHtml);
 } else {
