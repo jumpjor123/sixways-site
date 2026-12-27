@@ -110,7 +110,8 @@ export const FORBIDDEN_PREFIXES = [
   "experiments/",
   "play/test/",
   "tests/",
-  "tools/"
+  "tools/",
+  "worker/"
 ];
 
 export const FORBIDDEN_FILES = [
