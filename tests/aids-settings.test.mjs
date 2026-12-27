@@ -139,6 +139,14 @@ describe("play page wires aids without touching share strings or Daily copy", ()
     assert.match(html, /row-errors/);
   });
 
+  it("mirrors both aid toggles in home settings and locks Daily at the switch", () => {
+    assert.match(html, /id="home-chk-glow"/);
+    assert.match(html, /id="home-chk-errors"/);
+    assert.match(html, /id="home-aids-note"/);
+    assert.match(html, /\["home-chk-glow", showGlow\]/);
+    assert.match(html, /if \(next === "daily"\) applyAids\(\); else syncAidChrome\(\);/);
+  });
+
   it("keeps shipped share strings and the French Daily name", () => {
     assert.match(html, /"shareDaily": "🏁 Sixways Daily · \{label\} — ⏱ \{time\} · Score \{score\} · 🔥 \{streakPhrase\}"/);
     assert.match(html, /"shareDaily": "🏁 Sixways · Défi du jour · \{label\} — ⏱ \{time\} · Score \{score\} · 🔥 \{streakPhrase\}"/);

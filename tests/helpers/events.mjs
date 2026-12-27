@@ -4,6 +4,8 @@ import { repoPath } from "./repo.mjs";
 export const WIN_BUCKETS = ["lt60", "60to120", "120to300", "300to600", "gt600"];
 export const SRC_BUCKETS = ["reddit", "youtube", "instagram", "x", "search", "direct", "share", "other"];
 export const SRC_PAGES = ["visit", "playpage", "test", "shared"];
+export const START_SIZES = [36, 60, 90];
+export const START_DIFFS = ["easy", "medium", "hard", "expert"];
 
 export function buildWinEvents() {
   const events = [];
@@ -20,6 +22,14 @@ export function buildSrcEvents() {
   const events = [];
   for (const p of SRC_PAGES) {
     for (const b of SRC_BUCKETS) events.push("src_" + p + "_" + b);
+  }
+  return events;
+}
+
+export function buildStartEvents() {
+  const events = [];
+  for (const n of START_SIZES) {
+    for (const d of START_DIFFS) events.push("play_" + n + "_" + d);
   }
   return events;
 }
@@ -43,7 +53,7 @@ export const PLAIN_EVENTS = [
 ];
 
 export function documentedEvents() {
-  return PLAIN_EVENTS.concat(buildWinEvents(), buildSrcEvents());
+  return PLAIN_EVENTS.concat(buildWinEvents(), buildSrcEvents(), buildStartEvents());
 }
 
 function extractAssignedArray(src, marker) {
@@ -69,6 +79,20 @@ function extractWinBuilder(src) {
   return src.slice(start, end + endMarker.length);
 }
 
+function extractStartBuilder(src) {
+  const start = src.indexOf("const START_SIZES = [36, 60, 90];");
+  const endMarker = [
+    "START_SIZES.forEach(function (n) {",
+    "  START_DIFFS.forEach(function (d) {",
+    '    START_EVENTS.push("play_" + n + "_" + d);',
+    "  });",
+    "});"
+  ].join("\n");
+  const end = src.indexOf(endMarker);
+  if (start < 0 || end < 0) throw new Error("start-event builder not found");
+  return src.slice(start, end + endMarker.length);
+}
+
 export function winEventsFromSource(relPath) {
   const src = readFileSync(repoPath(relPath), "utf8");
   const builder = extractWinBuilder(src);
@@ -76,14 +100,22 @@ export function winEventsFromSource(relPath) {
   return fn();
 }
 
+export function startEventsFromSource(relPath) {
+  const src = readFileSync(repoPath(relPath), "utf8");
+  const builder = extractStartBuilder(src);
+  const fn = new Function(builder + "\nreturn START_EVENTS;");
+  return fn();
+}
+
 export function eventsFromSource(relPath) {
   const src = readFileSync(repoPath(relPath), "utf8");
   const win = winEventsFromSource(relPath);
+  const start = startEventsFromSource(relPath);
   const srcEvents = [];
   const srcBuckets = Function("return " + extractAssignedArray(src, "const SRC_BUCKETS"))();
   ["visit", "playpage", "test", "shared"].forEach((p) => {
     srcBuckets.forEach((b) => srcEvents.push("src_" + p + "_" + b));
   });
   const plain = Function("return " + extractAssignedArray(src, "const EVENTS ="))();
-  return plain.concat(win, srcEvents);
+  return plain.concat(win, srcEvents, start);
 }

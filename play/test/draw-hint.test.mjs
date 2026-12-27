@@ -193,6 +193,7 @@ function bootCommit(src, { givens = [], placed = [] } = {}) {
     saveDailyProgress() {},
     clearHintRing() {},
     c1Count() {},
+    countPlayStart() {},
     mode: "free",
     window: { __swPlayFired: true }
   });
@@ -475,10 +476,27 @@ function assertTileSwap(label, src) {
     src.includes(".action-btn[hidden] { display: none; }") &&
     src.includes(".action-btn.reverse.on:not(:disabled) { color: var(--teal); }"));
 
-  // Reverse toggle extracted and wired to both #btn-dir and #btn-reverse
-  const dirSrc = sliceSource(src, "function toggleDirection()", 'document.getElementById("btn-next-num")');
-  check(label + " both #btn-dir and #btn-reverse bind toggleDirection",
-    dirSrc.includes('getElementById("btn-dir").addEventListener("click", toggleDirection)') &&
+  // Pad cleanup (2026-12-27): no steppers, no duplicate direction
+  // pill above the pad; Reverse tile is the sole direction control.
+  check(label + " no #btn-prev-num/#btn-next-num/#btn-dir anywhere",
+    !src.includes('id="btn-prev-num"') && !src.includes('id="btn-next-num"') &&
+    !src.includes('id="btn-dir"') && !src.includes("dir-toggle") &&
+    !src.includes('"prevNum"') && !src.includes('"nextNum"'));
+  check(label + " no hint counter in stats pill",
+    !src.includes('id="st-hints"'));
+  check(label + " glass pill material throughout + centred toolbar",
+    src.includes("--glass:") && src.includes("justify-content: center") &&
+    src.includes(".action-btn") && src.includes("border-radius: 999px"));
+  check(label + " stats pill moves to header top row",
+    src.includes('actions.insertBefore(stats, actions.firstChild)'));
+  check(label + " pad head collapses when range pills empty",
+    src.includes(".pad-head:has(#range-pills:empty)"));
+  check(label + " [ ] stepping survives via stepPrevNum/stepNextNum",
+    src.includes("function stepPrevNum()") && src.includes("function stepNextNum()") &&
+    src.includes("stepPrevNum();") && src.includes("stepNextNum();"));
+  // Reverse toggle wired to #btn-reverse only
+  const dirSrc = sliceSource(src, "function toggleDirection()", "function stepNextNum()");
+  check(label + " only #btn-reverse binds toggleDirection",
     dirSrc.includes('getElementById("btn-reverse").addEventListener("click", toggleDirection)'));
   {
     const els = new Map();
@@ -508,8 +526,8 @@ function assertTileSwap(label, src) {
     ctx.document.getElementById("btn-reverse").handlers.click();
     check(label + " #btn-reverse click flips direction backward and shows dirToast once",
       ctx.workBackward === true && refreshes === 1 && dailySaves === 1 && toasts.join(",") === "dirToast");
-    ctx.document.getElementById("btn-dir").handlers.click();
-    check(label + " #btn-dir click flips direction back forward",
+    ctx.document.getElementById("btn-reverse").handlers.click();
+    check(label + " #btn-reverse click flips direction back forward",
       ctx.workBackward === false && refreshes === 2 && toasts.length === 1);
     ctx.guideActive = true;
     ctx.toggleDirection();
@@ -517,8 +535,8 @@ function assertTileSwap(label, src) {
       ctx.workBackward === false && refreshes === 2);
   }
 
-  // syncChrome updates #btn-reverse alongside #btn-dir
-  const syncDirSrc = sliceSource(src, 'var btnDir = document.getElementById("btn-dir");', "if (rangePillsFor !== G.N)");
+  // syncChrome updates #btn-reverse (sole direction control)
+  const syncDirSrc = sliceSource(src, "var back = backwardEffective();", "if (rangePillsFor !== G.N)");
   {
     function makeEl() {
       const classes = new Set();
@@ -535,8 +553,8 @@ function assertTileSwap(label, src) {
         setAttribute(k, v) { attrs[k] = v; }
       };
     }
-    const btnDir = makeEl(), btnRev = makeEl(), lblRev = makeEl();
-    const map = { "btn-dir": btnDir, "btn-reverse": btnRev, "lbl-reverse": lblRev };
+    const btnRev = makeEl(), lblRev = makeEl();
+    const map = { "btn-reverse": btnRev, "lbl-reverse": lblRev };
     runInPlayContext(
       playBackwardSrc(src) + "\n" + syncDirSrc,
       {
@@ -551,7 +569,7 @@ function assertTileSwap(label, src) {
     check(label + " syncChrome forward state for #btn-reverse",
       btnRev.hidden === false && btnRev.disabled === false &&
       lblRev.textContent === "⇄ 1 → 36" && !btnRev.classList.contains("on") &&
-      btnRev.attrs["aria-label"] === btnDir.attrs["aria-label"]);
+      btnRev.attrs["aria-label"] === "dirForwardAria:36");
 
     runInPlayContext(
       playBackwardSrc(src) + "\nworkBackward = true;\n" + syncDirSrc,
@@ -581,7 +599,7 @@ function assertTileSwap(label, src) {
       }
     );
     check(label + " syncChrome hides #btn-reverse during guided starter",
-      btnRev.hidden === true && btnDir.hidden === true);
+      btnRev.hidden === true);
   }
 
   // Clear-all menu click closes menu then clears, and is undoable (snapshot taken before clearing)

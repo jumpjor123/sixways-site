@@ -3,7 +3,7 @@
    No DOM or browser references: this module runs in the web page, in a
    Web Worker, under Node for verification, and is the shared core a
    future Android (Capacitor) build will reuse.
-   Extracted verbatim from the original web build;
+   Extracted verbatim from the original Sixways web build;
    behaviour, constants and generation are unchanged. */
 "use strict";
 /* ================= Grid ================= */
@@ -2260,12 +2260,13 @@ function conflictCells(cells, values, links) {
   return bad;
 }
 
-/* Free Play aids (proposal): glow and conflict display are player
+/* Free Play aids: glow and conflict display are player
    settings with per-difficulty defaults that match the shipped
    board. Daily keeps the Medium defaults so every player sees the
    same aids. Scoring never reads these flags — a charged mistake
    is a conflicting non-hint placement, whether or not conflicts
-   are drawn. */
+   are drawn (ruling 2026-12-28: the 25-point mistake
+   charge applies even when conflicts are hidden). */
 var AID_DIFFS = ["easy", "medium", "hard", "expert"];
 var AID_DEFAULTS = {
   easy: { glow: true, conflicts: true },
