@@ -55,6 +55,9 @@
   --error: #C42E22;
   --error-surface: #FCE5E2;
   --scrim: rgba(11, 46, 51, 0.42);
+  --glass: color-mix(in srgb, var(--surface) 78%, transparent);
+  --glass-strong: color-mix(in srgb, var(--surface) 88%, transparent);
+  --glass-highlight: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
 }
 /* Dark mode (Batch 16, 2026-11-21): device preference only,
    no manual toggle. Every :root variable is remapped so no light
@@ -89,6 +92,7 @@
     --error: #FF887A;
     --error-surface: #422226;
     --scrim: rgba(0, 0, 0, 0.55);
+    --glass-highlight: inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
   }
 }
 * { box-sizing: border-box; }
@@ -166,15 +170,20 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
 
 /* Toolbar (mode switch + relocated stat chips on phone; the
    settings pill lives in the header since Batch 15) */
-.toolbar { display: flex; align-items: center; gap: 8px; min-height: 34px; flex-wrap: wrap; }
-.toolbar .spacer { flex: 1; }
+.toolbar { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; flex-wrap: wrap; }
+.toolbar .spacer { display: none; }
 /* Mode switch: Free Play / Daily Race (Phase 2). position:
    relative since 2026-11-29 — in the Daily the date menu can
    anchor here (the Daily button opens it) as well as to the
    date pill in the header. */
 .mode-switch {
   position: relative;
-  display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+  display: inline-flex; border: 1px solid var(--border);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
   border-radius: 999px; padding: 2px; gap: 2px; height: 34px;
 }
 .mode-switch button {
@@ -188,7 +197,12 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
    (ruling 13 supersedes the chip's original 26px min-height). */
 .pill {
   display: inline-flex; align-items: center; gap: 5px; flex: none;
-  background: var(--surface); color: var(--ink); white-space: nowrap;
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  color: var(--ink); white-space: nowrap;
   border: 1px solid var(--border); border-radius: 999px;
   font-size: 12px; font-weight: 600; padding: 0 12px; height: 34px; min-height: 34px; cursor: pointer;
 }
@@ -196,7 +210,12 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
 .tool-btn {
   position: relative; display: inline-flex; align-items: center; gap: 6px;
   min-height: 32px; padding: 4px 11px; border-radius: 999px;
-  border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); color: var(--ink);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
   font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .tool-btn svg { width: 15px; height: 15px; color: var(--teal); flex: none; }
@@ -214,19 +233,34 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
    button's aria-label carries the accessible name, and the red
    dot keeps marking the undecided-tutorial state. */
 #btn-howto {
-  width: 34px; height: 34px; min-height: 34px; padding: 0; flex: none;
-  border-radius: 50%; justify-content: center; gap: 0;
+  width: 44px; height: 44px; min-height: 44px; padding: 0; flex: none;
+  border: 0; background: transparent; border-radius: 50%;
+  justify-content: center; gap: 0;
 }
+#btn-howto, #btn-menu { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#btn-howto:hover { background: transparent; }
 #btn-howto svg { width: 16px; height: 16px; }
 #btn-howto #howto-label { display: none; }
 /* Menu button: same 34px as the rest of the header stack
    (ruling 13) — it grows from its natural 32px. */
-#btn-menu { height: 34px; min-height: 34px; }
+/* 27 Dec 2026: plain ⋯ like iOS — no pill box, no
+   "Menu" label (aria-label carries the name). 44px hit area. */
+#btn-menu {
+  height: 44px; min-height: 44px; width: 44px; padding: 0;
+  border: 0; background: transparent; justify-content: center;
+}
+#btn-menu:hover { background: transparent; }
+#btn-menu svg { width: 22px; height: 22px; color: var(--ink); }
+#menu-label { display: none; }
 .menu-wrap { position: relative; }
 .menu {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 40;
-  min-width: 232px; background: var(--surface); border: 1px solid var(--border);
-  border-radius: 12px; padding: 6px;
+  min-width: 232px; border: 1px solid var(--border);
+  background: var(--surface); background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: var(--glass-highlight), 0 12px 32px rgba(0,0,0,0.18);
+  border-radius: 20px; padding: 6px;
   /* The Menu now also carries the old footer links + language
      switch, so it can outgrow short viewports — cap and scroll it
      internally (the page itself never scrolls). */
@@ -254,7 +288,7 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
 .date-menu { left: 0; right: auto; min-width: 200px; }
 .menu-row {
   display: flex; align-items: center; gap: 9px; width: 100%;
-  background: transparent; border: 0; border-radius: 8px;
+  background: transparent; border: 0; border-radius: 999px;
   color: var(--ink); font-size: 14px; font-weight: 600;
   padding: 9px 10px; min-height: 40px; cursor: pointer; text-align: left;
 }
@@ -266,6 +300,9 @@ footer p { margin: 0; margin-left: auto; color: var(--ink-soft); font-size: 0.9r
   align-items: center; justify-content: center; color: var(--teal);
 }
 .menu-row.danger .mi { color: var(--error); }
+#btn-input-tap .mi, #btn-input-draw .mi { visibility: hidden; }
+#btn-input-tap[aria-checked="true"] .mi, #btn-input-draw[aria-checked="true"] .mi { visibility: visible; }
+#btn-input-tap[hidden], #btn-input-draw[hidden] { display: none; }
 .menu-row .mi svg { width: 16px; height: 16px; }
 .menu hr { border: 0; border-top: 1px solid var(--border); margin: 5px 4px; }
 .menu .toggle { cursor: pointer; }
@@ -301,7 +338,17 @@ a.open-in-app[hidden] { display: none; }
    relocate them into the toolbar row (placeHud); display:contents
    keeps the wrapper invisible to layout everywhere else, so the
    tablet/desktop HUD row is exactly as before. */
-.hud-stats { display: contents; }
+.hud-stats {
+  display: inline-flex; align-items: center; gap: 7px; flex: none;
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 0 11px; height: 34px; min-height: 34px;
+}
+.hud-stats .hud-stat + .hud-stat { border-left: 1px solid var(--border); padding-left: 7px; }
 .hud-stat { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; }
 .hud-stat svg { width: 15px; height: 15px; color: var(--teal); flex: none; }
 .hud-stat strong { font-weight: 700; color: var(--ink); }
@@ -312,7 +359,12 @@ a.open-in-app[hidden] { display: none; }
 .hud .spacer { flex: 1; }
 .mistakes-pill {
   display: none; align-items: center; gap: 4px;
-  background: var(--surface); color: var(--accent-text);
+  color: var(--accent-text);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
   border: 1px solid var(--border); border-radius: 999px;
   font-size: 12px; font-weight: 600; padding: 3px 9px; min-height: 30px; cursor: pointer;
 }
@@ -400,6 +452,7 @@ text.cellnum.bad { fill: var(--error); }
 .linkdot { fill: var(--surface); pointer-events: none; }
 .errorpip { fill: var(--error); pointer-events: none; }
 .hintpulse { fill: none; stroke: var(--orange); stroke-width: 2.5; pointer-events: none; }
+.hintring { fill: none; stroke: var(--orange); stroke-width: 3; pointer-events: none; }
 
 .zoom-pill {
   /* Compact corner overlay (2026-11-20): small − / % / +
@@ -409,13 +462,17 @@ text.cellnum.bad { fill: var(--error); }
      tiles at rest. */
   position: absolute; top: 10px; right: 10px; z-index: 5;
   display: none; align-items: center; gap: 2px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  border: 1px solid var(--border); border-radius: 10px; padding: 2px;
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--border); border-radius: 999px; padding: 2px;
 }
 .zoom-pill.show { display: inline-flex; }
 .zoom-pill button {
   border: 0; background: transparent; color: var(--ink); cursor: pointer;
-  min-width: 32px; min-height: 32px; font-size: 13px; font-weight: 700; border-radius: 8px;
+  min-width: 32px; min-height: 32px; font-size: 13px; font-weight: 700; border-radius: 999px;
 }
 .zoom-pill button:disabled { color: var(--ink-soft); cursor: default; }
 .zoom-pill .zoom-pct { min-width: 42px; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -423,8 +480,12 @@ text.cellnum.bad { fill: var(--error); }
 .board-status {
   position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6;
   display: none; align-items: center; gap: 8px; white-space: nowrap;
-  background: color-mix(in srgb, var(--surface) 95%, transparent);
-  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--border); border-radius: 999px;
   padding: 7px 12px; font-size: 13px; font-weight: 600; color: var(--ink);
 }
 .board-status.show { display: inline-flex; }
@@ -441,8 +502,13 @@ text.cellnum.bad { fill: var(--error); }
 }
 .toast {
   position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6;
-  display: none; background: color-mix(in srgb, var(--surface) 95%, transparent);
-  border: 1px solid var(--border); border-radius: 10px;
+  display: none;
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--border); border-radius: 20px;
   padding: 7px 12px; font-size: 13px; font-weight: 600; color: var(--ink);
   /* Long copy (the link-error toasts) wraps inside the board wrap
      with a margin on both sides — nowrap pushed it off both edges
@@ -458,9 +524,11 @@ text.cellnum.bad { fill: var(--error); }
 .win-card {
   position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 7;
   display: none; flex-direction: column; overflow: hidden;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-radius: 24px;
+  background: var(--surface); background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: var(--glass-highlight), 0 12px 32px rgba(0,0,0,0.18);
   border: 1px solid var(--border);
 }
 .win-card.show { display: flex; animation: rise 0.25s ease-out; }
@@ -601,19 +669,28 @@ text.cellnum.bad { fill: var(--error); }
 
 .btn {
   font-size: 15px; font-weight: 700; cursor: pointer;
-  border-radius: 14px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--ink);
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  color: var(--ink);
   padding: 8px 16px; min-height: 50px;
 }
 .btn.primary { background: var(--orange); border-color: var(--orange); color: var(--accent-ink); }
 .btn:disabled { color: var(--ink-soft); cursor: default; }
 .win-actions .btn { flex: 1; }
-.btn.secondary { background: var(--surface-elevated); }
+.btn.secondary { background: var(--surface-elevated); background: color-mix(in srgb, var(--surface-elevated) 82%, transparent); }
 .btn.destructive { background: var(--error); border-color: var(--error); color: #fff; }
 .win-reopen {
   position: absolute; right: 16px; bottom: 16px; z-index: 7;
   display: none; width: 40px; height: 40px; min-height: 40px; border-radius: 50%;
-  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
   border: 1px solid var(--border); color: var(--orange); font-size: 17px; cursor: pointer;
   align-items: center; justify-content: center;
 }
@@ -623,36 +700,49 @@ text.cellnum.bad { fill: var(--error); }
 .actions { display: flex; gap: 8px; }
 .action-btn {
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
-  background: var(--surface); color: var(--ink);
-  border: 1px solid var(--border); border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--border); border-radius: 999px;
   min-height: 42px; padding: 5px 6px; cursor: pointer;
   font-size: 13px; font-weight: 600;
 }
+.action-btn[hidden] { display: none; }
 .action-btn svg { width: 17px; height: 17px; color: var(--teal); flex: none; }
 .action-btn.hint svg { color: var(--orange); }
+.action-btn.reverse.on:not(:disabled) { color: var(--teal); }
+.action-btn.reverse.on:not(:disabled) svg { color: var(--teal); }
+.action-btn.reverse #lbl-reverse { white-space: nowrap; font-size: 11.5px; }
 .action-btn:active:not(:disabled) { background: var(--surface-elevated); }
 .action-btn:disabled { opacity: 0.5; color: var(--ink-soft); cursor: default; }
 .action-btn:disabled svg { color: var(--ink-soft); }
-.action-btn .lbl-short { display: none; }
 @media (max-width: 767px) {
-  /* Four buttons across on phones: the Clear-all button uses its
-     short label (full text stays in the aria-label). */
+  header .brand span { display: none; }
+  /* Four buttons across on phones: tighter gap and no min-width
+     so labels (incl. Reverse caption) fit cleanly. */
   .actions { gap: 6px; }
   .action-btn { min-width: 0; }
-  .action-btn .lbl-full { display: none; }
-  .action-btn .lbl-short { display: inline; }
 }
 @media (max-width: 430px) {
-  /* French action labels (Annuler / Effacer / Indice) are too long
-     for four-across at this width — stack icon over label instead
-     of letting the row overflow the screen edge. */
+  /* French action labels (Annuler / Effacer / Indice) and Reverse
+     caption are too long for four-across at this width — stack icon
+     over label instead of letting the row overflow the screen edge. */
   html[lang="fr"] .action-btn { flex-direction: column; gap: 2px; min-height: 48px; font-size: 11.5px; }
+  .action-btn.reverse #lbl-reverse { font-size: 10.5px; }
 }
 
 /* Coach pill */
 .coach {
   display: none; align-items: center; gap: 8px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--border); border-radius: 999px;
   padding: 5px 5px 5px 12px; font-size: 13px; font-weight: 600;
 }
 .coach.show { display: flex; }
@@ -676,29 +766,22 @@ text.cellnum.bad { fill: var(--error); }
   background: var(--teal); color: var(--surface); border-radius: 999px;
 }
 #guide .guide-done:hover { background: #0A4E54; }
-.dir-toggle {
-  margin-left: 6px; padding: 2px 10px; border: 1px solid var(--border);
-  border-radius: 999px; background: var(--surface); color: var(--ink-soft);
-  font-weight: 700; font-size: 13px; line-height: 1.15; min-height: 30px;
-  cursor: pointer; white-space: nowrap; flex: none;
-}
-.dir-toggle:hover { color: var(--ink); }
-/* Backward is ON: the pill takes the guide button's teal so the
-   working direction reads at a glance (2026-11-29). */
-.dir-toggle.on { background: var(--teal); border-color: var(--teal); color: var(--surface); }
-.dir-toggle.on:hover { color: var(--surface); }
-.stepper.primary { color: var(--teal); font-weight: 800; }
 
-/* Number pad tray */
+/* Number pad tray. Pad head carries only the range pills
+   (60/90 boards); on 36 it collapses so no empty row sits
+   above the pad (steppers + duplicate direction pill removed
+   2026-12-27, iOS parity — Reverse tile is the sole direction
+   control). #pad-status stays in the a11y tree (sr-only). */
 .pad-head { display: flex; align-items: center; gap: 6px; min-height: 26px; margin-bottom: 8px; }
-.stepper {
-  border: 0; background: transparent; color: var(--ink); cursor: pointer;
-  width: 40px; height: 28px; min-height: 28px; font-size: 14px; font-weight: 800; flex: none;
-}
-.stepper:disabled { color: var(--ink-soft); cursor: default; }
+.pad-head:has(#range-pills:empty) { min-height: 0; margin-bottom: 0; }
 .pad-head .spacer { flex: 1; }
 .range-pill {
-  background: var(--surface); color: var(--accent-text);
+  color: var(--accent-text);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
   border: 1px solid var(--border); border-radius: 999px;
   font-size: 12px; font-weight: 600; padding: 3px 8px; min-height: 28px; cursor: pointer; flex: none;
 }
@@ -713,8 +796,13 @@ text.cellnum.bad { fill: var(--error); }
 @media (min-width: 641px) { #pad { grid-template-columns: repeat(12, 1fr); } }
 .chip {
   position: relative; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
-  background: var(--surface); color: var(--ink);
-  border: 1px solid var(--border); border-radius: 11px;
+  color: var(--ink);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--border); border-radius: 16px;
   padding: 0; min-height: 36px; cursor: pointer;
 }
 @media (max-width: 640px) { .chip { min-height: 36px; } }
@@ -746,19 +834,36 @@ text.cellnum.bad { fill: var(--error); }
 }
 
 /* Modals */
+/* Bottom inset clearance (Android gesture bar, 2026-12-27 device QA:
+   Start Puzzle clipped at the sheet's bottom edge). The backdrop is
+   fixed to the viewport, so neither the game column's bottom padding
+   nor the native layer clears it — the sheet itself must. Capacitor
+   publishes --safe-area-inset-bottom in the app; env() covers Safari.
+   The sheet's max-height is capped by the padded backdrop (100%), the
+   body scrolls (min-height: 0 lets the flex child actually shrink),
+   and the foot stays pinned fully above the gesture bar. */
 .backdrop {
   position: fixed; inset: 0; z-index: 60; background: var(--scrim);
   display: none; align-items: flex-end; justify-content: center;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px),
+                      var(--safe-area-inset-bottom, 0px));
 }
 .backdrop.show { display: flex; }
-@media (min-width: 640px) { .backdrop { align-items: center; padding: 20px; } }
+@media (min-width: 640px) { .backdrop { align-items: center; padding: 20px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 0px),
+                      var(--safe-area-inset-bottom, 0px)); } }
 .sheet {
-  background: var(--canvas); color: var(--ink); width: min(520px, 100%);
-  max-height: 88dvh; display: flex; flex-direction: column;
+  color: var(--ink); width: min(520px, 100%);
+  background: var(--canvas);
+  background: color-mix(in srgb, var(--canvas) 88%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  max-height: min(88dvh, 100%); display: flex; flex-direction: column;
   border: 1px solid var(--border); border-bottom: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: 28px 28px 0 0;
 }
-@media (min-width: 640px) { .sheet { border-radius: 20px; border-bottom: 1px solid var(--border); } }
+@media (min-width: 640px) { .sheet { border-radius: 28px; border-bottom: 1px solid var(--border); } }
 .sheet-head { display: flex; align-items: center; padding: 14px 20px 4px; }
 .sheet-head h2 {
   margin: 0; font-size: 17px; font-weight: 800; flex: 1; text-align: center;
@@ -766,18 +871,29 @@ text.cellnum.bad { fill: var(--error); }
     "Segoe UI", Roboto, sans-serif;
 }
 .sheet-close {
-  border: 0; background: var(--surface-elevated); color: var(--ink-soft); cursor: pointer;
+  border: 1px solid var(--border); color: var(--ink-soft); cursor: pointer;
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
   width: 36px; height: 36px; min-height: 36px; border-radius: 50%; font-size: 14px; font-weight: 800; flex: none;
 }
-.sheet-body { overflow-y: auto; padding: 14px 20px 20px; }
+.sheet-head, .sheet-foot { flex: none; }
+.sheet-body { overflow-y: auto; min-height: 0; padding: 14px 20px 20px; }
 .sheet-foot { padding: 0 20px 20px; }
 .sheet h3 { margin: 16px 0 10px; font-size: 15px; font-weight: 700; }
 .sheet h3:first-child { margin-top: 2px; }
 .size-cards { display: flex; gap: 10px; }
 .size-card {
   flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  background: var(--surface); color: var(--ink); border: 1px solid var(--border);
-  border-radius: 14px; min-height: 74px; padding: 10px 4px; cursor: pointer;
+  color: var(--ink); border: 1px solid var(--border);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border-radius: 20px; min-height: 74px; padding: 10px 4px; cursor: pointer;
 }
 .size-card .n { font-size: 22px; font-weight: 800; }
 .size-card .s { font-size: 12px; font-weight: 600; }
@@ -790,8 +906,13 @@ text.cellnum.bad { fill: var(--error); }
 .size-card.locked .s { color: var(--accent-text); }
 .diff-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .diff-chip {
-  flex: 1 1 70px; background: var(--surface); color: var(--ink);
-  border: 1px solid var(--border); border-radius: 10px;
+  flex: 1 1 70px; color: var(--ink);
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--border); border-radius: 999px;
   min-height: 44px; font-size: 14px; font-weight: 600; cursor: pointer;
 }
 .diff-chip[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: var(--accent-ink); }
@@ -799,7 +920,12 @@ text.cellnum.bad { fill: var(--error); }
 .sheet-foot .btn { width: 100%; }
 .howto-card {
   display: flex; gap: 12px; align-items: flex-start;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--border); border-radius: 20px;
   padding: 14px; margin-bottom: 12px;
 }
 .howto-card svg { width: 24px; height: 24px; color: var(--orange); flex: none; margin-top: 1px; }
@@ -962,14 +1088,24 @@ text.cellnum.bad { fill: var(--error); }
      worst-case labels; the ≥768px HUD row is unchanged. */
   .toolbar { gap: 4px; flex-wrap: nowrap; }
   .toolbar .mode-switch { flex: none; }
-  .toolbar .mode-switch button, .toolbar .hud-stat { white-space: nowrap; }
-  .toolbar .hud-stats { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-  .toolbar .hud-stat {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
-    padding: 3px 9px; gap: 5px; font-size: 12.5px; font-variant-numeric: tabular-nums;
-    height: 34px; min-height: 34px;
+  .toolbar .mode-switch button, header .hud-stat { white-space: nowrap; }
+  /* iOS stats pill box (27 Dec 2026): one glass capsule
+     clock | filled | hints, not three separate pills. */
+  header .hud-stats {
+    display: inline-flex; align-items: center; gap: 7px; flex: none;
+    background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    backdrop-filter: blur(14px) saturate(1.5);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 0 11px; height: 34px; min-height: 34px;
   }
-  .toolbar .hud-stat svg { display: block; width: 12px; height: 12px; }
+  header .hud-stat {
+    padding: 0; gap: 4px; font-size: 12.5px; font-variant-numeric: tabular-nums;
+  }
+  header .hud-stat + .hud-stat { border-left: 1px solid var(--border); padding-left: 7px; }
+  header .hud-stat svg { display: block; width: 12px; height: 12px; }
   .hud {
     position: absolute; top: 44px; left: 8px; right: 8px; z-index: 4;
     align-items: center; pointer-events: none;
@@ -977,7 +1113,6 @@ text.cellnum.bad { fill: var(--error); }
   .hud-row { justify-content: center; gap: 10px; }
   .hud-row .spacer { display: none; }
   #mistakes-pill { pointer-events: auto; }
-  #draw-mode-row { pointer-events: auto; }
   /* Game messages become a small centred chip under the stats
      instead of a flow row that resizes the board. */
   .hud-msg {
@@ -999,8 +1134,7 @@ text.cellnum.bad { fill: var(--error); }
      furniture in the same strip, so a visible toggle holds
      the strip in flow the same way. */
   .game:has(.hud-msg:not(:empty)) .hud,
-  .game:has(#mistakes-pill.show) .hud,
-  .game:has(#draw-mode-row:not([hidden])) .hud {
+  .game:has(#mistakes-pill.show) .hud {
     position: static;
   }
   /* The generating / backup-puzzle overlays own the board's top
@@ -1018,7 +1152,6 @@ text.cellnum.bad { fill: var(--error); }
   /* Slim the pad head so the range pills always fit at 60/90
      (the pad caption that used to crowd them was removed
      2026-11-28 on tester feedback). */
-  .stepper { width: 34px; }
   .range-pill { padding: 3px 6px; font-size: 11.5px; }
   .pad-head { gap: 4px; }
 }
@@ -1033,13 +1166,14 @@ text.cellnum.bad { fill: var(--error); }
    and an 11px date chip. Measured with worst-case labels in
    Free Play and Daily Race. */
 @media (max-width: 430px) {
-  header { padding-left: 16px; padding-right: 16px; }
+  header { padding-left: 8px; padding-right: 8px; }
   header .brand { gap: 6px; }
   .header-actions { gap: 6px; }
   .mode-switch button { font-size: 11.5px; padding: 4px 8px; }
-  .pill { font-size: 11px; padding: 0 10px; }
-  .toolbar .hud-stats { gap: 5px; }
-  .toolbar .hud-stat { font-size: 11.5px; padding: 3px 8px; gap: 4px; }
+  .pill { font-size: 11px; padding: 0 8px; }
+  #btn-howto, #btn-menu { width: 36px; }
+  header .hud-stats { gap: 5px; padding: 0 8px; }
+  header .hud-stat { font-size: 11.5px; padding: 3px 8px; gap: 4px; }
   /* Small-screen proportions (2026-11-23, from a small iPhone in
      the field): the header lockup steps down one more tier so the row
      keeps real slack at 375–430px instead of ending flush at the
@@ -1054,8 +1188,8 @@ text.cellnum.bad { fill: var(--error); }
   header .brand { font-size: 1rem; }
   header .brand svg { width: 24px; height: 24px; }
   .game { padding-left: 16px; padding-right: 16px; }
-  .toolbar .hud-stat { padding: 3px 7px; }
-  .toolbar .hud-stats { gap: 4px; }
+  header .hud-stat { padding: 3px 7px; }
+  header .hud-stats { gap: 4px; }
 }
 
 /* Very narrow phones (≤350px — a small iPhone, or Display Zoom /
@@ -1081,7 +1215,7 @@ text.cellnum.bad { fill: var(--error); }
    Défi du jour"): in the best view the stat icons step aside too —
    the numbers alone carry the row until the player taps back. */
 @media (max-width: 350px) {
-  .toolbar:has(#st-time-stat.best-on) .hud-stat svg { display: none; }
+  header:has(#st-time-stat.best-on) .hud-stat svg { display: none; }
   .toolbar:has(#st-time-stat.best-on) .mode-switch button { font-size: 10.5px; }
 }
 
@@ -1095,9 +1229,9 @@ text.cellnum.bad { fill: var(--error); }
   #btn-menu #menu-label { display: none; }
   .toolbar { gap: 3px; }
   .mode-switch button { font-size: 11px; padding: 4px 5px; }
-  .toolbar .hud-stats { gap: 3px; }
-  .toolbar .hud-stat { font-size: 11px; padding: 3px 5px; gap: 3px; }
-  .toolbar .hud-stat svg { width: 11px; height: 11px; }
+  header .hud-stats { gap: 3px; }
+  header .hud-stat { font-size: 11px; padding: 3px 5px; gap: 3px; }
+  header .hud-stat svg { width: 11px; height: 11px; }
 }
 
 /* Short phone viewports (Safari toolbar visible, small phones):
@@ -1163,8 +1297,8 @@ text.cellnum.bad { fill: var(--error); }
   .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) .chip { height: 26px; min-height: 26px; }
   .pad-head { min-height: 24px; }
   /* Wrap safety net (2026-12-01): every pad-head item is
-     non-shrinkable (flex:none steppers and toggle, flex:none
-     pills), so when their combined width passes the pad column
+     non-shrinkable (flex:none pills), so when their combined
+     width passes the pad column
      the range pills used to overflow the column's right edge and
      slide under the actions rail — the 61–90 pill on a 90 board,
      untappable (field report). With wrapping, the pills drop
@@ -1179,13 +1313,12 @@ text.cellnum.bad { fill: var(--error); }
   .pad-head { flex-wrap: wrap; }
   #range-pills { margin-left: auto; }
   .range-pill { padding: 3px 6px; font-size: 11.5px; }
-  .stepper { width: 34px; }
 }
 /* Phones under 768px wide in short landscape: the stats ride in the
    toolbar (placeHud), so the toolbar itself must fit the column. */
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 767px) {
   .toolbar { gap: 4px; }
-  .toolbar .hud-stat { font-size: 11px; padding: 3px 6px; gap: 3px; }
+  header .hud-stat { font-size: 11px; padding: 3px 6px; gap: 3px; }
   .toolbar .mode-switch button { font-size: 11px; padding: 4px 6px; }
   .hud-row { justify-content: flex-start; }
 }
@@ -1208,41 +1341,45 @@ text.cellnum.bad { fill: var(--error); }
   .linkmark { fill: #A9744F; }
   .coach.invite .invite-yes:hover { background: #6FC3CB; }
 }
-/* Input-mode segmented toggle (design pass, 2026-12-04): the
-   Tap/Draw control moved out of the pad tray — where it sat as
-   two giant full-width pills — into the HUD strip directly above
-   the board, the strip the game-message chip ("Solved!") rides.
-   A compact segmented pill: surface ground, hairline border, the
-   active segment filled with accent-primary (the button-accent
-   token: brand orange + cream ink measures 4.32:1 in light, below
-   AA — accent-primary is the canonical filled-button value,
-   5.27:1 light / 6.39:1 dark; a11y fix 2026-12-05). Its outer
-   height matches the action buttons (42px here; the step-down
-   tiers below mirror the .action-btn step-downs exactly). */
-#draw-mode-row {
-  display: flex; gap: 2px; padding: 2px; align-self: center;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
-}
-#draw-mode-row[hidden] { display: none; }
-.segbtn {
-  flex: none; min-height: 36px; padding: 0 18px; border: 0; border-radius: 999px;
-  background: transparent; color: var(--ink-soft);
-  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
-}
-.segbtn.active { background: var(--accent); color: var(--accent-ink); }
-@media (max-height: 920px) { .segbtn { min-height: 34px; } }
-@media (max-height: 760px) { .segbtn { min-height: 32px; } }
-@media (max-width: 767px) { .segbtn { min-height: 30px; } }
-@media (max-width: 767px) and (max-height: 700px) { .segbtn { min-height: 28px; } }
-/* Short landscape: the control column is budgeted to fit without
-   scrolling, so the toggle compacts a step there. */
-@media (orientation: landscape) and (max-height: 600px) and (max-width: 1023px) {
-  .segbtn { min-height: 30px; padding: 0 12px; font-size: 12px; }
-}
 #draw-lens { position: fixed; z-index: 60; pointer-events: none; background: var(--card, #fff); color: var(--ink, #222); border: 1.5px solid var(--line, #7E7460); border-radius: 12px; padding: 6px 10px; font-size: 15px; line-height: 1.25; box-shadow: 0 4px 14px rgba(0,0,0,0.25); transform: translate(-50%, -100%); white-space: nowrap; }
 #draw-lens .lens-next { font-weight: 700; color: var(--accent, #B44A0A); }
 text.trailnum { fill: var(--accent, #B44A0A); font-weight: 700; pointer-events: none; }
 circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; pointer-events: none; }
+
+/* Home screen (Android shell only; web stays board-first).
+   The overlay is inert unless window.SIXWAYS_HOME_SCREEN is set
+   by the Android patch before boot. Glass pill/card language
+   matches the revised chrome. */
+#home-screen { position: fixed; inset: 0; z-index: 55; display: none; flex-direction: column; background: var(--canvas); color: var(--ink); }
+#home-screen.show { display: flex; }
+/* Android: home cards route mode; no Free Play/Daily toggle.
+   Web (no home shell) keeps the centred toggle board-first. */
+body.home-shell .mode-switch { display: none; }
+.home-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.home-inner { max-width: 560px; margin: 0 auto; padding: 36px 20px 16px; text-align: center; }
+.home-logo { width: 96px; height: 96px; border-radius: 22px; box-shadow: var(--glass-shadow, 0 8px 24px rgba(0,0,0,.18)); }
+.home-title { font-size: 34px; font-weight: 800; margin: 12px 0 0; letter-spacing: -.02em; }
+.home-tagline { color: var(--ink-soft); margin: 4px 0 0; font-size: 15px; }
+.home-cards { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; text-align: left; }
+.home-card { width: 100%; text-align: left; border-radius: 18px; padding: 16px; cursor: pointer;
+  background: var(--glass, var(--surface)); border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  color: var(--ink); font: inherit; min-height: 44px; }
+.home-card.primary { background: #0E636B; color: #fff; border-color: transparent; }
+.home-card .hc-title { display: block; font-size: 17px; font-weight: 700; }
+.home-card .hc-sub { display: block; font-size: 14px; opacity: .85; margin-top: 3px; line-height: 1.4; }
+.home-glance { color: var(--ink-soft); font-size: 13px; font-weight: 600; margin-top: 14px; }
+.home-howto { background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 700;
+  min-height: 44px; width: 100%; margin-top: 10px; cursor: pointer; }
+.home-footer { display: flex; justify-content: space-between; gap: 12px; padding: 4px 20px calc(4px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border); max-width: 560px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+.home-footer button { background: none; border: 0; color: var(--ink-soft); font: inherit; font-size: 13px;
+  font-weight: 600; min-height: 44px; cursor: pointer; padding: 0 4px; }
+.bests-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bests-table th, .bests-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+.bests-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.home-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 2px; border-bottom: 1px solid var(--border); font-size: 15px; min-height: 44px; }
 </style>
   <link rel="stylesheet" href="web-landscape.css">
 </head>
@@ -1261,7 +1398,11 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
         <div class="menu" id="menu" role="menu" hidden>
           <label class="menu-row toggle"><input type="checkbox" id="chk-errors" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span> <span id="lbl-show-mistakes">Show Mistakes</span></label>
           <label class="menu-row toggle"><input type="checkbox" id="chk-sound" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg></span> <span id="lbl-sound">Sound</span></label>
-          <label class="menu-row toggle" id="row-draw-toggle" hidden><input type="checkbox" id="chk-draw" checked /><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c4-1 3-3 9-9l4-4a2.1 2.1 0 0 0-3-3l-4 4c-6 6-5 5-6 12z"/><path d="M13.5 6.5l3 3"/></svg></span> <span id="lbl-draw">Draw to place (experimental)</span></label>
+          <div role="group" aria-label="Input mode" id="input-mode-group" hidden>
+          <button type="button" class="menu-row" id="btn-input-tap" role="menuitemradio" aria-checked="true" hidden><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span> <span id="lbl-input-tap">Tap</span></button>
+          <button type="button" class="menu-row" id="btn-input-draw" role="menuitemradio" aria-checked="false" hidden><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span> <span id="lbl-input-draw">Draw</span></button>
+          </div>
+          <button type="button" class="menu-row" id="btn-clearall" role="menuitem" aria-label="Clear all placed numbers"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.8A.8.8 0 0 1 10.3 4h3.4a.8.8 0 0 1 .8.8V7M6.5 7l.9 12.2A1.8 1.8 0 0 0 9.2 21h5.6a1.8 1.8 0 0 0 1.8-1.8L17.5 7M10 11v6M14 11v6"/></svg></span> <span id="lbl-clearall">Clear all</span></button>
           <button type="button" class="menu-row" id="btn-new" role="menuitem"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span> <span id="lbl-new-puzzle">New Puzzle…</span></button>
           <button type="button" class="menu-row" id="btn-share-puzzle" role="menuitem" hidden><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m6.5 8.5 5.5-5.5 5.5 5.5"/><path d="M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5"/></svg></span> <span id="lbl-share-puzzle">Share This Puzzle</span></button>
           <button type="button" class="menu-row" id="btn-install" role="menuitem" data-install data-install-btn hidden><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/><path d="M5 19.5h14"/></svg></span> <span id="lbl-install">Install the web app</span></button>
@@ -1296,16 +1437,11 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
 <div class="hud">
   <div class="hud-row">
     <span class="hud-stats" id="hud-stats"><span class="hud-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2.5 20.5 7.25 20.5 16.75 12 21.5 3.5 16.75 3.5 7.25"/></svg><strong id="st-filled">0/36</strong></span>
-    <span class="hud-stat" id="st-time-stat" role="button" tabindex="0" aria-label="Show best time for this size and difficulty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2.5M9.5 2.5h5"/></svg><strong id="st-time">0:00</strong></span>
-    <span class="hud-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9c.7.6 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.5 1.2-2.1A6 6 0 0 0 12 3z"/><path d="M9.5 19h5M10.5 21.5h3"/></svg><strong id="st-hints">0</strong></span></span>
+    <span class="hud-stat" id="st-time-stat" role="button" tabindex="0" aria-label="Show best time for this size and difficulty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2.5M9.5 2.5h5"/></svg><strong id="st-time">0:00</strong></span></span>
     <span class="spacer"></span>
     <button type="button" class="mistakes-pill" id="mistakes-pill" aria-label="Mistakes hidden. Activate to show mistakes"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c7 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.6M6.6 6.6A16.9 16.9 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg> <span id="mistakes-pill-label">Mistakes hidden</span></button>
   </div>
   <div class="hud-msg" id="st-msg"></div>
-  <div id="draw-mode-row" hidden role="group" aria-label="Input mode">
-    <button type="button" class="segbtn" id="btn-input-tap" aria-pressed="true">Tap</button>
-    <button type="button" class="segbtn" id="btn-input-draw" aria-pressed="false">Draw</button>
-  </div>
 </div>
 <p class="sr-only" role="status" aria-live="polite" id="live-region"></p>
 
@@ -1367,8 +1503,8 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
 <div class="actions">
   <button type="button" class="action-btn" id="btn-undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.3"/><path d="M3 4v5h5"/></svg><span id="lbl-undo">Undo</span></button>
   <button type="button" class="action-btn" id="btn-erase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4.5H9.5L3 12l6.5 7.5H21a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 21 4.5z"/><path d="m12.5 9.5 5 5M17.5 9.5l-5 5"/></svg><span id="lbl-erase">Erase</span></button>
-  <button type="button" class="action-btn" id="btn-clearall" aria-label="Clear all placed numbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.8A.8.8 0 0 1 10.3 4h3.4a.8.8 0 0 1 .8.8V7M6.5 7l.9 12.2A1.8 1.8 0 0 0 9.2 21h5.6a1.8 1.8 0 0 0 1.8-1.8L17.5 7M10 11v6M14 11v6"/></svg><span class="lbl-full" id="lbl-clearall">Clear all</span><span class="lbl-short" id="lbl-clearall-short">Clear</span></button>
   <button type="button" class="action-btn hint" id="btn-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9c.7.6 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.5 1.2-2.1A6 6 0 0 0 12 3z"/><path d="M9.5 19h5M10.5 21.5h3"/></svg><span id="lbl-hint">Hint</span></button>
+  <button type="button" class="action-btn reverse" id="btn-reverse" aria-label="Working forward from 1 — tap to work backwards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13.5M14 3.5 17.5 7 14 10.5"/><path d="M20 17H6.5M10 13.5 6.5 17l3.5 3.5"/></svg><span id="lbl-reverse">⇄ 1 → 36</span></button>
 </div>
 
 <div class="coach invite" id="tutorial-invite">
@@ -1393,9 +1529,6 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
 
 <div class="pad-tray">
   <div class="pad-head">
-    <button type="button" class="stepper" id="btn-prev-num" aria-label="Previous number">‹</button>
-    <button type="button" class="stepper" id="btn-next-num" aria-label="Next unplaced number">›</button>
-    <button type="button" class="dir-toggle" id="btn-dir" aria-label="Working forward from 1 — tap to work backwards">⇄ 1 → 36</button>
     <span id="pad-status" aria-live="off"></span>
     <span class="spacer"></span>
     <span id="range-pills" style="display:flex;gap:6px"></span>
@@ -1457,11 +1590,11 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="3.5"/><path d="M12 3v3M5.5 5.5l2 2M18.5 5.5l-2 2"/></svg>
-        <div><strong id="howto-c3-t">Place &amp; edit.</strong><p id="howto-c3-p">Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. Fixed numbers can't move.</p></div>
+        <div><strong id="howto-c3-t">Place &amp; edit.</strong><p id="howto-c3-p">Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. You can also long-press a placed number to erase it. Fixed numbers can't move.</p></div>
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-        <div><strong id="howto-c5-t">Undo, Erase, Clear All.</strong><p id="howto-c5-p">Undo is always free and refunds any points the move cost. Erase clears the selected cell. Clear All empties the board but keeps the printed numbers. Stuck? Hint places one correct number for you.</p></div>
+        <div><strong id="howto-c5-t">Undo, Erase, Hint, Reverse.</strong><p id="howto-c5-p">Undo is always free and refunds any points the move cost. Erase clears the selected cell. Double-tap a placed number, or long-press it, to erase it. Stuck? Hint places one correct number for you. Reverse works backwards from the top number. Clear All lives in the ⋯ menu and empties the board but keeps the printed numbers.</p></div>
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -1495,6 +1628,45 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
     </div>
   </div>
 </div>
+
+<div id="home-screen" role="dialog" aria-modal="true" aria-labelledby="home-title">
+  <div class="home-scroll"><div class="home-inner">
+    <img class="home-logo" id="home-logo" alt="">
+    <h1 class="home-title" id="home-title">Sixways</h1>
+    <p class="home-tagline" id="home-tagline">Build one unbroken number path</p>
+    <div class="home-cards">
+      <button type="button" class="home-card primary" id="home-primary"><span class="hc-title" id="home-primary-title"></span><span class="hc-sub" id="home-primary-sub"></span></button>
+      <button type="button" class="home-card" id="home-new"><span class="hc-title" id="home-new-title">New Puzzle</span><span class="hc-sub" id="home-new-sub"></span></button>
+      <button type="button" class="home-card" id="home-daily"><span class="hc-title" id="home-daily-title">Daily Race</span><span class="hc-sub" id="home-daily-sub"></span></button>
+    </div>
+    <p class="home-glance" id="home-glance" hidden></p>
+    <button type="button" class="home-howto" id="home-howto">How to play</button>
+  </div></div>
+  <div class="home-footer">
+    <button type="button" id="home-scores">Your Bests &amp; Achievements</button>
+    <button type="button" id="home-settings">Settings</button>
+  </div>
+</div>
+<div class="backdrop" id="modal-bests">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bests-title">
+    <div class="sheet-head"><span style="width:36px"></span><h2 id="bests-title">Your Bests &amp; Achievements</h2>
+      <button type="button" class="sheet-close" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body" id="bests-body"></div>
+  </div>
+</div>
+<div class="backdrop" id="modal-home-settings">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="home-settings-title">
+    <div class="sheet-head"><span style="width:36px"></span><h2 id="home-settings-title">Settings</h2>
+      <button type="button" class="sheet-close" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <label class="home-settings-row"><span id="home-lbl-mistakes">Show Mistakes</span><input type="checkbox" id="home-chk-errors" checked></label>
+      <label class="home-settings-row"><span id="home-lbl-sound">Sound</span><input type="checkbox" id="home-chk-sound" checked></label>
+      <div class="home-settings-row"><span id="home-lbl-lang">Language</span>
+        <span><button type="button" class="btn secondary" id="home-lang-en">English</button>
+        <button type="button" class="btn secondary" id="home-lang-fr">Français</button></span></div>
+    </div>
+  </div>
+</div>
 <!-- The counter loads BEFORE the game on purpose (2026-12-19):
      boot canonicalizes a board link with replaceState, which drops
      &src=, and a shared-board intake that settles during boot would
@@ -1509,19 +1681,20 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
    over the canonical days payload, SPEC §7 — checked against the
    digest PINNED here, not just the file's own header, so a swapped
    but self-consistent pool file is rejected too) and hands it to
-   the core. Until — and unless — a verified pool is loaded, every
-   daily derives exactly as it did before the pool existed; a
-   failed fetch or a bad hash is a silent no-op here because the
-   derivation fallback IS the pre-pool behaviour. A pool-day daily
-   request waits for this load to settle (dailyPoolSettled) before
-   it is posted, so a fast tap can never commit the v2-derived
-   board for a day whose canonical board is the pool record. */
+   the core. Derived days never wait for it. A pool day has no
+   other board — the core returns null without a verified record
+   rather than deriving a substitute under a v3 code — so a
+   pool-day request waits for this load, a failure surfaces the
+   Daily error state, and the next pool-day request retries the
+   fetch for real instead of reusing a settled failure. */
 var DAILY_POOL_SHA256 = "0fe139168bdbcd8fb04097b5684661ca5a4fe9d5b8bdcbb39714a8bd0ce45df4";
-var dailyPoolSettled = false;
-var dailyPoolSettledPromise = (function loadDailyPool() {
-  function settle() { dailyPoolSettled = true; }
-  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) { settle(); return Promise.resolve(); }
-  return fetch("daily-pool-v1.json").then(function (r) {
+var dailyPoolLoaded = false;
+var dailyPoolInFlight = null;
+function loadDailyPool() {
+  if (dailyPoolLoaded) return Promise.resolve();
+  if (dailyPoolInFlight) return dailyPoolInFlight;
+  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) return Promise.resolve();
+  dailyPoolInFlight = fetch("daily-pool-v1.json").then(function (r) {
     if (!r.ok) throw new Error("pool fetch " + r.status);
     return r.json();
   }).then(function (pool) {
@@ -1530,19 +1703,25 @@ var dailyPoolSettledPromise = (function loadDailyPool() {
       var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
       if (hex !== pool.sha256 || hex !== DAILY_POOL_SHA256) throw new Error("pool hash mismatch");
       if (!setDailyPool(pool)) throw new Error("pool rejected");
+      dailyPoolLoaded = true;
     });
-  }).catch(function () { /* no verified pool: derivation fallback */ }).then(settle, settle);
-})();
+  }).catch(function () { /* no verified pool yet: the next pool-day request retries */ })
+    .then(function () { dailyPoolInFlight = null; });
+  return dailyPoolInFlight;
+}
+var dailyPoolSettledPromise = loadDailyPool();
 /* ============ Free Play pool loader (2026-12-05) ============
    Fetches the bundled Free Play pool, verifies its integrity
    (SHA-256 over the canonical boards payload, checked against the
-   digest PINNED here) and hands it to the core. Free Play deals
-   from the pool wherever a cell is present — instantly, with no
-   on-device generation; cells the pool does not carry (or whose
-   no-repeat window is exhausted) deal through the v2 generator
-   exactly as before. A failed fetch or a bad hash leaves the pool
-   unloaded and every deal on the generator path. */
-var FREE_POOL_SHA256 = "da3204d737f6a23f078c20d1e616cd67cd8022b5a2943ba22fb4488b6ba14365";
+   digest PINNED here) and hands it to the core. Once the pool is
+   loaded it deals everything, instantly and with no on-device
+   generation: a size/label with no passing board deals the
+   nearest difficulty at the same size with a notice (
+   ruling 2026-12-22), never a silent trip to the unverified
+   generator; an error only when the whole pool is empty.
+   Only a pool that never loaded at all (failed fetch, bad hash)
+   leaves deals on the generator path. */
+var FREE_POOL_SHA256 = "ab07d1b2fd1d47b44cc8feaec6f83d787383cc9c0ff2646b94b038f7b61ec894";
 var freePoolSettled = false;
 var freePoolSettledPromise = (function loadFreePool() {
   function settle() { freePoolSettled = true; }
@@ -1559,104 +1738,78 @@ var freePoolSettledPromise = (function loadFreePool() {
     });
   }).catch(function () { /* no verified pool: generator deals everything */ }).then(settle, settle);
 })();
-/* No-repeat windows for pool deals (SPEC §8): a session set (this
-   page session only) plus a persistent recent-100 list per cell.
-   When a cell's eligible set empties, dealing falls back to the
-   generator — the windows slide as pool boards are dealt, so a
-   cell re-opens as its oldest deals age out of the recent list. */
-/* Recent key V2 (2026-12-20): score-band relabelling reindexed every cell, so V1 indices name different boards; history resets rather than excluding the wrong boards. */
+/* No-repeat windows for pool deals: a session set (this page
+   session only) plus a persistent recent-100 list per size and
+   CURRENT label. Eligibility itself lives in the core
+   (freePoolEligibleRecords), which recycles strictly inside the
+   dealable records; the page owns only the storage. */
+/* Recent key V3 (2026-12-20): lists hold immutable record ids, not
+   per-cell indices. Indices were why the last relabelling had to
+   reset everyone's history — an id names the same board however it
+   gets labelled later, so this reset should be the last one. V2 had
+   at most a day of web history in it. */
 var freePoolSessionDealt = {};
 var freePoolRecentCache = null;
 function freePoolRecentMap() {
   if (freePoolRecentCache) return freePoolRecentCache;
   var map = {};
   try {
-    var raw = localStorage.getItem("swFreeRecentV2");
+    var raw = localStorage.getItem("swFreeRecentV3");
     if (raw) { var parsed = JSON.parse(raw); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) map = parsed; }
   } catch (e) {}
   // Sanitize: persisted data is untrusted (older builds, hand
-  // edits, storage corruption). Only arrays of valid indices
-  // survive, deduplicated and capped — anything else is treated
-  // as an empty recent list rather than throwing mid-deal. When
-  // the pool is loaded, indices are also bounded by the cell's
-  // actual count, so a bogus entry can never displace a genuine
-  // recent deal from the capped list.
+  // edits, storage corruption). Only ids the loaded pool actually
+  // holds survive, deduplicated and capped — a bogus entry can
+  // never displace a genuine recent deal from the capped list, and
+  // anything malformed reads as an empty list rather than throwing
+  // mid-deal. Retired ids stay: they're harmless (never dealable)
+  // and dropping them would rewrite history for no gain. Callers
+  // only reach here with the pool loaded, so the cache can't freeze
+  // a list sanitized against no pool at all.
   for (var key of Object.keys(map)) {
     if (!Array.isArray(map[key])) { delete map[key]; continue; }
-    var bound = freePoolCount(key) || 10000;
     var clean = [];
     for (var v of map[key]) {
-      if (Number.isInteger(v) && v >= 0 && v < bound && clean.indexOf(v) === -1) clean.push(v);
+      if (Number.isInteger(v) && freePoolRecordById(v) && clean.indexOf(v) === -1) clean.push(v);
     }
     map[key] = clean.slice(-100);
   }
   freePoolRecentCache = map;
   return map;
 }
-function freePoolEligibleIndices(side, diff) {
+function eligibleFreePoolRecords(side, diff) {
+  if (!freePoolLoaded()) return [];
   var key = side + "-" + diff;
-  var n = freePoolCount(key);
-  if (!n) return [];
-  var recent = freePoolRecentMap()[key] || [];
-  var session = freePoolSessionDealt[key];
-  var out = [];
-  for (var i = 0; i < n; i++) {
-    if (session && session.has(i)) continue;
-    if (recent.indexOf(i) !== -1) continue;
-    out.push(i);
-  }
-  if (out.length) return out;
-  /* No-repeat window exhausted: RECYCLE the verified pool, never
-     fall through to the live generator. A pool board is proven
-     offline (unique, full gate set, difficulty band); a generator
-     board is not — v2's deal check never runs gate 4, and its
-     best-effort rung can fail gates 2/3/6 too (2026-12-20 audit).
-     A repeat the player last saw dozens of deals ago beats an
-     unverified board that takes up to minutes to produce. This
-     matters most where the cell is no larger than the recent-100
-     list (6-expert carries 75, 6-hard 100): there the old policy
-     exhausted PERMANENTLY, because the recent list only slides on
-     a pool deal and no pool deal could ever happen again.
-     Tier 2 keeps the session exclusion and drops the recent one,
-     so a session still never repeats itself while it can avoid it.
-     Tier 3 (the session has dealt the whole cell) allows the cell
-     again. Either tier holds back the board dealt most recently
-     whenever an alternative exists — in tier 2 that board came
-     from a previous session, so the session set alone would not
-     stop an immediate repeat across the boundary. */
-  var last = recent.length ? recent[recent.length - 1] : -1;
-  for (var j = 0; j < n; j++) if (!session || !session.has(j)) out.push(j);
-  if (!out.length) for (var k = 0; k < n; k++) out.push(k);
-  if (out.length > 1 && out.indexOf(last) !== -1) out.splice(out.indexOf(last), 1);
-  return out;
+  return freePoolEligibleRecords(side, diff, freePoolRecentMap()[key] || [], freePoolSessionDealt[key]);
 }
 /* Deal one Free Play board from the pool for these settings, or
-   null only when the pool has no cell for these settings;
-   exhaustion recycles inside freePoolEligibleIndices. The pick is uniform over the eligible
-   indices from the CSPRNG seed source. */
+   null when nothing is dealable for them (no pool loaded, or the
+   loaded pool holds no passing board for this size and label —
+   newGame tells those two apart, because they deserve different
+   answers). Exhaustion recycles inside the core's eligibility. The
+   pick is uniform over the eligible records from the CSPRNG seed
+   source. */
 function dealFromFreePool(side, diff) {
   var key = side + "-" + diff;
-  var eligible = freePoolEligibleIndices(side, diff);
+  var eligible = eligibleFreePoolRecords(side, diff);
   if (!eligible.length) return null;
-  // Uniform pick over the eligible indices: rejection-sample the
+  // Uniform pick over the eligible records: rejection-sample the
   // CSPRNG draw so the modulo reduction is exactly uniform.
   var limit = Math.floor(4294967296 / eligible.length) * eligible.length;
   var draw;
   do { draw = drawSeed32(); } while (draw >= limit);
-  var pick = eligible[draw % eligible.length];
-  var rec = freePoolRecord(key, pick);
-  if (!rec) return null;
+  var rec = eligible[draw % eligible.length];
   var puzzle = boardFromFreePoolRecord(rec);
-  (freePoolSessionDealt[key] || (freePoolSessionDealt[key] = new Set())).add(pick);
+  (freePoolSessionDealt[key] || (freePoolSessionDealt[key] = new Set())).add(rec.id);
   var map = freePoolRecentMap();
   var arr = map[key] || (map[key] = []);
   // A recycled board re-enters as the most recent deal rather than
   // duplicating its old slot, so the list stays a true recency order.
-  var dup = arr.indexOf(pick);
+  var dup = arr.indexOf(rec.id);
   if (dup !== -1) arr.splice(dup, 1);
-  arr.push(pick);
+  arr.push(rec.id);
   while (arr.length > 100) arr.shift();
-  try { localStorage.setItem("swFreeRecentV2", JSON.stringify(map)); } catch (e) {}
+  try { localStorage.setItem("swFreeRecentV3", JSON.stringify(map)); } catch (e) {}
   return puzzle;
 }
 /* ============ Generation worker (off the main thread) ============ */
@@ -1740,9 +1893,10 @@ function buildWorkerSource() {
   parts.push(generateDailyV2.toString());
   // Daily pool (v3, 2026-12-05): the worker never holds the pool
   // file — the page passes the day's record with the request and
-  // the worker materializes it. generateDaily's own pool routing
-  // stays inert here (no pool loaded in the worker), so a daily
-  // request without a record derives exactly as before.
+  // the worker materializes it. No pool lives in the worker, so
+  // generateDaily here derives the derived days and returns null
+  // for a pool day that arrived without its record — the reply
+  // is ok:false and the page shows the Daily error state.
   parts.push("var DAILY_POOL_CUTOVER_DAY = " + DAILY_POOL_CUTOVER_DAY + ";");
   parts.push("var DAILY_POOL_LAST_DAY = " + DAILY_POOL_LAST_DAY + ";");
   parts.push("var dailyPoolByDay = null;");
@@ -1815,6 +1969,7 @@ var showErrors = true;
    highlighting is on; a mistake the game hid is never charged. */
 var mode = "free";           // "free" | "daily"
 var dailyDay = null;         // day number of the committed daily board
+var dailyReplay = false;     // Play Again after a win: an ephemeral replay that never writes the daily slot
 var mistakesCharged = 0;
 var winRecord = null;        // this board's recorded result (once per board)
 var completeCounted = false; // the `complete` beacon fired for this board (2026-12-16)
@@ -1852,6 +2007,9 @@ var workBackward = false;
 function backwardEffective() { return workBackward && !guideActive; }
 var committedDiff = "medium";
 var hexEls = [], numEls = [], linkEls = {}, linkDotEls = {}, lineGroup = null, badLineGroup = null, pipGroup = null, pulseGroup = null;
+var hintRingCell = -1;
+var suppressCellClick = false;
+var cellLongPress = null;
 // Generation bookkeeping
 var genSeq = 0, isGenerating = false, genTimeoutId = null, genWorker = null, queuedRestart = false;
 // Timer: elapsedAccum holds banked time; startedAt is the live segment,
@@ -1945,10 +2103,29 @@ var STR = {
     "mistakesHiddenAria": "Mistakes hidden. Activate to show mistakes",
     "retry": "Retry",
     "toastBackup": "Loaded a verified backup puzzle.",
+    /* DRAFT copy, not approved and unreachable while BEST_EPOCH is 0:
+       the recalibration change that bumps the epoch needs this
+       wording signed off (and the French checked by a native
+       speaker) before it can show. */
+    "toastBestReset": "Difficulty levels have been recalibrated, so best times and scores start fresh. Your Daily history hasn't changed.",
     "boardAria": "Sixways hexagonal board. Tab to a cell, then press Enter or Space to place the selected number. Arrow keys move between cells.",
     "viewBoard": "View board",
     "winSummaryAria": "Show win summary",
     "newPuzzle": "New Puzzle",
+    "homeTagline": "Build one unbroken number path",
+    "homeContinue": "Continue",
+    "homeContinueSub": "{size} · {diff} — {placed} of {total} placed",
+    "homeNewSub": "36 free · 60 & 90 with the unlock",
+    "homeNewSubUnlocked": "Every size, every difficulty",
+    "homeFirstPuzzle": "Your First Puzzle",
+    "homeFirstSub": "A guided first puzzle — learn the one rule as you play",
+    "homeScores": "Your Bests & Achievements",
+    "homeSettings": "Settings",
+    "homeDailyDone": "Done — ⏱ {time} · Score {score}.",
+    "homeBestsEmpty": "Finish a puzzle and your best score and time will live here.",
+    "homeBestScore": "Best score",
+    "homeBestTime": "Best time",
+    "homeLanguage": "Language",
     "changeSize": "Change Size",
     "playAgain": "Play Again",
     "undo": "Undo",
@@ -1961,8 +2138,6 @@ var STR = {
     "inviteYes": "Show me how",
     "inviteNo": "No thanks",
     "dismissTip": "Dismiss tip",
-    "prevNum": "Previous number",
-    "nextNum": "Next unplaced number",
     "padAria": "Number pad",
     "settingsTitle": "New Puzzle",
     "boardSize": "Board Size",
@@ -1989,11 +2164,11 @@ var STR = {
     "howtoC2T": "Follow the links.",
     "howtoC2P": "An orange ◆ on a border means those two cells must be consecutive.",
     "howtoC3T": "Place & edit.",
-    "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
+    "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. You can also long-press a placed number to erase it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
     "howtoC4T": "Difficulty.",
     "howtoC4P": "Easy and Medium highlight valid moves — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert remove the guides.",
-    "howtoC5T": "Undo, Erase, Clear All.",
-    "howtoC5P": "Undo is always free and refunds any points the move cost. Erase clears the selected cell. Clear All empties the board but keeps the printed numbers. Stuck? Hint places one correct number for you.",
+    "howtoC5T": "Undo, Erase, Hint, Reverse.",
+    "howtoC5P": "Undo is always free and refunds any points the move cost. Erase clears the selected cell. Double-tap a placed number, or long-press it, to erase it. Stuck? Hint places one correct number for you. Reverse works backwards from the top number. Clear All lives in the ⋯ menu and empties the board but keeps the printed numbers.",
     "howtoC6T": "Work in either direction.",
     "howtoC6P": "Working forwards counts up from 1; tap 1 → 36 to work backwards from the top number — the fast way to build down from a high given number.",
     "aboutTitle": "About Sixways (六道)",
@@ -2065,7 +2240,7 @@ var STR = {
     "msgConflictResolved": "Conflict resolved: {a} at {pa} and {b} at {pb}.",
     "msgConflictsChanged": "Conflicts changed.",
     "msgNewPuzzle": "New puzzle ready.",
-    "hintDest": "It goes at {pos}, next to {nbrs}.",
+    "hintDest": "It goes in the highlighted hex.",
     "rangeAria": "Jump to numbers {s} to {e}",
     "coachMove": "Tap a highlighted cell to move {n}, or pick another number.",
     "coachPick": "One rule: consecutive numbers must touch. Pick a number below, then tap a cell.",
@@ -2087,10 +2262,10 @@ var STR = {
     "guideDone": "Exactly — every move is a deduction like that. The rest of this puzzle is yours.",
     "guideGotIt": "Got it",
     "guideSkip": "Skip the guide",
-    "hintBetween": "Hint: {n} must touch both {lo} and {hi} — only one hex can still take it.",
-    "hintLink": "Hint: this hex is linked ◆ to {v}, so it's {lo} or {hi} — {o} is already placed.",
-    "hintLinkSolo": "Hint: this hex is linked ◆ to {v}, so it must be {o}.",
-    "hintSingle": "Hint: only one hex can still take {n}.",
+    "hintBetween": "Hint: {n} must touch both {lo} and {hi} — it goes in the highlighted hex.",
+    "hintLink": "Hint: this hex is linked ◆ to {v}, so it's {lo} or {hi} — {o} is already placed. This is the highlighted hex.",
+    "hintLinkSolo": "Hint: this hex is linked ◆ to {v}, so it must be {o}. This is the highlighted hex.",
+    "hintSingle": "Hint: {n} can only go in the highlighted hex.",
     "dirForwardAria": "Working forward from 1 — tap to work backwards",
     "dirBackwardAria": "Working backwards from {n} — tap to work forwards",
     "dirToast": "Working backwards — the pad now counts down. Tap again to work forwards.",
@@ -2104,10 +2279,11 @@ var STR = {
     "msgRestartQueued": "Restart queued — it will apply when the new puzzle arrives.",
     "msgDailySettings": "The Daily Race is the same 36-cell Medium board for everyone — switch to Free Play for other sizes and difficulties.",
     "msgHintNone": "Nothing left to hint — the board matches the solution.",
-    "msgHintPlaced": "Hint placed: {n} at {pos}, next to {nbrs}.",
+    "msgHintPlaced": "Hint: {n} can only go in the highlighted hex.",
     "statusCreating": "Creating puzzle…",
     "statusCreatingToday": "Creating today's puzzle…",
     "statusErrorFree": "Couldn't create a puzzle.",
+    "toastNearestDiff": "No {cells} {asked} boards right now — here's a {given} instead.",
     "statusErrorDaily": "Couldn't create today's puzzle.",
     "genGeneratingFree": "Generating a fresh puzzle…",
     "genGeneratingDaily": "Generating today's Daily Race board…",
@@ -2154,13 +2330,13 @@ var STR = {
     "winStreak30": "Thirty days in a row! 🔥",
     "winStreak100": "One hundred days in a row! 🔥",
     "soundLabel": "Sound",
-    "drawToggleLabel": "Draw to place (experimental)",
     "inputTap": "Tap",
     "inputDraw": "Draw",
     "shareCopied": "Copied!",
     "sharePuzzle": "Share This Puzzle",
     "linkBadCode": "That board code doesn't check out — it may have been copied incompletely. Your game is unchanged.",
     "linkFutureVersion": "This board was made by a newer Sixways. Update the app — or play today's puzzle here — and the link will work.",
+    "linkFutureDay": "That daily puzzle opens on its day — it isn't playable yet.",
     "shareAppLine": "Sixways — the hex number-path puzzle",
     "shareDaily": "🏁 Sixways Daily · {label} — ⏱ {time} · Score {score} · 🔥 {streakPhrase}",
     "shareFreeplay": "Sixways — {cells}-cell {diff} completed in {time} · Score {score}",
@@ -2189,10 +2365,25 @@ var STR = {
     "mistakesHiddenAria": "Erreurs masquées. Touche pour afficher les erreurs.",
     "retry": "Réessayer",
     "toastBackup": "Puzzle de secours vérifié chargé.",
+    "toastBestReset": "Les niveaux de difficulté ont été réétalonnés : les records de temps et de score repartent de zéro. Ton historique du Défi du jour ne change pas.",
     "boardAria": "Plateau hexagonal Sixways. Avec la touche Tab, atteins une case, puis appuie sur Entrée ou Espace pour y placer le nombre sélectionné. Les touches fléchées déplacent la sélection.",
     "viewBoard": "Voir le plateau",
     "winSummaryAria": "Afficher le résumé de victoire",
     "newPuzzle": "Nouveau puzzle",
+    "homeTagline": "Construis un chemin de nombres sans interruption",
+    "homeContinue": "Continuer",
+    "homeContinueSub": "{size} · {diff} — progression : {placed} sur {total}",
+    "homeNewSub": "Grille de 36 gratuite · 60 et 90 avec le déblocage",
+    "homeNewSubUnlocked": "Toutes les tailles, toutes les difficultés",
+    "homeFirstPuzzle": "Ton premier puzzle",
+    "homeFirstSub": "Un premier puzzle guidé — apprends la règle en jouant",
+    "homeScores": "Tes records et succès",
+    "homeSettings": "Réglages",
+    "homeDailyDone": "Terminé — ⏱ {time} · Score {score}.",
+    "homeBestsEmpty": "Termine un puzzle et tes records vivront ici.",
+    "homeBestScore": "Meilleur score",
+    "homeBestTime": "Meilleur temps",
+    "homeLanguage": "Langue",
     "changeSize": "Changer de taille",
     "playAgain": "Rejouer",
     "undo": "Annuler",
@@ -2205,8 +2396,6 @@ var STR = {
     "inviteYes": "Montre-moi",
     "inviteNo": "Non merci",
     "dismissTip": "Fermer le conseil",
-    "prevNum": "Nombre précédent",
-    "nextNum": "Nombre suivant à placer",
     "padAria": "Pavé numérique",
     "settingsTitle": "Nouveau puzzle",
     "boardSize": "Taille du plateau",
@@ -2233,11 +2422,14 @@ var STR = {
     "howtoC2T": "Suis les liens.",
     "howtoC2P": "Un ◆ orange entre deux cases signifie qu'elles doivent contenir des nombres consécutifs.",
     "howtoC3T": "Place et modifie.",
-    "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre deux fois pour le remplacer, ou touche la case de nouveau pour la vider. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
+    "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre deux fois pour le remplacer, ou touche la case de nouveau pour la vider. Tu peux aussi maintenir un nombre placé pour l'effacer. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
     "howtoC4T": "Difficulté.",
     "howtoC4P": "Facile et Moyen mettent les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile et Expert retirent ces guides.",
-    "howtoC5T": "Annuler, Effacer, Tout effacer.",
-    "howtoC5P": "Annuler est toujours gratuit et rend les points du coup. Effacer vide la case sélectionnée. Tout effacer vide le plateau mais garde les nombres imprimés. Bloqué ? Indice place un nombre correct pour toi.",
+    "howtoC5T": "Annuler, Effacer, Indice, Inverser.",
+    /* DRAFT FR (2026-12-27, erase parity) — howtoC3P/howtoC5P now
+       mention double-tap and long-press erase; drafts pending
+       native-speaker QA; do not treat as final FR copy. */
+    "howtoC5P": "Annuler est toujours gratuit et rend les points du coup. Effacer vide la case sélectionnée. Touche deux fois un nombre placé, ou maintiens-le, pour l'effacer. Bloqué ? Indice place un nombre correct pour toi. Inverser travaille à rebours depuis le plus grand nombre. « Tout effacer » se trouve dans le menu ⋯ et vide le plateau en gardant les nombres imprimés.",
     "howtoC6T": "Travaille dans les deux sens.",
     "howtoC6P": "Vers l'avant, les nombres montent depuis le 1. Touche 1 → 36 pour travailler à rebours depuis le plus grand nombre — la façon la plus rapide de redescendre depuis un nombre fixe élevé.",
     "aboutTitle": "À propos de Sixways (六道)",
@@ -2319,7 +2511,7 @@ var STR = {
     "msgConflictResolved": "Conflit résolu : le {a} en {pa} et le {b} en {pb}.",
     "msgConflictsChanged": "Les conflits ont changé.",
     "msgNewPuzzle": "Nouveau puzzle prêt.",
-    "hintDest": "Il va en {pos}, à côté de {nbrs}.",
+    "hintDest": "Il va dans la case surlignée.",
     "rangeAria": "Aller aux nombres {s} à {e}",
     "coachMove": "Touche une case en surbrillance pour déplacer le {n}, ou choisis un autre nombre.",
     "coachPick": "Une seule règle : les nombres consécutifs doivent se toucher. Choisis un nombre en bas, puis touche une case.",
@@ -2341,10 +2533,14 @@ var STR = {
     "guideDone": "Exactement — chaque coup est une déduction comme celle-là. Le reste du puzzle est à toi.",
     "guideGotIt": "Compris",
     "guideSkip": "Passer le guide",
-    "hintBetween": "Indice : le {n} doit toucher à la fois le {lo} et le {hi} — un seul hexagone peut encore le recevoir.",
-    "hintLink": "Indice : cette case est liée ◆ au {v}, donc elle vaut {lo} ou {hi} — le {o} est déjà placé.",
-    "hintLinkSolo": "Indice : cette case est liée ◆ au {v}, donc elle vaut forcément {o}.",
-    "hintSingle": "Indice : un seul hexagone peut encore recevoir le {n}.",
+    /* DRAFT FR (2026-12-27, hint copy) — hintBetween/hintLink/
+       hintLinkSolo/hintSingle/msgHintPlaced now point at the
+       highlighted hex; drafts pending native-speaker QA;
+       do not treat as final FR copy. */
+    "hintBetween": "Indice : le {n} doit toucher à la fois le {lo} et le {hi} — il va dans la case surlignée.",
+    "hintLink": "Indice : cette case est liée ◆ au {v}, donc elle vaut {lo} ou {hi} — le {o} est déjà placé. C'est la case surlignée.",
+    "hintLinkSolo": "Indice : cette case est liée ◆ au {v}, donc elle vaut forcément {o}. C'est la case surlignée.",
+    "hintSingle": "Indice : le {n} ne peut aller que dans la case surlignée.",
     "dirForwardAria": "Sens normal depuis le 1 — toucher pour travailler à rebours",
     "dirBackwardAria": "À rebours depuis le {n} — toucher pour travailler vers l'avant",
     "dirToast": "À rebours — le pavé descend maintenant. Touche de nouveau pour travailler vers l'avant.",
@@ -2358,10 +2554,11 @@ var STR = {
     "msgRestartQueued": "Recommencement en attente — il s'appliquera à l'arrivée du nouveau puzzle.",
     "msgDailySettings": "Le Défi du jour est le même plateau Moyen de 36 cases pour tout le monde — passe en Partie libre pour d'autres tailles et difficultés.",
     "msgHintNone": "Plus rien à indiquer — le plateau correspond à la solution.",
-    "msgHintPlaced": "Indice placé : le {n} en {pos}, à côté de {nbrs}.",
+    "msgHintPlaced": "Indice : le {n} ne peut aller que dans la case surlignée.",
     "statusCreating": "Création du puzzle…",
     "statusCreatingToday": "Création du puzzle du jour…",
     "statusErrorFree": "Impossible de créer un puzzle.",
+    "toastNearestDiff": "Pas de plateau {asked} en {cells} cases pour le moment — en voici un {given} à la place.",
     "statusErrorDaily": "Impossible de créer le puzzle du jour.",
     "genGeneratingFree": "Génération d'un nouveau puzzle…",
     "genGeneratingDaily": "Génération du plateau du Défi du jour…",
@@ -2408,16 +2605,18 @@ var STR = {
     "winStreak30": "Trente jours d'affilée ! 🔥",
     "winStreak100": "Cent jours d'affilée ! 🔥",
     "soundLabel": "Son",
-    "drawToggleLabel": "Dessiner pour placer (expérimental)",
     "inputTap": "Toucher",
     "inputDraw": "Dessiner",
     "shareCopied": "Copié !",
     /* DRAFT FR (2026-11-30, share-link batch) — the sharePuzzle /
        linkBadCode / linkFutureVersion strings are drafts pending
-       native-speaker QA; do not treat as final FR copy. */
+       native-speaker QA; do not treat as final FR copy.
+       linkFutureDay (2026-12-21) reuses the native app's shipped
+       link.future_day wording; it hasn't had native QA on web. */
     "sharePuzzle": "Partager ce puzzle",
     "linkBadCode": "Ce code de plateau est invalide — il a peut-être été copié incomplètement. Votre partie est inchangée.",
     "linkFutureVersion": "Ce plateau provient d'une version plus récente de Sixways. Mettez l'application à jour — ou jouez le puzzle du jour ici — et le lien fonctionnera.",
+    "linkFutureDay": "Ce défi s'ouvrira le jour venu — il n'est pas encore jouable.",
     "shareAppLine": "Sixways — le puzzle de nombres en hexagones",
     "shareDaily": "🏁 Sixways · Défi du jour · {label} — ⏱ {time} · Score {score} · 🔥 {streakPhrase}",
     "shareFreeplay": "Sixways — plateau de {cells} cases · {diff} · terminé en {time} · Score {score}",
@@ -2488,9 +2687,8 @@ function applyLanguage() {
   document.getElementById("btn-menu").setAttribute("aria-label", t("menuAria"));
   document.getElementById("lbl-show-mistakes").textContent = t("showMistakes");
   document.getElementById("lbl-sound").textContent = t("soundLabel");
-  document.getElementById("lbl-draw").textContent = t("drawToggleLabel");
-  document.getElementById("btn-input-tap").textContent = t("inputTap");
-  document.getElementById("btn-input-draw").textContent = t("inputDraw");
+  document.getElementById("lbl-input-tap").textContent = t("inputTap");
+  document.getElementById("lbl-input-draw").textContent = t("inputDraw");
   document.getElementById("lbl-new-puzzle").textContent = t("newPuzzleMenu");
   document.getElementById("lbl-share-puzzle").textContent = t("sharePuzzle");
   document.getElementById("lbl-install").textContent = t("installApp");
@@ -2526,7 +2724,6 @@ function applyLanguage() {
   document.getElementById("lbl-undo").textContent = t("undo");
   document.getElementById("lbl-erase").textContent = t("erase");
   document.getElementById("lbl-clearall").textContent = t("clearAll");
-  document.getElementById("lbl-clearall-short").textContent = t("clearAllShort");
   document.getElementById("btn-clearall").setAttribute("aria-label", t("clearAllAria"));
   document.getElementById("lbl-hint").textContent = t("hint");
   /* Tutorial invite + coach */
@@ -2537,8 +2734,6 @@ function applyLanguage() {
   document.getElementById("btn-guide-done").textContent = t("guideGotIt");
   document.getElementById("btn-guide-skip").setAttribute("aria-label", t("guideSkip"));
   /* Pad tray */
-  document.getElementById("btn-prev-num").setAttribute("aria-label", t("prevNum"));
-  document.getElementById("btn-next-num").setAttribute("aria-label", t("nextNum"));
   document.getElementById("pad").setAttribute("aria-label", t("padAria"));
   /* Settings sheet */
   document.getElementById("settings-title").textContent = t("settingsTitle");
@@ -2628,8 +2823,26 @@ document.getElementById("btn-lang-en").addEventListener("click", function () {
 document.getElementById("btn-lang-fr").addEventListener("click", function () {
   setLang("fr");
 });
+/* Best times and scores, and the recalibration reset.
+   Bests are keyed by size and difficulty, which quietly stops
+   meaning anything when difficulty itself is redefined — an Easy
+   best set on yesterday's harder boards isn't comparable to a time
+   on today's gentler ones. BEST_EPOCH is the deliberate lever:
+   epoch 0 keeps the original unversioned keys, and bumping it in
+   the same change that ships recalibrated labels starts everyone
+   on fresh keys and shows the one-time note below to players who
+   actually had bests to lose. Old keys aren't deleted; they're
+   simply no longer read, so a mistaken bump is reversible.
+   The Daily isn't involved at all — its history has its own keys
+   and its own boards. */
+var BEST_EPOCH = 0;
+function bestKey(kind, count, diff) {
+  return BEST_EPOCH === 0
+    ? "sixways." + kind + "." + count + "." + diff
+    : "sixways." + kind + ".e" + BEST_EPOCH + "." + count + "." + diff;
+}
 function bestScore(count, diff) {
-  var v = lsGet("sixways.best." + count + "." + diff);
+  var v = lsGet(bestKey("best", count, diff));
   if (v === null) return null;
   var n = +v;
   return isFinite(n) ? n : null;
@@ -2638,15 +2851,46 @@ function bestScore(count, diff) {
    size x difficulty alongside the best score. Only ranked Free Play
    wins record one (showWin) — the same gate as the best score. */
 function bestTime(count, diff) {
-  var v = lsGet("sixways.besttime." + count + "." + diff);
+  var v = lsGet(bestKey("besttime", count, diff));
   if (v === null) return null;
   var n = +v;
   return isFinite(n) ? n : null;
 }
+/* True once per epoch, for a player who had bests under an earlier
+   epoch and hasn't seen this epoch's note. Marking it seen happens
+   here, so the note can't repeat even if the toast gets tapped away
+   or the page closes mid-display. */
+function consumeBestResetNote() {
+  if (BEST_EPOCH === 0) return false;
+  var seenKey = "sixways.bestreset.e" + BEST_EPOCH;
+  if (lsGet(seenKey) === "1") return false;
+  var hadBests = false;
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k) continue;
+      var m = /^sixways\.(?:best|besttime)\.(?:e(\d+)\.)?\d+\.(?:easy|medium|hard|expert)$/.exec(k);
+      if (m && (m[1] == null || +m[1] < BEST_EPOCH)) { hadBests = true; break; }
+    }
+  } catch (e) { return false; }
+  lsSet(seenKey, "1");
+  return hadBests;
+}
 function loadDailyHistory() {
   try {
     var raw = lsGet("sixways.daily.history");
-    if (raw) { var h = JSON.parse(raw); if (h && h.results) return h; }
+    if (raw) {
+      var h = JSON.parse(raw);
+      if (h && h.results) {
+        // Repair a live streak the old blind increment split from
+        // the results map (a backfilled gap day): the map is the
+        // record, and the next recording persists the repair.
+        if (typeof h.lastCompletedDay === "number" && h.results[h.lastCompletedDay]) {
+          h.currentStreak = streakEndingAt(h.lastCompletedDay, h.results);
+        }
+        return h;
+      }
+    }
   } catch (e) { /* fall through to a fresh history */ }
   return emptyDailyHistory();
 }
@@ -2663,6 +2907,10 @@ function loadDailyBoards() {
 // finished day restores the won board.
 function saveDailyProgress() {
   if (mode !== "daily" || dailyDay === null || !G) return;
+  // A Play Again replay is ephemeral. The daily slot still holds
+  // the won board and the history the write-once result; writing
+  // the replay through would un-win the day for the next visit.
+  if (dailyReplay) return;
   var boards = loadDailyBoards();
   boards[dailyDay] = {
     entries: Array.from(placed.entries()),
@@ -2733,7 +2981,7 @@ function saveFreeProgress() {
       givens: Array.from(G.givens.entries()), givenByNum: Array.from(G.givenByNum.entries()),
       links: Array.from(G.links), side: G.side, diffKey: G.diff, seedDiff: G.seedDiff || null,
       fallback: !!G.fallback, unranked: !!G.unranked,
-      seed32: G.seed32 != null ? G.seed32 : null, poolCell: G.poolCell || null, poolIndex: G.poolIndex != null ? G.poolIndex : null,
+      seed32: G.seed32 != null ? G.seed32 : null, poolCell: G.poolCell || null, poolIndex: G.poolIndex != null ? G.poolIndex : null, poolId: G.poolId != null ? G.poolId : null,
       version: G.version != null ? G.version : null
     },
     entries: Array.from(placed.entries()),
@@ -3136,7 +3384,11 @@ function buildBoard() {
     p.setAttribute("tabindex", "0");
     p.setAttribute("role", "button");
     p.setAttribute("aria-label", cellLabel(c.id));
-    p.addEventListener("click", function () { onCellTap(c.id); });
+    p.addEventListener("click", function () {
+      if (suppressCellClick) { suppressCellClick = false; return; }
+      onCellTap(c.id);
+    });
+    bindCellEraseGesture(p, c.id);
     p.addEventListener("keydown", function (ev) { onCellKey(ev, c.id); });
     svg.appendChild(p);
     hexEls[c.id] = p;
@@ -3477,7 +3729,6 @@ function refresh() {
   var filled = 0;
   G.cells.forEach(function (c) { if (valueAt(c.id)) filled++; });
   document.getElementById("st-filled").textContent = filled + "/" + G.N;
-  document.getElementById("st-hints").textContent = hintsUsed;
   document.getElementById("btn-undo").disabled = undoStack.length === 0;
   document.getElementById("btn-erase").disabled = !(selectedCell >= 0 && placed.has(selectedCell) && !won);
   document.getElementById("btn-clearall").disabled = won || placed.size === 0;
@@ -3561,13 +3812,13 @@ function renderMsg() {
 }
 /* Selection announcements (a11y fix 4): the pad-status string —
    the textual twin of the glow — is pushed to the live region
-   when the SELECTION changes (steppers, [ / ], chip tap, range
+   when the SELECTION changes ([ / ], chip tap, range
    pill). Per the audit, #pad-status itself stays aria-live="off":
    making the element live would chatter on every refresh; the
    announcement fires only from the selection-change sites, after
    refresh() has written the current string into the element. */
 /* The caller passes the selection from BEFORE its handler ran:
-   only an actual change is news. A stepper at the end of the
+   only an actual change is news. Stepping at the end of the
    range or a tap on the already-selected chip leaves the number
    unchanged and stays silent — including when gameplay (a
    placement's auto-advance, an undo) moved the selection since
@@ -3605,6 +3856,7 @@ function snapshot(undoneNum) {
 }
 function placeNum(num, cell, isHint) {
   if (!G || won || G.givens.has(cell)) return;
+  clearHintRing();
   // Funnel counting: the first move a player makes on a board counts
   // one game start. Aggregate-only beacon; see assets/count.js.
   if (!isHint && !window.__swPlayFired) {
@@ -3635,8 +3887,9 @@ function placeNum(num, cell, isHint) {
   // Queued before refresh() so any conflict news the placement
   // created composes after it in the same action, ahead of
   // checkWin's win/error text. Hint placements skip the generic
-  // line: the hint's own message follows and names the same
-  // destination (fix 8), so speaking both would duplicate it.
+  // line: the hint handler speaks a short row/column after its
+  // visible highlighted-hex message, so speaking both would
+  // duplicate the placement.
   if (!isHint) announceText(t("msgPlacedAt", { n: num, pos: cellPosText(cell) }));
   refresh();
   checkWin();
@@ -3666,6 +3919,7 @@ function eraseCell(cell) {
   // pull numbers off a solved board.
   if (!G || won) return;
   if (G.givens.has(cell) || !placed.has(cell)) return;
+  clearHintRing();
   armedCell = -1; pendingReplaceNum = -1;
   snapshot(placed.get(cell));
   var num = placed.get(cell);
@@ -3690,6 +3944,7 @@ function clearAllPlaced() {
   // (Restart confirms because it also resets the clock/counters,
   // which Daily Race undo deliberately never rewinds).
   if (!G || won || placed.size === 0) return;
+  clearHintRing();
   armedCell = -1; pendingReplaceNum = -1;
   snapshot(null);
   placed.clear(); placedByNum.clear();
@@ -3700,11 +3955,71 @@ function clearAllPlaced() {
   saveDailyProgress();
 }
 
+var cellLongPressWindowBound = false;
+function cancelCellLongPress() {
+  if (!cellLongPress) return;
+  clearTimeout(cellLongPress.timer);
+  var el = cellLongPress.el, pid = cellLongPress.pointerId;
+  cellLongPress = null;
+  if (el && pid != null) {
+    try { el.releasePointerCapture(pid); } catch (e) { /* capture already gone */ }
+  }
+}
+function onCellLongPressMove(ev) {
+  if (!cellLongPress || cellLongPress.pointerId !== ev.pointerId) return;
+  if (Math.hypot(ev.clientX - cellLongPress.x, ev.clientY - cellLongPress.y) > 10) cancelCellLongPress();
+}
+function onCellLongPressEnd(ev) {
+  if (!cellLongPress) return;
+  if (ev && ev.pointerId !== cellLongPress.pointerId) return;
+  cancelCellLongPress();
+}
+function bindCellLongPressWindow() {
+  if (cellLongPressWindowBound) return;
+  cellLongPressWindowBound = true;
+  window.addEventListener("pointermove", onCellLongPressMove);
+  window.addEventListener("pointerup", onCellLongPressEnd);
+  window.addEventListener("pointercancel", onCellLongPressEnd);
+}
+function bindCellEraseGesture(el, cell) {
+  bindCellLongPressWindow();
+  el.addEventListener("pointerdown", function (ev) {
+    if (ev.button > 0) return;
+    if (!G || won || inputMode !== "tap") return;
+    if (G.givens.has(cell) || !placed.has(cell)) return;
+    cancelCellLongPress();
+    try { el.setPointerCapture(ev.pointerId); } catch (e) { /* capture is a nicety */ }
+    cellLongPress = {
+      cell: cell, el: el, x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId,
+      timer: setTimeout(function () {
+        var held = cellLongPress;
+        cellLongPress = null;
+        if (held && held.el && held.pointerId != null) {
+          try { held.el.releasePointerCapture(held.pointerId); } catch (e2) { /* already released */ }
+        }
+        if (!G || won || inputMode !== "tap") return;
+        if (G.givens.has(cell) || !placed.has(cell)) return;
+        if (typeof boardPointers !== "undefined" && boardPointers.size > 1) return;
+        suppressCellClick = true;
+        if (typeof suppressBoardClick !== "undefined") suppressBoardClick = true;
+        eraseCell(cell);
+      }, 450)
+    };
+  });
+  el.addEventListener("pointerleave", function (ev) {
+    if (!cellLongPress || cellLongPress.pointerId !== ev.pointerId) return;
+    cancelCellLongPress();
+  });
+}
 function onCellTap(cell) {
   if (!G || won) return;
   if (G.givens.has(cell)) {
     armedCell = -1; pendingReplaceNum = -1;
-    selectedNum = G.givens.get(cell); selectedCell = cell; refresh(); return;
+    var givenNum = G.givens.get(cell);
+    var prevSel = selectedNum;
+    selectedCell = cell;
+    advanceSelection(givenNum);
+    refresh(); announceSelection(prevSel); return;
   }
   var v = placed.get(cell);
   if (v !== undefined) {
@@ -4092,14 +4407,17 @@ function renderWinText() {
 function currentBoardCode() {
   if (!G) return null;
   if (mode === "daily") {
-    if (dailyDay === null) return null;
+    // Only a committed race mints its day's code. After a failed
+    // generation the board on screen is still the leftover Free
+    // Play game, and sharing "this puzzle" must not send today's
+    // Daily link instead.
+    if (dailyDay === null || !genNoteState.daily) return null;
     return encodeBoardCode({ mode: "daily", side: 4, diffKey: "medium", day: dailyDay, version: dailyVersionForDay(dailyDay) });
   }
   if (isStarterPuzzle(G)) return null;
-  if (G.version === 4) return G.poolIndex != null ?
-    encodeBoardCode({ mode: "free", side: G.side, diffKey: G.diff, poolIndex: G.poolIndex, version: 4 }) : null;
-  if (G.seed32 == null) return null;
-  return encodeBoardCode({ mode: "free", side: G.side, diffKey: G.seedDiff || G.diff, seed32: G.seed32, version: G.version != null ? G.version : 1 });
+  // Identity only, in the core: a stored board's code reads its
+  // cell, never the difficulty it's being played under.
+  return freeBoardCode(G);
 }
 function currentBoardLink() {
   var c = currentBoardCode();
@@ -4316,6 +4634,7 @@ document.addEventListener("click", function (ev) {
 }, true);
 function showWin() {
   won = true;
+  clearHintRing();
   armedCell = -1; pendingReplaceNum = -1;
   stripLinkParam(); // the game is over: a reload boots the normal flow
   if (guideActive) completeGuide();
@@ -4357,13 +4676,13 @@ function showWin() {
     if (!winRecord) {
       var prevBest = bestScore(G.N, G.diff);
       var isNewBest = prevBest === null || score > prevBest;
-      if (isNewBest) lsSet("sixways.best." + G.N + "." + G.diff, String(score));
+      if (isNewBest) lsSet(bestKey("best", G.N, G.diff), String(score));
       // Best time records alongside the best score, same gate: any
       // ranked Free Play win counts, hint-assisted included (hints
       // already cost score; the clock is the clock).
       var prevBestTime = bestTime(G.N, G.diff);
       var isNewBestTime = prevBestTime === null || elapsedSec < prevBestTime;
-      if (isNewBestTime) lsSet("sixways.besttime." + G.N + "." + G.diff, String(elapsedSec));
+      if (isNewBestTime) lsSet(bestKey("besttime", G.N, G.diff), String(elapsedSec));
       winRecord = { score: score, best: isNewBest ? score : prevBest, isNewBest: isNewBest,
         bestTime: isNewBestTime ? elapsedSec : prevBestTime, isNewBestTime: isNewBestTime };
       countWin(elapsedSec); // solve-time capture (see countWin above)
@@ -4434,7 +4753,7 @@ function materializePuzzle(d) {
     givens: new Map(d.givens), givenByNum: new Map(d.givenByNum),
     links: new Set(d.links), side: d.side, diff: d.diffKey, fallback: !!d.fallback, unranked: !!d.unranked,
     servePath: d.servePath || null, seedDiff: d.seedDiff || null,
-    seed32: d.seed32 != null ? d.seed32 : null, poolCell: d.poolCell || null, poolIndex: d.poolIndex != null ? d.poolIndex : null,
+    seed32: d.seed32 != null ? d.seed32 : null, poolCell: d.poolCell || null, poolIndex: d.poolIndex != null ? d.poolIndex : null, poolId: d.poolId != null ? d.poolId : null,
     version: d.version != null ? d.version : null
   };
 }
@@ -4443,12 +4762,17 @@ function commitPuzzle(puzzle) {
   if (typeof updateDrawUI === "function") setTimeout(updateDrawUI, 0);
   // Board + settings commit together, here and nowhere else.
   G = puzzle;
+  hintRingCell = -1;
+  cancelCellLongPress();
+  suppressCellClick = false;
+  if (typeof suppressBoardClick !== "undefined") suppressBoardClick = false;
   // Serve-path diagnostics (SPEC decision 7): every dealt board is
   // tagged where it was dealt — pool (with cell + index), generator
   // or best-effort (with seed32). Unstamped commits (starter,
   // restores, link opens, dailies) record null.
   window.__swLastDeal = { path: puzzle.servePath || null,
     cell: puzzle.poolCell || null, index: puzzle.poolIndex != null ? puzzle.poolIndex : null,
+    id: puzzle.poolId != null ? puzzle.poolId : null,
     seed32: puzzle.seed32 != null ? puzzle.seed32 : null, side: puzzle.side, diff: puzzle.diff };
   window.__swPlayFired = false; // funnel counting: a fresh board may count one game start (see placeNum)
   // Guidance belongs to the starter board only: a guide left
@@ -4462,7 +4786,7 @@ function commitPuzzle(puzzle) {
   committedDiff = puzzle.diff;
   computeLinkNbrs(G);
   placed = new Map(); placedByNum = new Map();
-  undoStack = []; hintsUsed = 0; mistakesCharged = 0; winRecord = null; completeCounted = false; won = false; armedCell = -1; pendingReplaceNum = -1;
+  undoStack = []; hintsUsed = 0; mistakesCharged = 0; winRecord = null; completeCounted = false; won = false; dailyReplay = false; armedCell = -1; pendingReplaceNum = -1;
   setShowBestTime(false);
   // Zoom is a transient view of one board: a new puzzle (or a size /
   // difficulty change, which commits a new puzzle) starts at 1x.
@@ -4503,16 +4827,21 @@ function commitPuzzle(puzzle) {
     // A Restart tapped mid-generation is not lost: the new board is
     // already in its cleared state, and the player is told so.
     queuedRestart = false;
-    setMsg("msgRestarted");
+    if (mode !== "daily") setMsg("msgRestarted"); // a queue from Free Play doesn't narrate a race
   }
+  // One-time recalibration note, on a board of the player's own
+  // (never over a link landing, whose one message is the link
+  // outcome, and never over the backup toast). Dormant while
+  // BEST_EPOCH is 0.
+  if (mode === "free" && !linkSessionActive && !bootLinkParam && !puzzle.fallback &&
+      consumeBestResetNote()) showToast("toastBestReset", 8000);
   // Pre-deal (2026-12-05): with a board committed, start dealing
   // the NEXT free board in the background so a later New Puzzle
-  // can commit instantly. No-op outside free mode. While the Free
-  // Play pool can deal for the current settings, the next board is
-  // an instant lookup at click time, so no slot is started; the
-  // generator pre-deal resumes on its own once the pool's
-  // no-repeat window is exhausted.
-  if (mode !== "free" || !freePoolEligibleIndices(desiredSide, desiredDiff).length) startPredeal();
+  // can commit instantly. No-op outside free mode, and no-op once
+  // the pool is loaded — the pool deals everything then, including
+  // surfacing an empty label as an error, so there is no generator
+  // deal left to prepare.
+  if (mode !== "free" || !freePoolLoaded()) startPredeal();
 }
 
 function onWorkerMessage(e) {
@@ -4679,6 +5008,7 @@ function onPredealMessage(e, workerRef) {
 }
 function startPredeal() {
   if (mode !== "free") return;
+  if (freePoolLoaded()) return; // the pool owns dealing; see newGame
   if (linkSessionActive) return; // no speculative work behind a share-link board
   var key = predealKeyFor(desiredSide, desiredDiff);
   if (predealKey === key) return; // in flight, cached, or terminally failed for these settings
@@ -4769,6 +5099,38 @@ function newGame() {
   // worker, no watchdog. commitPuzzle starts the next pre-deal,
   // which itself stays out of the way while the pool can deal.
   var poolPuzzle = dealFromFreePool(side, diff);
+  if (!poolPuzzle && freePoolLoaded()) {
+    // The verified pool holds no passing board for this size and
+    // label. That should never ship — offline tests gate label
+    // depth — but if it ever does, ruling (2026-12-22):
+    // deal the nearest difficulty at the same size, tell the
+    // player, and log it so the data hole surfaces to us. What
+    // they don't get is a silently generated board: nobody
+    // verified it, and hiding a data hole behind the generator
+    // is how the old exhaustion bug stayed invisible. An error
+    // only when no label at this size is dealable at all.
+    var nearest = freePoolNearestDiff(side, diff);
+    if (nearest && nearest !== diff) poolPuzzle = dealFromFreePool(side, nearest);
+    if (poolPuzzle) {
+      if (window.console && console.warn) console.warn(
+        "sixways: empty label " + side + "-" + diff + ", dealt nearest " + nearest);
+      if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+      isGenerating = false;
+      if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+      commitPuzzle(poolPuzzle);
+      showToast("toastNearestDiff", 6000, {
+        cells: ({ 4: "36", 5: "60", 6: "90" })[side],
+        asked: t("diff." + diff), given: t("diff." + nearest) });
+      return;
+    }
+    if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+    isGenerating = false;
+    if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+    document.getElementById("btn-new").disabled = false;
+    genNoteState = { kind: "genHiccupFree" }; renderGenNote();
+    setBoardStatus("error", "statusErrorFree");
+    return;
+  }
   if (poolPuzzle) {
     if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
     isGenerating = false;
@@ -5021,23 +5383,47 @@ function openLinkBoard(dec) {
   var requestId = ++genSeq;
   pendingLinkOpen = { requestId: requestId, code: dec.code,
     prevActive: prevActive, prevCode: prevCode, banked: prevBanked };
-  if (dec.version === 4) {
-    // Stored pool board: identity is cell+index, so wait for the
-    // verified pool and look it up. A missing pool or index fails
-    // coherently (failLinkOpen) — never a substitute board.
+  if (dec.version === 4 || dec.version === 2) {
+    // Ask the pool first. A version-4 code names an identity
+    // cell+index, so the pool is the only place that board exists.
+    // A version-2 code names a seed, and the pool usually holds
+    // that board too — finding it there matters, because the code
+    // itself has to carry the board's ORIGIN difficulty, and
+    // regenerating from it used to play 165 boards dealt as Easy
+    // as Hard or Expert, glow and all. From the record, the
+    // recipient gets the board under its current label, which is
+    // the same board, guides and best-time bucket as someone dealt
+    // it today. Retired boards resolve here as well: retirement
+    // stops dealing, it doesn't break links.
     isGenerating = true;
     genNoteState = { kind: "genGeneratingFree" }; renderGenNote();
     setBoardStatus("busy", "statusCreating"); hideToast();
     document.getElementById("btn-new").disabled = true;
     freePoolSettledPromise.then(function () {
       if (requestId !== genSeq) return;
-      isGenerating = false;
-      var rec = freePoolRecord(dec.side + "-" + dec.diffKey, dec.poolIndex);
-      if (rec && rec.version === 4) { commitPuzzle(boardFromFreePoolRecord(rec)); finishLinkOpen(); }
-      else failLinkOpen();
+      var rec = freePoolRecordForCode(dec);
+      if (rec) {
+        isGenerating = false;
+        commitPuzzle(boardFromFreePoolRecord(rec));
+        finishLinkOpen();
+        return;
+      }
+      // No record. For version 4 that's final — a missing pool or
+      // index fails coherently, never a substitute board. A seeded
+      // board the pool never held (dealt by the generator, or the
+      // pool didn't load) still regenerates exactly as its code
+      // names it, under the difficulty the code carries.
+      if (dec.version === 4) { isGenerating = false; failLinkOpen(); return; }
+      openSeededLinkBoard(dec, requestId);
     });
     return;
   }
+  openSeededLinkBoard(dec, requestId);
+}
+/* The seeded lane of a link open: regenerate the exact board the
+   code names, in the worker where one exists. Split out of
+   openLinkBoard so the pool lookup above can fall through to it. */
+function openSeededLinkBoard(dec, requestId) {
   linkIntakeBanked = false;
   if (isGenerating && genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
   isGenerating = true;
@@ -5093,6 +5479,21 @@ function intakeLink(rawParam, atBoot) {
     stripLinkParam();
     return false;
   }
+  if (dec.mode === "daily" && dec.day > dayNumberFor(new Date())) {
+    // No future-day surface anywhere (the native app's
+    // ShareLinkOpenPolicy). Opening tomorrow — a friend one
+    // timezone ahead shares it in good faith — used to move the
+    // frontier past today, so today's own official result then
+    // landed as a backfill and minted no total or best time.
+    // Refuse before the URL, the banking, or the mode is touched:
+    // the outgoing game stays exactly as it was, and at boot the
+    // normal flow deals the player's own game. Past days and the
+    // designed pre-epoch path (a clock before 1 Dec 2026) are
+    // untouched — the check is relative to the device's today.
+    setTimeout(function () { showToast("linkFutureDay"); }, 0);
+    stripLinkParam();
+    return false;
+  }
   try { history.replaceState(null, "", canonicalLinkUrl(dec.code)); } catch (e) { /* keep the given URL */ }
   if (!atBoot && G) {
     // Runtime intake (a link tapped while the app runs): bank the
@@ -5138,7 +5539,9 @@ window.SixwaysOpenLink = function (url) {
     if (!m) return false;
     var raw = m[1];
     try { raw = decodeURIComponent(raw); } catch (e) { /* keep raw */ }
-    return intakeLink(raw, false);
+    var accepted = intakeLink(raw, false);
+    if (accepted) hideHome(false); // deep link bypasses home
+    return accepted;
   } catch (e) { return false; }
 };
 
@@ -5213,22 +5616,42 @@ function newDailyGame(day) {
         }
       }, 40);
     };
-    // Same pool-settle gate as the worker path below.
-    if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolSettled) dailyPoolSettledPromise.then(function () { if (requestId === genSeq) runMainThread(); });
+    // Same pool gate as the worker path below.
+    if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolLoaded) loadDailyPool().then(function () { if (requestId === genSeq) runMainThread(); });
     else runMainThread();
     return;
   }
   function postDaily() {
     if (requestId !== genSeq) return; // superseded while waiting for the pool
     var poolRec = dailyPoolRecord(day);
-    w.postMessage({ requestId: requestId, mode: "daily", day: day, poolRecord: poolRec });
+    // A pool fetch can outlast the 25 s watchdog, and the watchdog
+    // terminates the worker captured above. Posting to that dead
+    // handle would strand the player on the error note even though
+    // the pool just arrived (review round, 21 Dec 2026), so the
+    // post always takes a live worker — and if none can be made,
+    // the same board is generated on the main thread.
+    var live = ensureWorker();
+    if (live) {
+      live.postMessage({ requestId: requestId, mode: "daily", day: day, poolRecord: poolRec });
+      return;
+    }
+    var puzzle = null;
+    try { puzzle = generateDaily(day); } catch (e) { puzzle = null; }
+    if (puzzle) { isGenerating = false; commitPuzzle(puzzle); restoreDailyProgress(day); }
+    else {
+      document.getElementById("btn-new").disabled = false;
+      genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
+      setBoardStatus("error", "statusErrorDaily");
+    }
   }
-  // Pool days wait for the pool load to settle before posting:
-  // until it has, the record lookup misses and the worker would
-  // derive the v2 board for a day whose canonical board is the
-  // pool record. (The 25 s watchdog above remains the catastrophic
-  // fallback if the load itself hangs.)
-  if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolSettled) dailyPoolSettledPromise.then(postDaily);
+  // Pool days wait for a verified pool before posting, retrying
+  // the fetch if an earlier attempt failed: without the record
+  // the core refuses the day outright, and that refusal should
+  // mean the pool really isn't reachable, not that a tap was
+  // faster than the network. (The 25 s watchdog above remains
+  // the catastrophic fallback if the load itself hangs; it now
+  // lands in the same error state, never a substitute board.)
+  if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolLoaded) loadDailyPool().then(postDaily);
   else postDaily();
 }
 
@@ -5262,7 +5685,14 @@ function restoreDailyProgress(day) {
   if (saved) workBackward = !!saved.backward;
   var history = loadDailyHistory();
   var official = history.results[day] || null;
-  if (saved && saved.entries && saved.entries.length) {
+  // A stored record is progress even with zero entries: Clear
+  // All (or undoing to empty) saves exactly that, with the clock,
+  // the counters and the undo snapshot that would bring the board
+  // back. Requiring a non-empty entry list here used to refund
+  // all three on the next reload. A won-but-empty save is the one
+  // shape normal play can't write, so it keeps falling through to
+  // the official-result message instead of showing an empty win.
+  if (saved && Array.isArray(saved.entries) && (saved.entries.length || !saved.won)) {
     placed = new Map(saved.entries);
     placedByNum = new Map();
     placed.forEach(function (num, cell) { placedByNum.set(num, cell); });
@@ -5342,6 +5772,15 @@ function setMode(next) {
 }
 document.getElementById("mode-free").addEventListener("click", function () { setMode("free"); });
 document.getElementById("mode-daily").addEventListener("click", function (e) {
+  if (mode === "daily" && genNoteState.kind === "genHiccupDaily" && dailyDay !== null) {
+    /* The error note says "tap Daily Race to try again", so that
+       tap retries the same day for real — including a fresh pool
+       fetch when the pool was the thing that failed. The date
+       menu below is for a race that's actually on screen. */
+    closeMenu();
+    newDailyGame(dailyDay);
+    return;
+  }
   if (mode === "daily") {
     /* Already in the Daily: the button opens the date menu
        (re-anchored to the mode switch) instead of no-oping —
@@ -5527,13 +5966,13 @@ function pillLabel() {
     ({ 4: "36", 5: "60", 6: "90" })[side] + " · " + t("diff." + diff);
 }
 
-function showToast(key) {
+function showToast(key, ms, vars) {
   var toast = document.getElementById("toast");
   toastKey = key;
-  toast.textContent = t(key);
+  toast.textContent = t(key, vars);
   toast.classList.add("show");
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { toast.classList.remove("show"); toastKey = null; }, 3000);
+  toastTimer = setTimeout(function () { toast.classList.remove("show"); toastKey = null; }, ms || 3000);
 }
 function hideToast() {
   document.getElementById("toast").classList.remove("show");
@@ -5587,7 +6026,7 @@ function closeModal() {
 document.querySelectorAll("[data-close]").forEach(function (b) {
   b.addEventListener("click", closeModal);
 });
-["modal-settings", "modal-howto", "modal-restart"].forEach(function (id) {
+["modal-settings", "modal-howto", "modal-restart", "modal-bests", "modal-home-settings"].forEach(function (id) {
   document.getElementById(id).addEventListener("click", function (e) {
     if (e.target === e.currentTarget) closeModal();
   });
@@ -5763,6 +6202,9 @@ try {
 /* ---------- More menu ---------- */
 function openMenu() {
   menuOpen = true;
+  // No restart in a Daily Race: it would reset the race clock
+  // (see doRestart, which carries the invariant itself).
+  document.getElementById("btn-restart").disabled = mode === "daily";
   syncSharePuzzleRow();
   document.getElementById("menu").hidden = false;
   document.getElementById("btn-menu").setAttribute("aria-expanded", "true");
@@ -6036,12 +6478,12 @@ document.getElementById("btn-share").addEventListener("click", function () {
     // along; a cancelled share sheet is silent — no error UI.
     buildShareImageFile().then(function (file) {
       if (file && navigator.canShare) {
-        var payload = { text: text, files: [file] };
+        var payload = { title: "Sixways", text: text, files: [file] };
         var canFiles = false;
         try { canFiles = !!navigator.canShare(payload); } catch (e) { canFiles = false; }
         if (canFiles) { navigator.share(payload).catch(function () {}); return; }
       }
-      navigator.share({ text: text }).catch(function () {});
+      navigator.share({ title: "Sixways", text: text }).catch(function () {});
     });
     return;
   }
@@ -6126,12 +6568,12 @@ document.getElementById("btn-tutorial").addEventListener("click", function () {
    completed puzzle on record — a returning player who never
    stored a choice is not a first-timer. The menu's Tutorial
    entry stays as the permanent door in. */
-if (!tutorialChoice && lsGet("sixways.invite.shown") !== "1" && !hasCompletedPuzzle()) {
+if (!window.SIXWAYS_HOME_SCREEN && !tutorialChoice && lsGet("sixways.invite.shown") !== "1" && !hasCompletedPuzzle()) {
   lsSet("sixways.invite.shown", "1");
   document.getElementById("tutorial-invite").classList.add("show");
 }
 
-/* ---------- Pad tray: steppers, range pills, auto-scroll ---------- */
+/* ---------- Pad tray: range pills, auto-scroll, [ ] stepping ---------- */
 function nextUnplacedNum(from) {
   if (!G) return -1;
   for (var n = from + 1; n <= G.N; n++) if (cellOfNum(n) === -1) return n;
@@ -6152,7 +6594,7 @@ function focusSelectedCellIfPlaced() {
   var cell = cellOfNum(selectedNum);
   if (cell >= 0 && hexEls[cell]) hexEls[cell].focus();
 }
-document.getElementById("btn-prev-num").addEventListener("click", function () {
+function stepPrevNum() {
   var prev = prevUnplacedNum(selectedNum);
   if (!G || prev < 0) return;
   var beforeNum = selectedNum;
@@ -6163,8 +6605,8 @@ document.getElementById("btn-prev-num").addEventListener("click", function () {
   announceSelection(beforeNum);
   scrollChipIntoView(selectedNum, "center");
   focusSelectedCellIfPlaced();
-});
-document.getElementById("btn-dir").addEventListener("click", function () {
+}
+function toggleDirection() {
   if (!G || guideActive) return;
   // While today's Daily is still generating — or after its
   // generation failed — the board on screen is still the free
@@ -6184,8 +6626,9 @@ document.getElementById("btn-dir").addEventListener("click", function () {
     lsSet("sixways.dir.toast", "1");
     showToast("dirToast");
   }
-});
-document.getElementById("btn-next-num").addEventListener("click", function () {
+}
+document.getElementById("btn-reverse").addEventListener("click", toggleDirection);
+function stepNextNum() {
   var next = nextUnplacedNum(selectedNum);
   if (next < 0) return;
   var beforeNum = selectedNum;
@@ -6196,10 +6639,29 @@ document.getElementById("btn-next-num").addEventListener("click", function () {
   announceSelection(beforeNum);
   scrollChipIntoView(next, "center");
   focusSelectedCellIfPlaced();
-});
+}
 
-function showHintPulse(cell) {
+function clearHintRing() {
+  hintRingCell = -1;
+  if (!pulseGroup) return;
+  var rings = pulseGroup.querySelectorAll(".hintring");
+  for (var i = 0; i < rings.length; i++) rings[i].remove();
+}
+function showHintRing(cell) {
+  clearHintRing();
   if (!pulseGroup || !G || !G.coords || !G.coords[cell]) return;
+  hintRingCell = cell;
+  var ring = document.createElementNS(SVGNS, "polygon");
+  ring.setAttribute("points", hexPoints(G.coords[cell].x, G.coords[cell].y, 30));
+  ring.setAttribute("class", "hintring");
+  pulseGroup.appendChild(ring);
+}
+function showHintPulse(cell) {
+  showHintRing(cell);
+  if (!pulseGroup || !G || !G.coords || !G.coords[cell]) return;
+  // Reduced motion: the fading pulse is skipped; the steady ring
+  // stays until the next placement, erase, undo, or new game.
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var cx = G.coords[cell].x, cy = G.coords[cell].y;
   var ring = document.createElementNS(SVGNS, "polygon");
   ring.setAttribute("points", hexPoints(cx, cy, 30));
@@ -6354,7 +6816,7 @@ function updateLinkCoach() {
   if (valueAt(linkCoach.knownCell) !== linkCoach.known) linkCoach = null;
 }
 
-// Called from refresh(): keeps the pill, mistakes pill, steppers,
+// Called from refresh(): keeps the pill, mistakes pill, Reverse tile,
 // range pills, coach and zoom pill in step with the board state.
 /* Last coach/guide strings mirrored to the live region (a11y
    fix 5): syncChrome announces only on CHANGE, and resets when
@@ -6365,16 +6827,18 @@ function syncChrome() {
   if (guideActive && placed.size >= 6) completeGuide();
   pillLabel();
   document.getElementById("mistakes-pill").classList.toggle("show", !showErrors);
-  document.getElementById("btn-prev-num").disabled = prevUnplacedNum(selectedNum) < 0;
-  document.getElementById("btn-next-num").disabled = nextUnplacedNum(selectedNum) < 0;
-  // The stepper in the working direction is the primary advance.
-  document.getElementById("btn-prev-num").classList.toggle("primary", backwardEffective());
-  document.getElementById("btn-next-num").classList.toggle("primary", !backwardEffective());
-  var btnDir = document.getElementById("btn-dir");
-  btnDir.hidden = guideActive;
-  btnDir.textContent = "⇄ " + (backwardEffective() ? (G.N + " → 1") : ("1 → " + G.N));
-  btnDir.classList.toggle("on", backwardEffective());
-  btnDir.setAttribute("aria-label", t(backwardEffective() ? "dirBackwardAria" : "dirForwardAria", { n: G.N }));
+  var back = backwardEffective();
+  var dirText = "⇄ " + (back ? (G.N + " → 1") : ("1 → " + G.N));
+  var dirAria = t(back ? "dirBackwardAria" : "dirForwardAria", { n: G.N });
+  var btnRev = document.getElementById("btn-reverse");
+  if (btnRev) {
+    btnRev.hidden = guideActive;
+    btnRev.disabled = won;
+    btnRev.classList.toggle("on", back);
+    btnRev.setAttribute("aria-label", dirAria);
+    var lblRev = document.getElementById("lbl-reverse");
+    if (lblRev) lblRev.textContent = dirText;
+  }
   if (rangePillsFor !== G.N) {
     rangePillsFor = G.N;
     var holder = document.getElementById("range-pills");
@@ -6460,6 +6924,25 @@ function syncChrome() {
   positionZoomPill();
 }
 function doRestart() {
+  // NEVER on an in-progress Daily Race (the native app's
+  // GameViewModel.restart guard): restart resets the placements,
+  // the hint and mistake counters AND the clock, and on the
+  // race's one shared board that is a mulligan — study time
+  // erased from what becomes the official result. Undo made it
+  // worse here, restoring the placements while race undo
+  // deliberately kept the zeroed counters: two clicks refunded
+  // spent hints and charged mistakes. The menu disables the item
+  // in daily mode; this guard is the invariant behind it,
+  // independent of UI wiring.
+  // The one distinct daily path is Play Again on a WON board.
+  // The official result is already write-once, so the replay
+  // can't improve it — and it stays ephemeral (dailyReplay), so
+  // it can't un-win the saved board either. A reload mid-replay
+  // returns to the won official board.
+  if (mode === "daily" && !won) return;
+  if (mode === "daily") dailyReplay = true;
+  cancelCellLongPress();
+  clearHintRing();
   snapshot(null);
   placed.clear(); placedByNum.clear();
   won = false;
@@ -6475,6 +6958,7 @@ function doRestart() {
 }
 document.getElementById("btn-restart").addEventListener("click", function () {
   closeMenu();
+  if (mode === "daily") return; // disabled in the menu; nothing queues for a race either
   if (isGenerating) {
     // Not lost: applied (and announced) when the new board commits.
     queuedRestart = true;
@@ -6490,9 +6974,13 @@ document.getElementById("btn-restart-confirm").addEventListener("click", functio
   closeModal();
   doRestart();
 });
-document.getElementById("btn-clearall").addEventListener("click", clearAllPlaced);
+document.getElementById("btn-clearall").addEventListener("click", function () {
+  closeMenu();
+  clearAllPlaced();
+});
 document.getElementById("btn-undo").addEventListener("click", function () {
   if (!undoStack.length || !G) return;
+  clearHintRing();
   armedCell = -1; pendingReplaceNum = -1;
   var parsed = JSON.parse(undoStack.pop());
   var prevEntries = Array.isArray(parsed) ? parsed : parsed.entries;
@@ -6691,12 +7179,14 @@ document.getElementById("btn-hint").addEventListener("click", function () {
   var taught = teachingHint();
   if (taught) {
     placeNum(taught.num, taught.cell, true);
-    showHintPulse(taught.cell);
     // A winning hint keeps the "Solved!" message — never overwrite it.
-    // The explanation gains the destination cell (a11y fix 8): the
-    // pulse that shows it is visual-only.
-    if (!won) setMsg(taught.key, taught.vars, false, "hintDest",
-      { pos: cellPosText(taught.cell), nbrs: nbrsDesc(taught.cell) });
+    // Visible copy points at the highlighted hex; the live region
+    // also hears a short row/column (announceText is SR-only).
+    if (!won) {
+      showHintPulse(taught.cell);
+      setMsg(taught.key, taught.vars);
+      announceText(t("msgPlacedAt", { n: taught.num, pos: cellPosText(taught.cell) }));
+    }
     return;
   }
   var wrong = [], empty = [];
@@ -6711,10 +7201,12 @@ document.getElementById("btn-hint").addEventListener("click", function () {
   var cell = pool[Math.floor(Math.random() * pool.length)];
   var hintNum = G.solution.get(cell);
   placeNum(hintNum, cell, true);
-  showHintPulse(cell);
   // A winning hint keeps the "Solved!" message — never overwrite it.
-  // The message names the destination cell (a11y fix 8).
-  if (!won) setMsg("msgHintPlaced", { n: hintNum, pos: cellPosText(cell), nbrs: nbrsDesc(cell) });
+  if (!won) {
+    showHintPulse(cell);
+    setMsg("msgHintPlaced", { n: hintNum });
+    announceText(t("msgPlacedAt", { n: hintNum, pos: cellPosText(cell) }));
+  }
 });
 document.getElementById("chk-errors").addEventListener("change", function (ev) {
   showErrors = ev.target.checked;
@@ -6741,54 +7233,40 @@ document.getElementById("chk-sound").addEventListener("change", function (ev) {
    the stroke as ONE undo step. Tap remains the canonical input
    everywhere; the Daily Race has no draw mode.
 
-   OFF SWITCH (three layers, the maintainer's condition):
-   1. DRAW_PATH_ENABLED below gates the whole feature: when
-      false, the Settings row is removed at boot and no draw UI
-      exists anywhere. Flip this ONE line per platform to kill
-      the feature in a later build (the Android page is generated
-      from this file, so this line is also Android's switch; iOS
-      has its own: FeatureFlags.drawPathEnabled in the app).
-   2. The Settings toggle (Menu > "Draw to place") lets the
-      player remove the mode immediately; it only exists while
-      the flag is on.
-   3. Even with both on, draw is a per-session choice: every
-      board opens in Tap mode. */
+   27 Dec 2026: the "Draw to place (experimental)"
+   checkbox is gone (as on iOS since 23 Dec); Tap/Draw is a
+   menu-only choice (circled menu on iOS, ⋯ menu here), and a
+   stored sixways.draw="0" from older builds is ignored.
+   DRAW_PATH_ENABLED below remains the maintainer kill switch:
+   flip this ONE line per platform (Android page is generated
+   from this file; iOS has FeatureFlags.drawPathEnabled).
+   Draw is a per-session choice: every board opens in Tap. */
 var DRAW_PATH_ENABLED = true;
-var drawSettingOn = DRAW_PATH_ENABLED && lsGet("sixways.draw") !== "0";
 var inputMode = "tap"; // "tap" | "draw" - per session, resets per board
 var drawBoardKey = null;
 var drawStroke = null; // { anchorNum, dir, trail: [cell], nums: Map, startCell }
 
 function drawAvailable() {
-  return DRAW_PATH_ENABLED && drawSettingOn && mode === "free" && !!G && !won && !isStarterPuzzle(G);
+  return DRAW_PATH_ENABLED && mode === "free" && !!G && !won && !isStarterPuzzle(G);
 }
 function updateDrawUI() {
-  var row = document.getElementById("draw-mode-row");
-  if (!row) return;
+  var tapBtn = document.getElementById("btn-input-tap");
+  var drawBtn = document.getElementById("btn-input-draw");
+  if (!tapBtn || !drawBtn) return;
+  cancelCellLongPress();
   var key = G ? (mode + ":" + (G.seed32 != null ? G.seed32 : "x") + ":" + G.side + ":" + G.diff) : null;
   if (key !== drawBoardKey) { drawBoardKey = key; inputMode = "tap"; }
-  if (!drawAvailable()) { row.hidden = true; if (inputMode !== "tap") inputMode = "tap"; return; }
-  row.hidden = false;
-  document.getElementById("btn-input-tap").classList.toggle("active", inputMode === "tap");
-  document.getElementById("btn-input-draw").classList.toggle("active", inputMode === "draw");
-  document.getElementById("btn-input-tap").setAttribute("aria-pressed", inputMode === "tap" ? "true" : "false");
-  document.getElementById("btn-input-draw").setAttribute("aria-pressed", inputMode === "draw" ? "true" : "false");
+  var avail = drawAvailable();
+  if (!avail && inputMode !== "tap") inputMode = "tap";
+  tapBtn.hidden = !avail;
+  drawBtn.hidden = !avail;
+  var grp = document.getElementById("input-mode-group");
+  if (grp) grp.hidden = !avail;
+  tapBtn.setAttribute("aria-checked", inputMode === "tap" ? "true" : "false");
+  drawBtn.setAttribute("aria-checked", inputMode === "draw" ? "true" : "false");
 }
-document.getElementById("btn-input-tap").addEventListener("click", function () { inputMode = "tap"; updateDrawUI(); });
-document.getElementById("btn-input-draw").addEventListener("click", function () { if (drawAvailable()) { inputMode = "draw"; updateDrawUI(); } });
-(function initDrawToggle() {
-  var rowEl = document.getElementById("row-draw-toggle");
-  var chk = document.getElementById("chk-draw");
-  if (!DRAW_PATH_ENABLED) { if (rowEl) rowEl.remove(); return; }
-  rowEl.hidden = false;
-  chk.checked = drawSettingOn;
-  chk.addEventListener("change", function (ev) {
-    drawSettingOn = ev.target.checked;
-    lsSet("sixways.draw", drawSettingOn ? "1" : "0");
-    if (!drawSettingOn) inputMode = "tap";
-    updateDrawUI();
-  });
-})();
+document.getElementById("btn-input-tap").addEventListener("click", function () { inputMode = "tap"; updateDrawUI(); closeMenu(); });
+document.getElementById("btn-input-draw").addEventListener("click", function () { if (drawAvailable()) { cancelCellLongPress(); inputMode = "draw"; updateDrawUI(); closeMenu(); } });
 
 function drawCellAt(ev) {
   var pt = svg.createSVGPoint();
@@ -6816,6 +7294,25 @@ function drawHeadCell() {
 function drawNextNum() {
   var st = drawStroke;
   return st.anchorNum + st.dir * (st.trailNums + 1);
+}
+/* Which way a stroke starting on num runs. The working-direction
+   toggle decides whenever that side is open — the stroke used to
+   prefer forward unconditionally, so 36 -> 1 changed nothing in
+   Draw unless the next number was already on the board, while Tap
+   honoured the toggle all along. When the chosen side is sealed
+   (its number already placed or printed, or off the end) the
+   stroke falls back to the open side, mirroring what forward
+   mode always did at the top number; 0 means neither side is
+   open and the press is not a draw at all. */
+function drawStrokeDir(num) {
+  var open = function (d) {
+    var n = num + d;
+    return n >= 1 && n <= G.N && cellOfNum(n) === -1;
+  };
+  var want = backwardEffective() ? -1 : 1;
+  if (open(want)) return want;
+  if (open(-want)) return -want;
+  return 0;
 }
 function drawRenderTrail() {
   var old = document.getElementById("trail-g");
@@ -6871,14 +7368,24 @@ function drawExtend(cell) {
   }
   var head = drawHeadCell();
   if (cell === head) return;
-  var next = drawNextNum();
-  if (next < 1 || next > G.N) return;
+  // The number is read per push, not once per pointermove: a
+  // fast swipe lays several cells in one call, and a closed-over
+  // `next` stamped every one of them with the same number. The
+  // range is re-checked on every push for the same reason.
+  // An empty cell also refuses a number that is a printed given
+  // elsewhere — that number is already on the board, and a second
+  // copy corrupts cellOfNum() and conflicts(). The stroke may
+  // only reach it by locking through the given's own cell, which
+  // is what Tap mode's fixed-number refusal means here. Mirrors
+  // the native session's tryCell.
   var tryCell = function (c) {
+    var next = drawNextNum();
+    if (next < 1 || next > G.N) return false;
     if (G.givens.has(c)) {
       if (G.givens.get(c) === next) { st.trail.push(c); st.nums.set(c, next); st.trailNums++; return true; }
       return false;
     }
-    if (placed.has(c) || st.nums.has(c)) return false;
+    if (placed.has(c) || st.nums.has(c) || G.givenByNum.has(next)) return false;
     st.trail.push(c); st.nums.set(c, next); st.trailNums++; return true;
   };
   if (G.cells[head].nbrs.indexOf(cell) >= 0) { tryCell(cell); return; }
@@ -6917,6 +7424,10 @@ function drawCommit() {
   if (!st || !st.trail.length) return;
   var cellsToPlace = st.trail.filter(function (c) { return !G.givens.has(c); });
   if (!cellsToPlace.length) return;
+  // Defensive: a trail number that is a printed given elsewhere
+  // must never land as a second copy, even if extend missed it.
+  if (cellsToPlace.some(function (c) { return G.givenByNum.has(st.nums.get(c)); })) return;
+  clearHintRing();
   if (!window.__swPlayFired) { window.__swPlayFired = true; if (window.SixwaysCount) window.SixwaysCount("play"); if (mode === "daily" && window.SixwaysCount) window.SixwaysCount("play_daily"); c1Count("play"); }
   snapshot(st.nums.get(cellsToPlace[0])); // ONE undo step per stroke
   cellsToPlace.forEach(function (c) {
@@ -6946,9 +7457,7 @@ svg.addEventListener("pointerdown", function (ev) {
   if (cell < 0) return;
   var num = G.givens.has(cell) ? G.givens.get(cell) : placed.get(cell);
   if (num === undefined) return; // strokes start on a placed number
-  var dir = 0;
-  if (num + 1 <= G.N && cellOfNum(num + 1) === -1) dir = 1;
-  else if (num - 1 >= 1 && cellOfNum(num - 1) === -1) dir = -1;
+  var dir = drawStrokeDir(num);
   if (!dir) return;
   ev.preventDefault();
   try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* capture is a nicety */ }
@@ -7058,10 +7567,12 @@ function boardTapTarget(e) {
 }
 if (boardScrollEl) {
   boardScrollEl.addEventListener("pointerdown", function (e) {
-    if (!G || G.N <= 36) return;
     suppressBoardClick = false;
+    suppressCellClick = false;
+    if (!G || G.N <= 36) return;
     boardPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (boardPointers.size === 2) {
+      cancelCellLongPress();
       var pts = Array.from(boardPointers.values());
       pinchStart = { dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
         zoom: zoomLevel, anchor: zoomAnchor((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2) };
@@ -7134,8 +7645,9 @@ if (boardScrollEl) {
   boardScrollEl.addEventListener("pointerup", boardPointerEnd);
   boardScrollEl.addEventListener("pointercancel", boardPointerEnd);
   boardScrollEl.addEventListener("click", function (e) {
-    if (suppressBoardClick) {
+    if (suppressBoardClick || suppressCellClick) {
       suppressBoardClick = false;
+      suppressCellClick = false;
       e.stopPropagation();
       e.preventDefault();
     }
@@ -7172,10 +7684,10 @@ document.addEventListener("keydown", function (ev) {
       document.getElementById("btn-zoom-out").click();
     }
   }
-  // [ and ] cycle the selected number (Step 3c) by clicking the
-  // pad steppers themselves — selection, chip scrolling and the
-  // focus-the-placed-cell behaviour stay identical to the pointer
-  // path, ends included (a disabled stepper swallows its click).
+  // [ and ] cycle the selected number (Step 3c) via the same
+  // step functions the removed pad steppers used — selection,
+  // chip scrolling and focus-the-placed-cell behaviour unchanged,
+  // ends included (stepping past the end is a no-op).
   // Same guards as the zoom keys, plus: a modal owns the keyboard
   // while it is open. Unmodified [ / ] have no default action in
   // Chrome, Safari or Firefox (unlike / and ', Firefox quick-find
@@ -7183,10 +7695,10 @@ document.addEventListener("keydown", function (ev) {
   if (G && !inField && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !modalStack.length) {
     if (ev.key === "[") {
       ev.preventDefault();
-      document.getElementById("btn-prev-num").click();
+      stepPrevNum();
     } else if (ev.key === "]") {
       ev.preventDefault();
-      document.getElementById("btn-next-num").click();
+      stepNextNum();
     }
   }
 });
@@ -7233,7 +7745,7 @@ function positionZoomPill() {
    30-number ranges as the range pills — only one range renders, so
    the pad stays four rows tall, the board keeps its hero share and
    the screen never scrolls. The rendered range follows the
-   selected number (steppers, range pills, placements) via
+   selected number ([ / ], range pills, placements) via
    syncPadRange() at the top of refresh(). Wider screens always
    render the full pad; the range pills stay jump shortcuts there.
 
@@ -7255,30 +7767,17 @@ function positionZoomPill() {
    because the wide date pill shared the toolbar row, and the
    pill now lives in the header. The mistakes pill and the
    message chip always stay in the HUD. */
-var PHONE_MQ = window.matchMedia("(max-width: 767px)");
+/* Top row (2026-12-27, iOS revised chrome): logo,
+   size pill, counters pill (filled + clock, no hint counter),
+   ?, \u22ef in one row; Free Play | Daily Race centred
+   segmented pill on the second row. */
 function placeHud() {
   closeDateMenu();
   var stats = document.getElementById("hud-stats");
-  var row = document.querySelector(".hud-row");
-  var toolbar = document.querySelector(".toolbar");
-  if (!stats || !row || !toolbar) return;
-  var inToolbar = PHONE_MQ.matches;
-  if (inToolbar) {
-    if (stats.parentNode !== toolbar) {
-      var spacer = toolbar.querySelector(".spacer");
-      toolbar.insertBefore(stats, spacer ? spacer.nextSibling : null);
-    }
-  } else if (stats.parentNode !== row) {
-    row.insertBefore(stats, row.firstChild);
-  }
+  var actions = document.querySelector(".header-actions");
+  if (!stats || !actions) return;
+  if (stats.parentNode !== actions) actions.insertBefore(stats, actions.firstChild);
 }
-if (PHONE_MQ.addEventListener) PHONE_MQ.addEventListener("change", placeHud);
-else if (PHONE_MQ.addListener) PHONE_MQ.addListener(placeHud);
-/* Rotation closes the date menu too (placeHud is the relocation
-   hook every breakpoint change already runs through). */
-var ORIENT_MQ = window.matchMedia("(orientation: landscape)");
-if (ORIENT_MQ.addEventListener) ORIENT_MQ.addEventListener("change", placeHud);
-else if (ORIENT_MQ.addListener) ORIENT_MQ.addListener(placeHud);
 placeHud();
 
 var padRangeStart = 1, padModeWas = false;
@@ -7389,17 +7888,183 @@ if (window.MutationObserver) {
   });
 }
 
+
+/* ---------- Home screen (Android shell only) ----------
+   Web stays board-first: every entry point below is gated on
+   window.SIXWAYS_HOME_SCREEN, set only by the Android patch.
+   Mirrors iOS StartPageView/StartPagePolicy: primary card by
+   real state (Continue > Your First Puzzle > New Puzzle),
+   Daily Race card with full date, glance line, How to play,
+   Bests | Settings footer. Clock banks while home is front. */
+var homeOpen = false, homeClockWasRunning = false, homePrimaryAction = "new";
+function homeEnabled() { return !!window.SIXWAYS_HOME_SCREEN; }
+if (homeEnabled()) document.body.classList.add("home-shell");
+function homeInProgress() {
+  return mode === "free" && !!G && !won &&
+    (placed.size > 0 || hintsUsed > 0);
+}
+function homeRender() {
+  if (!homeEnabled()) return;
+  var brand = document.querySelector(".brand img");
+  if (brand) document.getElementById("home-logo").src = brand.src;
+  document.getElementById("home-tagline").textContent = t("homeTagline");
+  var unlocked = !!window.SixwaysUnlocked;
+  var newSub = t(unlocked ? "homeNewSubUnlocked" : "homeNewSub");
+  var title, sub;
+  if (homeInProgress()) {
+    homePrimaryAction = "continue";
+    var filled = 0; G.cells.forEach(function (c) { if (valueAt(c.id)) filled++; });
+    title = t("homeContinue");
+    sub = t("homeContinueSub", { size: G.N, diff: t("diff." + G.diff), placed: filled, total: G.N });
+  } else if (!hasCompletedPuzzle() && lsGet("sixways.guide.done") !== "1" &&
+             tutorialChoice !== "off") {
+    homePrimaryAction = "first";
+    title = t("homeFirstPuzzle"); sub = t("homeFirstSub");
+  } else {
+    homePrimaryAction = "new";
+    title = t("newPuzzle"); sub = newSub;
+  }
+  document.getElementById("home-primary-title").textContent = title;
+  document.getElementById("home-primary-sub").textContent = sub;
+  document.getElementById("home-new").hidden = homePrimaryAction === "new";
+  document.getElementById("home-new-title").textContent = t("newPuzzle");
+  document.getElementById("home-new-sub").textContent = newSub;
+  document.getElementById("home-daily-title").textContent = t("modeDaily");
+  var today = dayNumberFor(new Date());
+  var d = new Date(2026, 11, 1); d.setDate(d.getDate() + today);
+  document.getElementById("home-daily-sub").textContent =
+    new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-US",
+      { weekday: "long", month: "long", day: "numeric" }).format(d);
+  var hist = loadDailyHistory(), glance = "";
+  var done = hist && hist.results ? hist.results[today] : null;
+  if (done) glance = t("homeDailyDone", { time: fmtTime(done.elapsed * 1000), score: done.score });
+  else if (hist && effectiveStreak(hist, today) >= 2)
+    glance = "🔥 " + t("shareStreak", { streak: effectiveStreak(hist, today) });
+  var g = document.getElementById("home-glance");
+  g.textContent = glance; g.hidden = !glance;
+  document.getElementById("home-howto").textContent = t("howto");
+  document.getElementById("home-scores").textContent = t("homeScores");
+  document.getElementById("home-settings").textContent = t("homeSettings");
+  document.getElementById("bests-title").textContent = t("homeScores");
+  document.getElementById("home-settings-title").textContent = t("homeSettings");
+  document.getElementById("home-lbl-mistakes").textContent = t("showMistakes");
+  document.getElementById("home-lbl-lang").textContent = t("homeLanguage");
+  document.getElementById("home-lbl-sound").textContent = t("soundLabel");
+  document.querySelectorAll("#modal-bests .sheet-close, #modal-home-settings .sheet-close")
+    .forEach(function (b) { b.setAttribute("aria-label", t("close")); });
+  document.getElementById("home-lang-en").setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+  document.getElementById("home-lang-fr").setAttribute("aria-pressed", lang === "fr" ? "true" : "false");
+}
+function showHome() {
+  if (!homeEnabled() || homeOpen) return;
+  homeRender();
+  homeClockWasRunning = startedAt !== null;
+  if (homeClockWasRunning) freezeTimer();
+  if (mode === "daily") { if (genNoteState.daily) saveDailyProgress(); }
+  else if (G) saveFreeProgress();
+  homeOpen = true;
+  document.getElementById("home-screen").classList.add("show");
+  document.getElementById("home-primary").focus();
+}
+function hideHome(resumeClock) {
+  if (!homeOpen) return;
+  homeOpen = false;
+  document.getElementById("home-screen").classList.remove("show");
+  if (resumeClock && homeClockWasRunning && !won) ensureTimerRunning();
+  homeClockWasRunning = false;
+}
+function homeGo(action) {
+  var wasRunning = homeClockWasRunning;
+  hideHome(false);
+  homeClockWasRunning = wasRunning;
+  if (action === "continue") {
+    if (mode !== "free") setMode("free"); else if (!won) ensureTimerRunning();
+  } else if (action === "first") {
+    try { localStorage.setItem("sixways-tutorial", "on"); } catch (e) {}
+    coachOn = true; hideTutorialInvite(); startGuidedStarter();
+  } else if (action === "new") {
+    if (mode !== "free") setMode("free");
+    openSettings();
+  } else if (action === "daily") {
+    /* Re-entry without restart: already on today's Daily means
+       just uncover it; setMode would no-op, startDaily would
+       re-deal. Only a mode switch starts the race. */
+    if (mode === "daily" && dailyDay === dayNumberFor(new Date())) {
+      if (genNoteState.kind === "genHiccupDaily") newDailyGame(dailyDay);
+      else if (!won && (homeClockWasRunning || placed.size > 0 || elapsedAccum > 0))
+        ensureTimerRunning();
+    } else if (mode === "daily") startDaily();
+    else setMode("daily");
+  }
+}
+document.getElementById("home-primary").addEventListener("click", function () { homeGo(homePrimaryAction); });
+document.getElementById("home-new").addEventListener("click", function () { homeGo("new"); });
+document.getElementById("home-daily").addEventListener("click", function () { homeGo("daily"); });
+document.getElementById("home-howto").addEventListener("click", function () { openModal("modal-howto"); });
+document.getElementById("home-scores").addEventListener("click", function () {
+  var rows = "", any = false;
+  [36, 60, 90].forEach(function (n) {
+    ["easy", "medium", "hard", "expert"].forEach(function (diff) {
+      var bs = bestScore(n, diff), bt = bestTime(n, diff);
+      if (bs === null && bt === null) return;
+      any = true;
+      rows += "<tr><td>" + n + " · " + t("diff." + diff) + "</td><td class=\"num\">" +
+        (bs === null ? "—" : bs) + "</td><td class=\"num\">" +
+        (bt === null ? "—" : fmtTime(bt * 1000)) + "</td></tr>";
+    });
+  });
+  document.getElementById("bests-body").innerHTML = any
+    ? "<table class=\"bests-table\"><tr><th></th><th>" + t("homeBestScore") +
+      "</th><th>" + t("homeBestTime") + "</th></tr>" + rows + "</table>"
+    : "<p class=\"confirm-text\">" + t("homeBestsEmpty") + "</p>";
+  openModal("modal-bests");
+});
+document.getElementById("home-settings").addEventListener("click", function () {
+  document.getElementById("home-chk-errors").checked =
+    document.getElementById("chk-errors").checked;
+  document.getElementById("home-chk-sound").checked =
+    document.getElementById("chk-sound").checked;
+  openModal("modal-home-settings");
+});
+document.getElementById("home-chk-errors").addEventListener("change", function (ev) {
+  var m = document.getElementById("chk-errors");
+  m.checked = ev.target.checked;
+  m.dispatchEvent(new Event("change"));
+});
+document.getElementById("home-chk-sound").addEventListener("change", function (ev) {
+  var m = document.getElementById("chk-sound");
+  m.checked = ev.target.checked;
+  m.dispatchEvent(new Event("change"));
+});
+document.getElementById("home-lang-en").addEventListener("click", function () { setLang("en"); homeRender(); });
+document.getElementById("home-lang-fr").addEventListener("click", function () { setLang("fr"); homeRender(); });
+/* Android back: board -> home, home -> exit (Capacitor App
+   plugin when present; history fallback never traps web). */
+window.SixwaysHomeBack = function () {
+  if (!homeEnabled()) return false;
+  if (modalStack.length) { closeModal(); return true; }
+  if (menuOpen) { closeMenu(); return true; }
+  if (dateMenuOpen) { closeDateMenu(); return true; }
+  if (!homeOpen) { showHome(); return true; }
+  return false;
+};
+
 applyLanguage();
 applyZoom();
 /* Share-link intake runs BEFORE any session restore (SPEC §5.4):
    the link is checked before any session writes, an invalid code
    leaves the player's game untouched, and a valid free link banks
    the stored session rather than being overwritten by it. */
+var homeBootLink = /[?&]b=/.test(location.search);
 if (!bootFromLink() && !restoreFreeSession() && !restoreBankedGame()) newGame();
 /* A rejected code (or a plain boot) settles synchronously: end the
    boot-link context now. A link board still generating clears the
    flag when it lands (finish/failLinkOpen, or the daily commit). */
 if (!pendingLinkOpen && pendingDailyLinkDay == null) bootLinkParam = false;
+/* Home is the Android launch surface; a deep/shared link
+   bypasses it straight to its board. */
+if (homeEnabled() && !pendingLinkOpen && pendingDailyLinkDay == null &&
+    !homeBootLink) showHome();
 
 </script>
 <script src="web-landscape.js"></script>

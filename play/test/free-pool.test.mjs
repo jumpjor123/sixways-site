@@ -12,8 +12,9 @@
 //     regenerate the identical board from their origin seed, v4
 //     stored records look up cell-for-cell through the decoded
 //     cell+poolIndex (they carry no seed).
-// Not in `npm test`: section D regenerates side-5/6 boards. Run it
-// with `npm run test:free-pool` when the pool or core changes.
+// CI-gated since 2026-12-27 as its own parallel job in
+// .github/workflows/test.yml (section D regenerates side-5/6 boards,
+// so it is the slow leg); `npm run test:free-pool` runs it alone.
 //  E. Malformed pools are refused and prior state survives.
 //  F. Deal discipline after the fallback removal: dealSeededV2 /
 //     dealSeeded never return the floor board (fallback+unranked),

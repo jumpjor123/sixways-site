@@ -10,5 +10,5 @@ test("score bands separate and identity survives",()=>{
  const core=fs.readFileSync(new URL("../play/sixways-core.js",import.meta.url),"utf8");
  assert.match(core,/seedDiff: rec\.originDiff/);
  const html=fs.readFileSync(new URL("../play/index.html",import.meta.url),"utf8");
- assert.match(html,/diffKey: G\.seedDiff \|\| G\.diff/); assert.match(html,/swFreeRecentV2/);
+ assert.match(html,/return freeBoardCode\(G\);/); assert.match(html,/swFreeRecentV3/);
 });
