@@ -83,8 +83,6 @@
   }
   html.wl[lang="fr"] .action-btn { min-height: 0; }
   html.wl .action-btn svg { width: 18px; height: 18px; }
-  html.wl .action-btn .lbl-full { display: none; }
-  html.wl .action-btn .lbl-short { display: inline; }
 
   /* Pad column: head fixed, keys share the remaining height
      exactly — the pad never scrolls and never clips. */

@@ -1,0 +1,1 @@
+{"description":"First-party tester signup intake for Sixways (Cloudflare Worker + Turnstile + D1 queue). See DESIGN.md.","name":"sixways-tester-intake","private":true,"scripts":{"build-page":"node scripts/build-page.mjs","test":"node test/run.mjs"},"type":"module"}

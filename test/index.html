@@ -98,8 +98,7 @@
       </fieldset>
       <label class="sf-label" for="sf-name" data-i18n="formName">Name (optional)</label>
       <input class="sf-input" id="sf-name" name="name" type="text" autocomplete="name">
-      <label class="sf-label" for="sf-country" data-i18n="formCountry">Country (optional)</label>
-      <input class="sf-input" id="sf-country" name="country" type="text" autocomplete="country-name">
+      <p class="sf-hint" data-i18n="formNameHint">Only so your invitation can greet you by name. Leave it blank if you prefer.</p>
       <p class="sf-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>
       <div id="ts-container"></div>
       <p class="cta-row left"><button class="cta-button" type="submit" id="sf-submit" data-i18n="formSubmit">Sign me up</button></p>
@@ -184,7 +183,7 @@ var STR = {
     formIphone: "iPhone",
     formBoth: "Both",
     formName: "Name (optional)",
-    formCountry: "Country (optional)",
+    formNameHint: "Only so your invitation can greet you by name. Leave it blank if you prefer.",
     formSubmit: "Sign me up",
     formSending: "Sending…",
     formDone: "You are on the list — thank you! Watch your inbox: your invitation will come from Sixways, usually within the hour.",
@@ -223,9 +222,9 @@ var STR = {
     step2Title: "S\u2019inscrire au test \u2014 depuis ton e-mail d\u2019invitation",
     step2: "Attends l\u2019e-mail d\u2019invitation, puis ouvre le lien d\u2019inscription qu\u2019il contient et touche \u00ab Devenir testeur \u00bb. N\u2019ouvre pas ce lien avant l\u2019arriv\u00e9e de l\u2019e-mail : tant que ton adresse n\u2019est pas sur la liste, Google Play affiche une erreur. Si tu vois cette erreur, reviens simplement une fois l\u2019e-mail re\u00e7u.",
     step3Title: "Installer \u2014 puis rester dans le test deux semaines",
-    step3: "Sur la m\u00eame page Google Play, touche \u00ab Installer \u00bb. Joue une partie ou deux \u2014 essaie le D\u00e9fi du jour \u2014 puis dis-nous ce que tu en penses : un formulaire rapide, environ 60 secondes. Si tu peux, garde l\u2019application install\u00e9e et reste dans le test pendant les deux semaines compl\u00e8tes \u2014 c\u2019est ce qui aide Sixways \u00e0 se lancer.",
+    step3: "Sur la m\u00eame page Google Play, touche \u00ab Installer \u00bb. Joue une partie ou deux \u2014 essaie le D\u00e9fi du Jour \u2014 puis dis-nous ce que tu en penses : un formulaire rapide, environ 60 secondes. Si tu peux, garde l\u2019application install\u00e9e et reste dans le test pendant les deux semaines compl\u00e8tes \u2014 c\u2019est ce qui aide Sixways \u00e0 se lancer.",
     step4Title: "Touche Installer, joue, et dis-nous ce que tu en penses",
-    step4: "Touche \u00ab Installer \u00bb, joue une partie ou deux \u2014 essaie le D\u00e9fi du jour \u2014 puis dis-nous ce que tu en penses : un formulaire rapide, environ 60 secondes, pour tout ce qui t\u2019a sembl\u00e9 confus ou cass\u00e9. Les r\u00e9ponses honn\u00eates aident le plus l\u2019\u00e9quipe. Si tu peux, reste inscrit au test pendant deux semaines \u2014 c\u2019est ce qui aide le plus Sixways \u00e0 se lancer.",
+    step4: "Touche \u00ab Installer \u00bb, joue une partie ou deux \u2014 essaie le D\u00e9fi du Jour \u2014 puis dis-nous ce que tu en penses : un formulaire rapide, environ 60 secondes, pour tout ce qui t\u2019a sembl\u00e9 confus ou cass\u00e9. Les r\u00e9ponses honn\u00eates aident le plus l\u2019\u00e9quipe. Si tu peux, reste inscrit au test pendant deux semaines \u2014 c\u2019est ce qui aide le plus Sixways \u00e0 se lancer.",
     feedbackBtn: "Donner mon avis (60 secondes)",
     formH: "\u00c9tape 1 \u2014 Rejoindre : inscris-toi ici",
     formIntro: "Remplis le formulaire ici m\u00eame. Nous t\u2019ajouterons \u00e0 la liste des testeurs et nous t\u2019enverrons ton invitation par e-mail \u2014 le lien de l\u2019\u00e9tape 2 ne fonctionne qu\u2019apr\u00e8s cela.",
@@ -236,7 +235,7 @@ var STR = {
     formIphone: "iPhone",
     formBoth: "Les deux",
     formName: "Nom (facultatif)",
-    formCountry: "Pays (facultatif)",
+    formNameHint: "Seulement pour pouvoir t’appeler par ton nom dans ton invitation. Laisse-le vide si tu préfères.",
     formSubmit: "Je m’inscris",
     formSending: "Envoi…",
     formDone: "Tu es sur la liste — merci ! Surveille ta boîte mail : ton invitation arrivera de la part de Sixways, en général dans l’heure.",
@@ -333,13 +332,9 @@ applyLanguage();
       email: document.getElementById("sf-email").value,
       platform: platform ? platform.value : "",
       name: document.getElementById("sf-name").value,
-      country: document.getElementById("sf-country").value,
       lang: (window.lang === "fr" ? "fr" : "en"),
-      // Coarse source bucket only ("reddit", "youtube", ...), set
-      // by assets/count.js, which loads just before this script.
-      // The signup POST carries that bucket, never a URL, and
-      // suppresses its own Referer header (below).
-      src: (typeof window.SixwaysSrc === "string" ? window.SixwaysSrc : ""),
+      // No country and no per-person source word: the aggregate
+      // counter already shows which posts bring visitors.
       website: form.querySelector('input[name="website"]').value,
       turnstile_token: ""
     };
@@ -360,7 +355,7 @@ applyLanguage();
     fetch("/api/tester/signup", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      referrerPolicy: "no-referrer", // the payload carries a bucket, never a URL
+      referrerPolicy: "no-referrer",
       body: JSON.stringify(payload)
     }).then(function (res) {
       if (!res.ok) throw new Error("signup failed");
