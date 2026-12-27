@@ -80,7 +80,7 @@ const SRC_EVENTS = [];
   SRC_BUCKETS.forEach(function (b) { SRC_EVENTS.push("src_" + p + "_" + b); });
 });
 
-// Coarse game-start counts (proposal): one event per Free Play
+// Coarse game-start counts (2026-12-28): one event per Free Play
 // start, named play_<size>_<tier> for 36/60/90 × easy/medium/hard/
 // expert. Daily Race starts stay on the existing play_daily name.
 // The beacon still carries only the event name — never a board,

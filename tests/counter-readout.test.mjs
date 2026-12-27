@@ -37,9 +37,10 @@ describe("privacy pages describe coarse start counts", () => {
     assert.match(en, /no cookies, no identifiers and no/);
   });
 
-  it("French copy uses Défi du Jour and stays a proposal for native QA", () => {
+  it("French copy uses Défi du jour (lowercase, 27 Dec ruling)", () => {
     assert.match(fr, /Les parties commencées sont aussi comptées selon la taille du plateau/);
-    assert.match(fr, /Défi du Jour/);
+    assert.match(fr, /Défi du jour/);
+    assert.doesNotMatch(fr, /Défi du Jour/);
     assert.equal(/Course du jour/.test(fr), false);
     assert.equal(/course quotidienne/.test(fr), false);
     assert.match(fr, /jamais le plateau, jamais un temps, jamais un identifiant/);

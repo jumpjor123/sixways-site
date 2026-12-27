@@ -22,7 +22,7 @@ buckets per event name, nothing else:
 | `c1_share_c` / `c1_share_t` | C1: a share-control click, by arm (guardrail metric) |
 | `playpage` | a `/play` page load (2026-12-19; arrivals were invisible before, because `visit` only counts the homepage) |
 | `play_daily` | a Daily Race start, twinning `play` at the same call sites |
-| `play_<size>_<tier>` | a Free Play start at that size and difficulty (36/60/90 × easy/medium/hard/expert); Daily stays on `play_daily` (proposal, not yet live until the worker is redeployed) |
+| `play_<size>_<tier>` | a Free Play start at that size and difficulty (36/60/90 × easy/medium/hard/expert); Daily stays on `play_daily` (added 2026-12-28) |
 | `store_apple` / `store_google` / `store_tester` | which door a `store` click went through |
 | `src_<page>_<bucket>` | coarse source of an arrival (`visit`/`playpage`/`test`/`shared` × reddit/youtube/instagram/x/search/direct/share/other) |
 | `player_new` / `player_returning` | one per browser per day on `/play`, from a date that stays on the device |
@@ -60,7 +60,7 @@ here, and the native apps send neither.
 The full 65 win names are built programmatically in worker.js and
 server.js (identical lists) so they cannot drift by a typo.
 
-The `play_<size>_<tier>` events (proposal) split Free Play starts
+The `play_<size>_<tier>` events (added 2026-12-28) split Free Play starts
 the same way ranked wins are already split: 36/60/90 ×
 easy/medium/hard/expert. They fire beside `play` on the first move
 of a new board, including shared-board plays at their size and
