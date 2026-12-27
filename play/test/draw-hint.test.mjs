@@ -429,6 +429,15 @@ function assertLongPressFlags(label, src) {
     /function doRestart\(\) \{[\s\S]{0,1600}cancelCellLongPress\(\)/.test(src));
   check(label + " switching to draw cancels long-press",
     /btn-input-draw[\s\S]{0,160}cancelCellLongPress/.test(src));
+  // 27 Dec 2026: no experimental checkbox, Tap/Draw menu-only.
+  check(label + " no experimental draw checkbox",
+    !src.includes('id="chk-draw"') && !src.includes("drawToggleLabel"));
+  check(label + " Tap/Draw are menu rows, no HUD segmented row",
+    src.includes('id="btn-input-tap" role="menuitemradio"') &&
+    src.includes('id="btn-input-draw" role="menuitemradio"') &&
+    !src.includes('id="draw-mode-row"'));
+  check(label + " plain menu button, no pill label",
+    src.includes("#menu-label { display: none; }"));
 }
 
 // ---- site production drawExtend / drawCommit ----
