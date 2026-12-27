@@ -44,7 +44,10 @@ check("version map", core.dailyVersionForDay(0) === 1 && core.dailyVersionForDay
 const baseline = new Map();
 for (let d = 0; d <= 61; d++) baseline.set(d, fingerprint(core.generateDaily(d)));
 for (const d of [793, 800]) baseline.set(d, fingerprint(core.generateDaily(d)));
-check("no pool: day 62 derives (pre-pool behaviour)", !!core.generateDaily(62));
+// A pool day has no second board: without a verified pool the
+// core refuses it rather than deriving a substitute under a v3
+// code (21 Dec 2026; this check used to pin the derivation).
+check("no pool: pool days refuse, never derive", core.generateDaily(62) === null && core.generateDaily(400) === null && core.generateDaily(792) === null);
 
 // ---- Load the pool: structural validation accepts the real file ----
 check("setDailyPool accepts the shipped pool", core.setDailyPool(pool) === true);

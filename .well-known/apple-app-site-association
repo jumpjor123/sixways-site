@@ -1,11 +1,21 @@
 {
   "applinks": {
-    "apps": [],
     "details": [
       {
         "appID": "D5KL6T8AV3.com.sixways.app",
-        "paths": [
-          "/play/*"
+        "appIDs": [
+          "D5KL6T8AV3.com.sixways.app"
+        ],
+        "components": [
+          {
+            "/": "/play"
+          },
+          {
+            "/": "/play/"
+          },
+          {
+            "/": "/play/*"
+          }
         ]
       }
     ]

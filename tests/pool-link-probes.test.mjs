@@ -5,10 +5,9 @@ import { core, fingerprint } from "./helpers/puzzle.mjs";
 import { repoPath } from "./helpers/repo.mjs";
 import { slicePlaySource, runInPlayContext } from "./helpers/play-page.mjs";
 
-// Main-era equivalents of the held schema-2 (#10 / PR #16) probes.
-// Those probes called freePoolRecordForCode / freeBoardCode / poolId /
-// dealDiff, which do not exist on main. The behaviors live in
-// openLinkBoard, intakeLink, and currentBoardCode.
+// Page-level probes for pool links. Schema 2 moved identity minting
+// and lookup into freeBoardCode / freePoolRecordForCode; the page
+// still owns openLinkBoard, intakeLink, and currentBoardCode.
 
 const sessionSrc = slicePlaySource("var FREE_SESSION_KEY", "/* ---------- Timer helpers ---------- */");
 const materializeSrc = slicePlaySource("function materializePuzzle", "function commitPuzzle");
@@ -34,10 +33,10 @@ function findV4Side4() {
 
 function findV2OriginMismatch() {
   const rec = pool.boards.find((b) =>
-    b.version === 2 && b.side === 4 && b.originDiff && b.originDiff !== b.diff
+    b.version === 2 && b.side === 4 && b.originDiff && b.originDiff !== b.dealDiff
   );
-  assert.ok(rec, "shipped pool carries a side-4 v2 record whose played diff differs from originDiff");
-  assert.notEqual(rec.originDiff, rec.diff);
+  assert.ok(rec, "shipped pool carries a side-4 v2 record whose dealt label differs from originDiff");
+  assert.notEqual(rec.originDiff, rec.dealDiff);
   return rec;
 }
 
@@ -85,9 +84,9 @@ function bootProbe() {
   };
   const outgoing = { sentinel: true, side: 4, diff: "easy" };
 
-  function freePoolRecord(cell, index) {
+  function freePoolRecordForCode(dec) {
     capture.poolCalls++;
-    return core.freePoolRecord(cell, index);
+    return core.freePoolRecordForCode(dec);
   }
 
   const ctx = runInPlayContext(
@@ -136,7 +135,8 @@ function bootProbe() {
       conflictBaseline: false,
       msgToken: 0,
       freePoolSettledPromise: Promise.resolve(),
-      freePoolRecord,
+      freePoolRecordForCode,
+      freeBoardCode: core.freeBoardCode,
       boardFromFreePoolRecord: core.boardFromFreePoolRecord,
       generateSeeded: core.generateSeeded,
       generateSeededV2: core.generateSeededV2,
@@ -153,6 +153,7 @@ function bootProbe() {
       saveDailyProgress() {},
       newDailyGame() {},
       bankStoredFreeSession() { return false; },
+      restoreBankedGame() { return false; },
       commitPuzzle(puzzle) {
         capture.committed = puzzle;
         capture.commitCount++;
@@ -181,7 +182,7 @@ async function settle(harness) {
   await Promise.resolve();
 }
 
-describe("pool link probes (main equivalents of held #16)", () => {
+describe("pool link probes", () => {
   it("a v4 code aimed at a seeded index opens nothing; a real v4 record commits", async () => {
     const v2 = findV2Side4();
     const forged = core.encodeBoardCode({
@@ -202,9 +203,8 @@ describe("pool link probes (main equivalents of held #16)", () => {
     assert.ok(miss.capture.poolCalls >= 1, "v4 open consults the pool");
 
     const v4 = findV4Side4();
-    const real = core.encodeBoardCode({
-      mode: "free", side: v4.side, diffKey: v4.diff, poolIndex: v4.index, version: 4
-    });
+    const real = core.encodeBoardCode({ mode: "free", side: v4.side, diffKey: v4.diff, poolIndex: v4.index, version: 4 });
+    assert.equal(core.freeBoardCode(core.boardFromFreePoolRecord(v4)), real);
     const realDec = core.decodeBoardCode(real);
     const hit = bootProbe();
     hit.ctx.openLinkBoard(realDec);
@@ -216,6 +216,8 @@ describe("pool link probes (main equivalents of held #16)", () => {
       fingerprint(hit.capture.committed),
       fingerprint(core.boardFromFreePoolRecord(v4))
     );
+    assert.equal(hit.capture.committed.diff, v4.dealDiff);
+    assert.equal(hit.capture.committed.poolId, v4.id);
   });
 
   it("a v1 code never resolves through the pool, even on a seed collision", async () => {
@@ -280,26 +282,26 @@ describe("pool link probes (main equivalents of held #16)", () => {
     await settle(ok);
     assert.equal(ok.capture.commitCount, 1, "positive control: a valid v2 link commits");
     assert.equal(ok.capture.failed, 0);
+    assert.equal(ok.capture.committed.diff, v2.dealDiff);
+    assert.equal(ok.capture.committed.poolId, v2.id);
   });
 
   it("a restored session still mints its identity code", () => {
-    // Main sessions carry no poolId. This is the main-era form of the
-    // schema-2 identity probe; #10 must re-probe poolId identity
-    // before that branch merges.
-
     const v4 = findV4Side4();
     const v4Board = core.boardFromFreePoolRecord(v4);
-    const v4Code = core.encodeBoardCode({
-      mode: "free", side: v4.side, diffKey: v4.diff, poolIndex: v4.index, version: 4
-    });
+    const v4Code = core.encodeBoardCode({ mode: "free", side: v4.side, diffKey: v4.diff, poolIndex: v4.index, version: 4 });
     const v4h = bootProbe();
     v4h.ctx.G = v4Board;
     v4h.ctx.saveFreeProgress();
     const v4raw = v4h.store.get("sixways.free.session");
     assert.ok(v4raw);
+    const saved = JSON.parse(v4raw);
+    assert.equal(saved.puzzle.poolId, v4.id);
+    assert.equal(saved.puzzle.poolCell, v4.cell);
     const v4restore = bootProbe();
     v4restore.store.set("sixways.free.session", v4raw);
     assert.equal(v4restore.ctx.restoreFreeSession(), true);
+    assert.equal(v4restore.ctx.G.poolId, v4.id);
     const mintedV4 = v4restore.ctx.currentBoardCode();
     assert.equal(mintedV4, v4Code);
     const mintedV4Dec = core.decodeBoardCode(mintedV4);
@@ -308,7 +310,7 @@ describe("pool link probes (main equivalents of held #16)", () => {
 
     const seeded = findV2OriginMismatch();
     const seededBoard = core.boardFromFreePoolRecord(seeded);
-    assert.equal(seededBoard.diff, seeded.diff);
+    assert.equal(seededBoard.diff, seeded.dealDiff);
     assert.equal(seededBoard.seedDiff, seeded.originDiff);
     const originCode = core.encodeBoardCode({
       mode: "free",
@@ -320,7 +322,7 @@ describe("pool link probes (main equivalents of held #16)", () => {
     const playedCode = core.encodeBoardCode({
       mode: "free",
       side: seeded.side,
-      diffKey: seeded.diff,
+      diffKey: seeded.dealDiff,
       seed32: seeded.seed32,
       version: 2
     });
@@ -333,6 +335,7 @@ describe("pool link probes (main equivalents of held #16)", () => {
     const srestore = bootProbe();
     srestore.store.set("sixways.free.session", sraw);
     assert.equal(srestore.ctx.restoreFreeSession(), true);
+    assert.equal(srestore.ctx.G.poolId, seeded.id);
     const mintedSeeded = srestore.ctx.currentBoardCode();
     assert.equal(mintedSeeded, originCode);
     assert.notEqual(mintedSeeded, playedCode);
