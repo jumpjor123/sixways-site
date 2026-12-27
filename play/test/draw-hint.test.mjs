@@ -440,8 +440,209 @@ function assertLongPressFlags(label, src) {
     src.includes("#menu-label { display: none; }"));
 }
 
+function assertTileSwap(label, src) {
+  const actionsBlock = sliceSource(src, '<div class="actions">', '<div class="coach invite"');
+  check(label + " no #btn-clearall inside .actions",
+    !actionsBlock.includes('id="btn-clearall"'));
+  const iUndo = actionsBlock.indexOf('id="btn-undo"');
+  const iErase = actionsBlock.indexOf('id="btn-erase"');
+  const iHint = actionsBlock.indexOf('id="btn-hint"');
+  const iRev = actionsBlock.indexOf('id="btn-reverse"');
+  check(label + " action order is undo, erase, hint, reverse",
+    iUndo >= 0 && iUndo < iErase && iErase < iHint && iHint < iRev,
+    `undo=${iUndo} erase=${iErase} hint=${iHint} rev=${iRev}`);
+  check(label + " #btn-reverse has reverse class and #lbl-reverse",
+    actionsBlock.includes('class="action-btn reverse" id="btn-reverse"') &&
+    actionsBlock.includes('id="lbl-reverse">⇄ 1 → 36</span>') &&
+    actionsBlock.includes("<svg"));
+
+  const menuBlock = sliceSource(src, '<div class="menu" id="menu"', '<button type="button" class="menu-row" id="btn-info"');
+  const iGroup = menuBlock.indexOf('id="input-mode-group"');
+  const iClearMenu = menuBlock.indexOf('id="btn-clearall"');
+  const iNew = menuBlock.indexOf('id="btn-new"');
+  check(label + " menu contains #btn-clearall after #input-mode-group and before #btn-new",
+    iGroup >= 0 && iClearMenu > iGroup && iClearMenu < iNew,
+    `group=${iGroup} clear=${iClearMenu} new=${iNew}`);
+  check(label + " menu #btn-clearall is menuitem with #lbl-clearall and no #lbl-clearall-short",
+    menuBlock.includes('id="btn-clearall" role="menuitem"') &&
+    menuBlock.includes('id="lbl-clearall"') &&
+    !menuBlock.includes('id="lbl-clearall-short"'));
+  check(label + " applyLanguage has no lbl-clearall-short reference",
+    !src.includes('lbl-clearall-short'));
+  check(label + " CSS hides .action-btn[hidden] and tints .action-btn.reverse.on",
+    src.includes(".action-btn[hidden] { display: none; }") &&
+    src.includes(".action-btn.reverse.on:not(:disabled) { color: var(--teal); }"));
+
+  // Reverse toggle extracted and wired to both #btn-dir and #btn-reverse
+  const dirSrc = sliceSource(src, "function toggleDirection()", 'document.getElementById("btn-next-num")');
+  check(label + " both #btn-dir and #btn-reverse bind toggleDirection",
+    dirSrc.includes('getElementById("btn-dir").addEventListener("click", toggleDirection)') &&
+    dirSrc.includes('getElementById("btn-reverse").addEventListener("click", toggleDirection)'));
+  {
+    const els = new Map();
+    const store = new Map();
+    const toasts = [];
+    let refreshes = 0, dailySaves = 0;
+    const ctx = runInPlayContext(
+      playBackwardSrc(src) + "\n" + dirSrc,
+      {
+        G: { N: 36 },
+        guideActive: false,
+        mode: "free",
+        genNoteState: { daily: false },
+        document: {
+          getElementById(id) {
+            if (!els.has(id)) els.set(id, { handlers: {}, addEventListener(ev, fn) { this.handlers[ev] = fn; } });
+            return els.get(id);
+          }
+        },
+        refresh() { refreshes++; },
+        saveDailyProgress() { dailySaves++; },
+        lsGet(k) { return store.get(k) || null; },
+        lsSet(k, v) { store.set(k, v); },
+        showToast(k) { toasts.push(k); }
+      }
+    );
+    ctx.document.getElementById("btn-reverse").handlers.click();
+    check(label + " #btn-reverse click flips direction backward and shows dirToast once",
+      ctx.workBackward === true && refreshes === 1 && dailySaves === 1 && toasts.join(",") === "dirToast");
+    ctx.document.getElementById("btn-dir").handlers.click();
+    check(label + " #btn-dir click flips direction back forward",
+      ctx.workBackward === false && refreshes === 2 && toasts.length === 1);
+    ctx.guideActive = true;
+    ctx.toggleDirection();
+    check(label + " toggleDirection is guarded while guideActive",
+      ctx.workBackward === false && refreshes === 2);
+  }
+
+  // syncChrome updates #btn-reverse alongside #btn-dir
+  const syncDirSrc = sliceSource(src, 'var btnDir = document.getElementById("btn-dir");', "if (rangePillsFor !== G.N)");
+  {
+    function makeEl() {
+      const classes = new Set();
+      const attrs = {};
+      return {
+        hidden: false,
+        disabled: false,
+        textContent: "",
+        attrs,
+        classList: {
+          toggle(name, force) { if (force) classes.add(name); else classes.delete(name); },
+          contains(name) { return classes.has(name); }
+        },
+        setAttribute(k, v) { attrs[k] = v; }
+      };
+    }
+    const btnDir = makeEl(), btnRev = makeEl(), lblRev = makeEl();
+    const map = { "btn-dir": btnDir, "btn-reverse": btnRev, "lbl-reverse": lblRev };
+    runInPlayContext(
+      playBackwardSrc(src) + "\n" + syncDirSrc,
+      {
+        G: { N: 36 },
+        guideActive: false,
+        won: false,
+        workBackward: false,
+        document: { getElementById(id) { return map[id] || null; } },
+        t(key, vars) { return key + ":" + (vars && vars.n); }
+      }
+    );
+    check(label + " syncChrome forward state for #btn-reverse",
+      btnRev.hidden === false && btnRev.disabled === false &&
+      lblRev.textContent === "⇄ 1 → 36" && !btnRev.classList.contains("on") &&
+      btnRev.attrs["aria-label"] === btnDir.attrs["aria-label"]);
+
+    runInPlayContext(
+      playBackwardSrc(src) + "\nworkBackward = true;\n" + syncDirSrc,
+      {
+        G: { N: 36 },
+        guideActive: false,
+        won: true,
+        workBackward: true,
+        document: { getElementById(id) { return map[id] || null; } },
+        t(key, vars) { return key + ":" + (vars && vars.n); }
+      }
+    );
+    check(label + " syncChrome backward+won state for #btn-reverse",
+      btnRev.hidden === false && btnRev.disabled === true &&
+      lblRev.textContent === "⇄ 36 → 1" && btnRev.classList.contains("on") &&
+      btnRev.attrs["aria-label"] === "dirBackwardAria:36");
+
+    runInPlayContext(
+      playBackwardSrc(src) + "\nworkBackward = true;\n" + syncDirSrc,
+      {
+        G: { N: 36 },
+        guideActive: true,
+        won: false,
+        workBackward: true,
+        document: { getElementById(id) { return map[id] || null; } },
+        t(key, vars) { return key + ":" + (vars && vars.n); }
+      }
+    );
+    check(label + " syncChrome hides #btn-reverse during guided starter",
+      btnRev.hidden === true && btnDir.hidden === true);
+  }
+
+  // Clear-all menu click closes menu then clears, and is undoable (snapshot taken before clearing)
+  check(label + " #btn-clearall listener closes menu then calls clearAllPlaced",
+    /document\.getElementById\("btn-clearall"\)\.addEventListener\("click", function \(\) \{\s*closeMenu\(\);\s*clearAllPlaced\(\);\s*\}\);/.test(src));
+  {
+    const clearSrc = sliceSource(src, "function clearAllPlaced()", "var cellLongPressWindowBound");
+    const snapshots = [];
+    const msgs = [];
+    let refreshed = 0, saved = 0;
+    const placed = new Map([[2, 5], [3, 6]]);
+    const placedByNum = new Map([[5, 2], [6, 3]]);
+    const ctx = runInPlayContext(clearSrc + "\nclearAllPlaced();", {
+      G: { N: 36 },
+      won: false,
+      placed,
+      placedByNum,
+      armedCell: 2,
+      pendingReplaceNum: 4,
+      selectedNum: 5,
+      selectedCell: 2,
+      clearHintRing() {},
+      snapshot(arg) { snapshots.push({ arg, entries: [...placed.entries()] }); },
+      firstUnplacedNum() { return 1; },
+      setMsg(k) { msgs.push(k); },
+      refresh() { refreshed++; },
+      saveDailyProgress() { saved++; }
+    });
+    check(label + " clearAllPlaced empties placed, takes undo snapshot, refreshes",
+      ctx.placed.size === 0 && ctx.placedByNum.size === 0 &&
+      snapshots.length === 1 && snapshots[0].arg === null &&
+      snapshots[0].entries.length === 2 &&
+      msgs.join(",") === "msgCleared" && refreshed === 1 && saved === 1);
+  }
+
+  // Howto copy mentions Reverse and Clear All in ⋯ menu (EN + FR)
+  const howtoT = extractQuoted(src, "howtoC5T");
+  const howtoP = extractQuoted(src, "howtoC5P");
+  check(label + " howtoC5T EN+FR updated for Reverse",
+    howtoT.length === 2 && howtoT[0].includes("Reverse") && howtoT[1].includes("Inverser"));
+  check(label + " howtoC5P EN+FR mention ⋯ menu for Clear All / Tout effacer",
+    howtoP.length === 2 &&
+    howtoP[0].includes("Reverse") && howtoP[0].includes("Clear All") && howtoP[0].includes("⋯ menu") &&
+    howtoP[1].includes("Inverser") && howtoP[1].includes("Tout effacer") && howtoP[1].includes("menu ⋯"));
+}
+
 // ---- site production drawExtend / drawCommit ----
 assertDrawExtend("site", html);
+assertTileSwap("site", html);
+// Sheet bottom clearance (Android gesture bar, 2026-12-27): fixed
+// backdrop pads by the bottom inset, sheet capped by padded backdrop,
+// body can shrink/scroll, foot pinned — Start Puzzle never clipped.
+check("clear-all menu row disabled when won/empty, styled disabled",
+  html.includes('document.getElementById("btn-clearall").disabled = won || placed.size === 0;') &&
+  html.includes(".menu-row:disabled"));
+check("sheet backdrop clears bottom safe-area inset",
+  /\.backdrop \{[^}]*padding-bottom: max\(env\(safe-area-inset-bottom/.test(html) &&
+  html.includes("var(--safe-area-inset-bottom, 0px)"));
+check("sheet max-height capped by padded backdrop",
+  html.includes("max-height: min(88dvh, 100%)"));
+check("sheet body shrinks and scrolls, head/foot pinned",
+  html.includes(".sheet-head, .sheet-foot { flex: none; }") &&
+  /\.sheet-body \{[^}]*min-height: 0/.test(html));
 {
   const ctx = bootDraw(html, { givens: [[0, 28], [7, 21]] });
   const st = stroke(ctx, { anchorNum: 28, dir: -1, startCell: 0 });
