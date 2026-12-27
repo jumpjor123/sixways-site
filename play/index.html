@@ -1345,6 +1345,41 @@ text.cellnum.bad { fill: var(--error); }
 #draw-lens .lens-next { font-weight: 700; color: var(--accent, #B44A0A); }
 text.trailnum { fill: var(--accent, #B44A0A); font-weight: 700; pointer-events: none; }
 circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; pointer-events: none; }
+
+/* Home screen (Android shell only; web stays board-first).
+   The overlay is inert unless window.SIXWAYS_HOME_SCREEN is set
+   by the Android patch before boot. Glass pill/card language
+   matches the revised chrome. */
+#home-screen { position: fixed; inset: 0; z-index: 55; display: none; flex-direction: column; background: var(--canvas); color: var(--ink); }
+#home-screen.show { display: flex; }
+/* Android: home cards route mode; no Free Play/Daily toggle.
+   Web (no home shell) keeps the centred toggle board-first. */
+body.home-shell .mode-switch { display: none; }
+.home-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.home-inner { max-width: 560px; margin: 0 auto; padding: 36px 20px 16px; text-align: center; }
+.home-logo { width: 96px; height: 96px; border-radius: 22px; box-shadow: var(--glass-shadow, 0 8px 24px rgba(0,0,0,.18)); }
+.home-title { font-size: 34px; font-weight: 800; margin: 12px 0 0; letter-spacing: -.02em; }
+.home-tagline { color: var(--ink-soft); margin: 4px 0 0; font-size: 15px; }
+.home-cards { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; text-align: left; }
+.home-card { width: 100%; text-align: left; border-radius: 18px; padding: 16px; cursor: pointer;
+  background: var(--glass, var(--surface)); border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  color: var(--ink); font: inherit; min-height: 44px; }
+.home-card.primary { background: #0E636B; color: #fff; border-color: transparent; }
+.home-card .hc-title { display: block; font-size: 17px; font-weight: 700; }
+.home-card .hc-sub { display: block; font-size: 14px; opacity: .85; margin-top: 3px; line-height: 1.4; }
+.home-glance { color: var(--ink-soft); font-size: 13px; font-weight: 600; margin-top: 14px; }
+.home-howto { background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 700;
+  min-height: 44px; width: 100%; margin-top: 10px; cursor: pointer; }
+.home-footer { display: flex; justify-content: space-between; gap: 12px; padding: 4px 20px calc(4px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border); max-width: 560px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+.home-footer button { background: none; border: 0; color: var(--ink-soft); font: inherit; font-size: 13px;
+  font-weight: 600; min-height: 44px; cursor: pointer; padding: 0 4px; }
+.bests-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bests-table th, .bests-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+.bests-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.home-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 2px; border-bottom: 1px solid var(--border); font-size: 15px; min-height: 44px; }
 </style>
   <link rel="stylesheet" href="web-landscape.css">
 </head>
@@ -1590,6 +1625,45 @@ circle.trailring { fill: none; stroke: var(--accent, #B44A0A); stroke-width: 2; 
         <button type="button" class="btn secondary" data-close id="btn-keep-playing">Keep Playing</button>
         <button type="button" class="btn destructive" id="btn-restart-confirm">Restart</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<div id="home-screen" role="dialog" aria-modal="true" aria-labelledby="home-title">
+  <div class="home-scroll"><div class="home-inner">
+    <img class="home-logo" id="home-logo" alt="">
+    <h1 class="home-title" id="home-title">Sixways</h1>
+    <p class="home-tagline" id="home-tagline">Build one unbroken number path</p>
+    <div class="home-cards">
+      <button type="button" class="home-card primary" id="home-primary"><span class="hc-title" id="home-primary-title"></span><span class="hc-sub" id="home-primary-sub"></span></button>
+      <button type="button" class="home-card" id="home-new"><span class="hc-title" id="home-new-title">New Puzzle</span><span class="hc-sub" id="home-new-sub"></span></button>
+      <button type="button" class="home-card" id="home-daily"><span class="hc-title" id="home-daily-title">Daily Race</span><span class="hc-sub" id="home-daily-sub"></span></button>
+    </div>
+    <p class="home-glance" id="home-glance" hidden></p>
+    <button type="button" class="home-howto" id="home-howto">How to play</button>
+  </div></div>
+  <div class="home-footer">
+    <button type="button" id="home-scores">Your Bests &amp; Achievements</button>
+    <button type="button" id="home-settings">Settings</button>
+  </div>
+</div>
+<div class="backdrop" id="modal-bests">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bests-title">
+    <div class="sheet-head"><span style="width:36px"></span><h2 id="bests-title">Your Bests &amp; Achievements</h2>
+      <button type="button" class="sheet-close" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body" id="bests-body"></div>
+  </div>
+</div>
+<div class="backdrop" id="modal-home-settings">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="home-settings-title">
+    <div class="sheet-head"><span style="width:36px"></span><h2 id="home-settings-title">Settings</h2>
+      <button type="button" class="sheet-close" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <label class="home-settings-row"><span id="home-lbl-mistakes">Show Mistakes</span><input type="checkbox" id="home-chk-errors" checked></label>
+      <label class="home-settings-row"><span id="home-lbl-sound">Sound</span><input type="checkbox" id="home-chk-sound" checked></label>
+      <div class="home-settings-row"><span id="home-lbl-lang">Language</span>
+        <span><button type="button" class="btn secondary" id="home-lang-en">English</button>
+        <button type="button" class="btn secondary" id="home-lang-fr">Français</button></span></div>
     </div>
   </div>
 </div>
@@ -2038,6 +2112,20 @@ var STR = {
     "viewBoard": "View board",
     "winSummaryAria": "Show win summary",
     "newPuzzle": "New Puzzle",
+    "homeTagline": "Build one unbroken number path",
+    "homeContinue": "Continue",
+    "homeContinueSub": "{size} · {diff} — {placed} of {total} placed",
+    "homeNewSub": "36 free · 60 & 90 with the unlock",
+    "homeNewSubUnlocked": "Every size, every difficulty",
+    "homeFirstPuzzle": "Your First Puzzle",
+    "homeFirstSub": "A guided first puzzle — learn the one rule as you play",
+    "homeScores": "Your Bests & Achievements",
+    "homeSettings": "Settings",
+    "homeDailyDone": "Done — ⏱ {time} · Score {score}.",
+    "homeBestsEmpty": "Finish a puzzle and your best score and time will live here.",
+    "homeBestScore": "Best score",
+    "homeBestTime": "Best time",
+    "homeLanguage": "Language",
     "changeSize": "Change Size",
     "playAgain": "Play Again",
     "undo": "Undo",
@@ -2282,6 +2370,20 @@ var STR = {
     "viewBoard": "Voir le plateau",
     "winSummaryAria": "Afficher le résumé de victoire",
     "newPuzzle": "Nouveau puzzle",
+    "homeTagline": "Construis un chemin de nombres sans interruption",
+    "homeContinue": "Continuer",
+    "homeContinueSub": "{size} · {diff} — progression : {placed} sur {total}",
+    "homeNewSub": "Grille de 36 gratuite · 60 et 90 avec le déblocage",
+    "homeNewSubUnlocked": "Toutes les tailles, toutes les difficultés",
+    "homeFirstPuzzle": "Ton premier puzzle",
+    "homeFirstSub": "Un premier puzzle guidé — apprends la règle en jouant",
+    "homeScores": "Tes records et succès",
+    "homeSettings": "Réglages",
+    "homeDailyDone": "Terminé — ⏱ {time} · Score {score}.",
+    "homeBestsEmpty": "Termine un puzzle et tes records vivront ici.",
+    "homeBestScore": "Meilleur score",
+    "homeBestTime": "Meilleur temps",
+    "homeLanguage": "Langue",
     "changeSize": "Changer de taille",
     "playAgain": "Rejouer",
     "undo": "Annuler",
@@ -5437,7 +5539,9 @@ window.SixwaysOpenLink = function (url) {
     if (!m) return false;
     var raw = m[1];
     try { raw = decodeURIComponent(raw); } catch (e) { /* keep raw */ }
-    return intakeLink(raw, false);
+    var accepted = intakeLink(raw, false);
+    if (accepted) hideHome(false); // deep link bypasses home
+    return accepted;
   } catch (e) { return false; }
 };
 
@@ -5922,7 +6026,7 @@ function closeModal() {
 document.querySelectorAll("[data-close]").forEach(function (b) {
   b.addEventListener("click", closeModal);
 });
-["modal-settings", "modal-howto", "modal-restart"].forEach(function (id) {
+["modal-settings", "modal-howto", "modal-restart", "modal-bests", "modal-home-settings"].forEach(function (id) {
   document.getElementById(id).addEventListener("click", function (e) {
     if (e.target === e.currentTarget) closeModal();
   });
@@ -6464,7 +6568,7 @@ document.getElementById("btn-tutorial").addEventListener("click", function () {
    completed puzzle on record — a returning player who never
    stored a choice is not a first-timer. The menu's Tutorial
    entry stays as the permanent door in. */
-if (!tutorialChoice && lsGet("sixways.invite.shown") !== "1" && !hasCompletedPuzzle()) {
+if (!window.SIXWAYS_HOME_SCREEN && !tutorialChoice && lsGet("sixways.invite.shown") !== "1" && !hasCompletedPuzzle()) {
   lsSet("sixways.invite.shown", "1");
   document.getElementById("tutorial-invite").classList.add("show");
 }
@@ -7784,17 +7888,183 @@ if (window.MutationObserver) {
   });
 }
 
+
+/* ---------- Home screen (Android shell only) ----------
+   Web stays board-first: every entry point below is gated on
+   window.SIXWAYS_HOME_SCREEN, set only by the Android patch.
+   Mirrors iOS StartPageView/StartPagePolicy: primary card by
+   real state (Continue > Your First Puzzle > New Puzzle),
+   Daily Race card with full date, glance line, How to play,
+   Bests | Settings footer. Clock banks while home is front. */
+var homeOpen = false, homeClockWasRunning = false, homePrimaryAction = "new";
+function homeEnabled() { return !!window.SIXWAYS_HOME_SCREEN; }
+if (homeEnabled()) document.body.classList.add("home-shell");
+function homeInProgress() {
+  return mode === "free" && !!G && !won &&
+    (placed.size > 0 || hintsUsed > 0);
+}
+function homeRender() {
+  if (!homeEnabled()) return;
+  var brand = document.querySelector(".brand img");
+  if (brand) document.getElementById("home-logo").src = brand.src;
+  document.getElementById("home-tagline").textContent = t("homeTagline");
+  var unlocked = !!window.SixwaysUnlocked;
+  var newSub = t(unlocked ? "homeNewSubUnlocked" : "homeNewSub");
+  var title, sub;
+  if (homeInProgress()) {
+    homePrimaryAction = "continue";
+    var filled = 0; G.cells.forEach(function (c) { if (valueAt(c.id)) filled++; });
+    title = t("homeContinue");
+    sub = t("homeContinueSub", { size: G.N, diff: t("diff." + G.diff), placed: filled, total: G.N });
+  } else if (!hasCompletedPuzzle() && lsGet("sixways.guide.done") !== "1" &&
+             tutorialChoice !== "off") {
+    homePrimaryAction = "first";
+    title = t("homeFirstPuzzle"); sub = t("homeFirstSub");
+  } else {
+    homePrimaryAction = "new";
+    title = t("newPuzzle"); sub = newSub;
+  }
+  document.getElementById("home-primary-title").textContent = title;
+  document.getElementById("home-primary-sub").textContent = sub;
+  document.getElementById("home-new").hidden = homePrimaryAction === "new";
+  document.getElementById("home-new-title").textContent = t("newPuzzle");
+  document.getElementById("home-new-sub").textContent = newSub;
+  document.getElementById("home-daily-title").textContent = t("modeDaily");
+  var today = dayNumberFor(new Date());
+  var d = new Date(2026, 11, 1); d.setDate(d.getDate() + today);
+  document.getElementById("home-daily-sub").textContent =
+    new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-US",
+      { weekday: "long", month: "long", day: "numeric" }).format(d);
+  var hist = loadDailyHistory(), glance = "";
+  var done = hist && hist.results ? hist.results[today] : null;
+  if (done) glance = t("homeDailyDone", { time: fmtTime(done.elapsed * 1000), score: done.score });
+  else if (hist && effectiveStreak(hist, today) >= 2)
+    glance = "🔥 " + t("shareStreak", { streak: effectiveStreak(hist, today) });
+  var g = document.getElementById("home-glance");
+  g.textContent = glance; g.hidden = !glance;
+  document.getElementById("home-howto").textContent = t("howto");
+  document.getElementById("home-scores").textContent = t("homeScores");
+  document.getElementById("home-settings").textContent = t("homeSettings");
+  document.getElementById("bests-title").textContent = t("homeScores");
+  document.getElementById("home-settings-title").textContent = t("homeSettings");
+  document.getElementById("home-lbl-mistakes").textContent = t("showMistakes");
+  document.getElementById("home-lbl-lang").textContent = t("homeLanguage");
+  document.getElementById("home-lbl-sound").textContent = t("soundLabel");
+  document.querySelectorAll("#modal-bests .sheet-close, #modal-home-settings .sheet-close")
+    .forEach(function (b) { b.setAttribute("aria-label", t("close")); });
+  document.getElementById("home-lang-en").setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+  document.getElementById("home-lang-fr").setAttribute("aria-pressed", lang === "fr" ? "true" : "false");
+}
+function showHome() {
+  if (!homeEnabled() || homeOpen) return;
+  homeRender();
+  homeClockWasRunning = startedAt !== null;
+  if (homeClockWasRunning) freezeTimer();
+  if (mode === "daily") { if (genNoteState.daily) saveDailyProgress(); }
+  else if (G) saveFreeProgress();
+  homeOpen = true;
+  document.getElementById("home-screen").classList.add("show");
+  document.getElementById("home-primary").focus();
+}
+function hideHome(resumeClock) {
+  if (!homeOpen) return;
+  homeOpen = false;
+  document.getElementById("home-screen").classList.remove("show");
+  if (resumeClock && homeClockWasRunning && !won) ensureTimerRunning();
+  homeClockWasRunning = false;
+}
+function homeGo(action) {
+  var wasRunning = homeClockWasRunning;
+  hideHome(false);
+  homeClockWasRunning = wasRunning;
+  if (action === "continue") {
+    if (mode !== "free") setMode("free"); else if (!won) ensureTimerRunning();
+  } else if (action === "first") {
+    try { localStorage.setItem("sixways-tutorial", "on"); } catch (e) {}
+    coachOn = true; hideTutorialInvite(); startGuidedStarter();
+  } else if (action === "new") {
+    if (mode !== "free") setMode("free");
+    openSettings();
+  } else if (action === "daily") {
+    /* Re-entry without restart: already on today's Daily means
+       just uncover it; setMode would no-op, startDaily would
+       re-deal. Only a mode switch starts the race. */
+    if (mode === "daily" && dailyDay === dayNumberFor(new Date())) {
+      if (genNoteState.kind === "genHiccupDaily") newDailyGame(dailyDay);
+      else if (!won && (homeClockWasRunning || placed.size > 0 || elapsedAccum > 0))
+        ensureTimerRunning();
+    } else if (mode === "daily") startDaily();
+    else setMode("daily");
+  }
+}
+document.getElementById("home-primary").addEventListener("click", function () { homeGo(homePrimaryAction); });
+document.getElementById("home-new").addEventListener("click", function () { homeGo("new"); });
+document.getElementById("home-daily").addEventListener("click", function () { homeGo("daily"); });
+document.getElementById("home-howto").addEventListener("click", function () { openModal("modal-howto"); });
+document.getElementById("home-scores").addEventListener("click", function () {
+  var rows = "", any = false;
+  [36, 60, 90].forEach(function (n) {
+    ["easy", "medium", "hard", "expert"].forEach(function (diff) {
+      var bs = bestScore(n, diff), bt = bestTime(n, diff);
+      if (bs === null && bt === null) return;
+      any = true;
+      rows += "<tr><td>" + n + " · " + t("diff." + diff) + "</td><td class=\"num\">" +
+        (bs === null ? "—" : bs) + "</td><td class=\"num\">" +
+        (bt === null ? "—" : fmtTime(bt * 1000)) + "</td></tr>";
+    });
+  });
+  document.getElementById("bests-body").innerHTML = any
+    ? "<table class=\"bests-table\"><tr><th></th><th>" + t("homeBestScore") +
+      "</th><th>" + t("homeBestTime") + "</th></tr>" + rows + "</table>"
+    : "<p class=\"confirm-text\">" + t("homeBestsEmpty") + "</p>";
+  openModal("modal-bests");
+});
+document.getElementById("home-settings").addEventListener("click", function () {
+  document.getElementById("home-chk-errors").checked =
+    document.getElementById("chk-errors").checked;
+  document.getElementById("home-chk-sound").checked =
+    document.getElementById("chk-sound").checked;
+  openModal("modal-home-settings");
+});
+document.getElementById("home-chk-errors").addEventListener("change", function (ev) {
+  var m = document.getElementById("chk-errors");
+  m.checked = ev.target.checked;
+  m.dispatchEvent(new Event("change"));
+});
+document.getElementById("home-chk-sound").addEventListener("change", function (ev) {
+  var m = document.getElementById("chk-sound");
+  m.checked = ev.target.checked;
+  m.dispatchEvent(new Event("change"));
+});
+document.getElementById("home-lang-en").addEventListener("click", function () { setLang("en"); homeRender(); });
+document.getElementById("home-lang-fr").addEventListener("click", function () { setLang("fr"); homeRender(); });
+/* Android back: board -> home, home -> exit (Capacitor App
+   plugin when present; history fallback never traps web). */
+window.SixwaysHomeBack = function () {
+  if (!homeEnabled()) return false;
+  if (modalStack.length) { closeModal(); return true; }
+  if (menuOpen) { closeMenu(); return true; }
+  if (dateMenuOpen) { closeDateMenu(); return true; }
+  if (!homeOpen) { showHome(); return true; }
+  return false;
+};
+
 applyLanguage();
 applyZoom();
 /* Share-link intake runs BEFORE any session restore (SPEC §5.4):
    the link is checked before any session writes, an invalid code
    leaves the player's game untouched, and a valid free link banks
    the stored session rather than being overwritten by it. */
+var homeBootLink = /[?&]b=/.test(location.search);
 if (!bootFromLink() && !restoreFreeSession() && !restoreBankedGame()) newGame();
 /* A rejected code (or a plain boot) settles synchronously: end the
    boot-link context now. A link board still generating clears the
    flag when it lands (finish/failLinkOpen, or the daily commit). */
 if (!pendingLinkOpen && pendingDailyLinkDay == null) bootLinkParam = false;
+/* Home is the Android launch surface; a deep/shared link
+   bypasses it straight to its board. */
+if (homeEnabled() && !pendingLinkOpen && pendingDailyLinkDay == null &&
+    !homeBootLink) showHome();
 
 </script>
 <script src="web-landscape.js"></script>
