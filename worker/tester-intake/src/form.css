@@ -1,0 +1,16 @@
+/* Signup form (Phase 2 tester intake) — page-local, injected by
+   scripts/build-page.mjs. Uses the shared styles.css variables. */
+.signup-form { max-width: 520px; }
+.sf-label { display: block; font-weight: 700; margin: 14px 0 6px; }
+.sf-input {
+  width: 100%; box-sizing: border-box; font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 11px 14px;
+}
+.sf-hint { margin: 6px 0 0; font-size: 0.92rem; color: var(--ink-soft); }
+.sf-fieldset { border: none; margin: 0; padding: 0; }
+.sf-fieldset .sf-label { margin-bottom: 2px; }
+.sf-radio { display: inline-block; margin: 4px 16px 4px 0; font-size: 1rem; }
+.sf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+/* Turnstile is invisible (2026-12-09): no widget box, no CSS. */
+.signup-msg { min-height: 1.2em; color: var(--ink-soft); }

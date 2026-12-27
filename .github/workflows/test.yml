@@ -16,4 +16,19 @@ jobs:
           # Node 22 still emits ExperimentalWarning. True Stability-2 sqlite
           # lands in Node 27+ — not yet available as an Actions default.
           node-version: "24"
+      # npm test includes the draw-hint regression suite and the
+      # tester-intake Worker suite (worker/tester-intake/).
       - run: npm test
+
+  # Free-pool integrity is the slow leg (board regeneration), so it
+  # runs as its own parallel job instead of serialising npm test and
+  # the Pages deploy gate. It still gates every PR and main push.
+  free-pool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm run test:free-pool

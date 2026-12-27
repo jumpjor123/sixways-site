@@ -2,16 +2,22 @@
 // regressions for the 27 Dec 2026 web-play defects. Production
 // drawExtend / drawCommit are extracted from play/index.html and
 // run in a stubbed VM — no reimplemented stroke. The same key
-// assertions also run against the Android src page.
+// assertions also run against the Android src page when it is
+// available (SIXWAYS_ANDROID_HTML, or a sibling wt-android checkout).
+// Site CI cannot check out the private Android repo, so there the
+// Android block is skipped loudly and the site assertions still gate.
 // Run: node play/test/draw-hint.test.mjs
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(here, "..", "index.html"), "utf8");
-const androidHtml = readFileSync(join(here, "..", "..", "..", "wt-android", "src", "index.html"), "utf8");
+const androidPath = process.env.SIXWAYS_ANDROID_HTML ||
+  join(here, "..", "..", "..", "wt-android", "src", "index.html");
+const androidHtml = existsSync(androidPath)
+  ? readFileSync(androidPath, "utf8") : null;
 const aasaPath = join(here, "..", "..", ".well-known", "apple-app-site-association");
 
 let passed = 0, failed = 0;
@@ -301,10 +307,15 @@ assertHintCopy("site", html);
 assertLongPressFlags("site", html);
 
 // ---- Android src page: same key assertions ----
-assertDrawExtend("android", androidHtml);
-assertDrawCommitGuard("android", androidHtml);
-assertHintCopy("android", androidHtml);
-assertLongPressFlags("android", androidHtml);
+if (androidHtml) {
+  assertDrawExtend("android", androidHtml);
+  assertDrawCommitGuard("android", androidHtml);
+  assertHintCopy("android", androidHtml);
+  assertLongPressFlags("android", androidHtml);
+} else {
+  console.log("SKIP: Android page not found at " + androidPath +
+    " (private repo; set SIXWAYS_ANDROID_HTML to run parity assertions)");
+}
 
 // ---- AASA ----
 let aasa;
