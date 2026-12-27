@@ -73,6 +73,7 @@ function bootSession(seed = {}) {
         state.commitCount++;
         ctx.G = puzzle;
       },
+      applyAids() {},
       refresh() { state.refreshed++; },
       setMsg(key) { state.msgs.push(key); },
       resumeTimerFrom(ms) { state.resumedFrom = ms; },

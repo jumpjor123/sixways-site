@@ -181,6 +181,8 @@ function bootCommit(src, { givens = [], placed = [] } = {}) {
     snapshot() {},
     showErrors: false,
     conflicts() { return new Set(); },
+    mistakesCharged: 0,
+    shouldChargeDrawStroke(anyPlacedCellInConflict) { return !!anyPlacedCellInConflict; },
     selectedCell: -1,
     ensureTimerRunning() {},
     setMsg() {},

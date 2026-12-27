@@ -380,6 +380,10 @@ function candidateCountFor(board) {
   const ctx = {
     G: board,
     won: false,
+    // Glow is now a Free Play setting; defaults still follow the
+    // committed dealt label, so Easy paints guides and Hard/Expert
+    // start with them off unless the player turns glow on.
+    showGlow: core.defaultAidsForDiff(board.diff).glow,
     cellOfNum(num) {
       if (board.givenByNum.has(num)) return board.givenByNum.get(num);
       return -1;
@@ -406,7 +410,7 @@ test("a dealDiff-only tier change moves label, guides, and par; the v4 code stil
   assert.equal(decoded.poolIndex, p.boards[0].index);
   assert.equal(core.parFor(easyBoard.N, easyBoard.diff), core.PAR_TABLE[36].easy);
   const easyGuides = candidateCountFor(easyBoard);
-  assert.ok(easyGuides.size > 0, "Easy still paints guides from the committed dealt label");
+  assert.ok(easyGuides.size > 0, "Easy still paints guides from the committed dealt label's default");
 
   p.boards[0].dealDiff = "hard";
   assert.equal(core.setFreePool(p), true);
@@ -418,7 +422,7 @@ test("a dealDiff-only tier change moves label, guides, and par; the v4 code stil
   assert.equal(core.freeBoardCode(hardBoard), code);
   assert.equal(core.parFor(hardBoard.N, hardBoard.diff), core.PAR_TABLE[36].hard);
   assert.notEqual(core.PAR_TABLE[36].hard, core.PAR_TABLE[36].easy);
-  assert.equal(candidateCountFor(hardBoard).size, 0, "Hard turns guides off");
+  assert.equal(candidateCountFor(hardBoard).size, 0, "Hard starts with guides off");
   assert.deepEqual(core.freePoolDealableRecords(4, "easy").map((r) => r.id), []);
   assert.deepEqual(core.freePoolDealableRecords(4, "hard").map((r) => r.id), [p.boards[0].id]);
 
@@ -429,11 +433,14 @@ test("a dealDiff-only tier change moves label, guides, and par; the v4 code stil
   assert.equal(expertBoard.diff, "expert");
   assert.equal(core.freeBoardCode(expertBoard), code);
   assert.equal(core.parFor(expertBoard.N, expertBoard.diff), core.PAR_TABLE[36].expert);
-  assert.equal(candidateCountFor(expertBoard).size, 0, "Expert turns guides off");
+  assert.equal(candidateCountFor(expertBoard).size, 0, "Expert starts with guides off");
 
-  // Page scoring, bests, and the glow all read the committed dealt label.
-  assert.match(html, /if \(G\.diff === "hard" \|\| G\.diff === "expert"\) return set;/);
-  assert.match(html, /var guidesOn = G\.diff !== "hard" && G\.diff !== "expert";/);
+  // Page scoring and bests still read the committed dealt label.
+  // Glow now follows the aid setting, whose default still comes
+  // from that same committed label via applyAids().
+  assert.match(html, /if \(!showGlow\) return set;/);
+  assert.match(html, /var guidesOn = showGlow;/);
+  assert.match(html, /diff: G \? G\.diff : "medium"/);
   assert.match(html, /scoreParts\(G\.N, G\.diff,/);
   assert.match(html, /computeScore\(G\.N, G\.diff,/);
   assert.match(html, /bestKey\("best", G\.N, G\.diff\)/);
