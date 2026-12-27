@@ -2,16 +2,22 @@
 // regressions for the 27 Dec 2026 web-play defects. Production
 // drawExtend / drawCommit are extracted from play/index.html and
 // run in a stubbed VM — no reimplemented stroke. The same key
-// assertions also run against the Android src page.
+// assertions also run against the Android src page when it is
+// available (SIXWAYS_ANDROID_HTML, or a sibling wt-android checkout).
+// Site CI cannot check out the private Android repo, so there the
+// Android block is skipped loudly and the site assertions still gate.
 // Run: node play/test/draw-hint.test.mjs
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(here, "..", "index.html"), "utf8");
-const androidHtml = readFileSync(join(here, "..", "..", "..", "wt-android", "src", "index.html"), "utf8");
+const androidPath = process.env.SIXWAYS_ANDROID_HTML ||
+  join(here, "..", "..", "..", "wt-android", "src", "index.html");
+const androidHtml = existsSync(androidPath)
+  ? readFileSync(androidPath, "utf8") : null;
 const aasaPath = join(here, "..", "..", ".well-known", "apple-app-site-association");
 
 let passed = 0, failed = 0;
@@ -75,23 +81,81 @@ function extractQuoted(src, key) {
   return hits;
 }
 
-function bootDraw(src, { givens = [], placed = [] } = {}) {
+function playCellOfNumSrc(src) {
+  return sliceSource(src, "function cellOfNum(num)", "function firstUnplacedNum()");
+}
+function playBackwardSrc(src) {
+  // Production toggle state + predicate, not a reimplementation:
+  // var workBackward ... function backwardEffective() { ... }
+  return sliceSource(src, "var workBackward = false;", "var committedDiff");
+}
+
+function bootDraw(src, { givens = [], placed = [], workBackward = false, guideActive = false } = {}) {
   const drawSrc = sliceSource(src, "function drawHeadCell", "function drawCommit");
   const cells = Array.from({ length: 8 }, (_, i) => ({
     id: i,
     nbrs: [i - 1, i + 1].filter((n) => n >= 0 && n < 8)
   }));
   const givenMap = new Map(givens);
-  return runInPlayContext(drawSrc, {
-    G: {
-      N: 36,
-      cells,
-      givens: givenMap,
-      givenByNum: new Map(givens.map(([c, n]) => [n, c]))
-    },
-    placed: new Map(placed),
-    drawStroke: null
-  });
+  const placedMap = new Map(placed);
+  const placedByNum = new Map(placed.map(([c, n]) => [n, c]));
+  return runInPlayContext(
+    playCellOfNumSrc(src) +
+      "\n" + playBackwardSrc(src) + "\nworkBackward = " + workBackward + ";\n" +
+      drawSrc,
+    {
+      G: {
+        N: 36,
+        cells,
+        givens: givenMap,
+        givenByNum: new Map(givens.map(([c, n]) => [n, c]))
+      },
+      placed: placedMap,
+      placedByNum,
+      workBackward,
+      guideActive,
+      drawStroke: null
+    }
+  );
+}
+
+function bootTap(src, { givens = [], placed = [], workBackward = false, won = false, selectedNum = 1 } = {}) {
+  const tapSrc = sliceSource(src, "function advanceSelection(from)", "function onChipTap(num)");
+  const givenMap = new Map(givens);
+  const placedMap = new Map(placed);
+  const placedByNum = new Map(placed.map(([c, n]) => [n, c]));
+  const placeCalls = [];
+  const msgCalls = [];
+  let refreshCount = 0;
+  const ctx = runInPlayContext(
+    playCellOfNumSrc(src) +
+      "\n" + playBackwardSrc(src) + "\nworkBackward = " + workBackward + ";\n" +
+      tapSrc,
+    {
+      G: {
+        N: 36,
+        givens: givenMap,
+        givenByNum: new Map(givens.map(([c, n]) => [n, c]))
+      },
+      placed: placedMap,
+      placedByNum,
+      workBackward,
+      guideActive: false,
+      won,
+      armedCell: -1,
+      pendingReplaceNum: -1,
+      selectedNum,
+      selectedCell: -1,
+      refresh() { refreshCount++; },
+      announceSelection() {},
+      setMsg(key) { msgCalls.push(key); },
+      placeNum(num, cell, isHint) { placeCalls.push({ num, cell, isHint }); }
+    }
+  );
+  ctx.placeCalls = placeCalls;
+  ctx.msgCalls = msgCalls;
+  ctx.refreshCount = () => refreshCount;
+  return ctx;
 }
 
 function stroke(ctx, { anchorNum, dir = 1, startCell }) {
@@ -239,6 +303,104 @@ function assertHintCopy(label, src) {
     hintHandler.includes("cellPosText(cell)"));
 }
 
+function assertDrawStrokeDir(label, src) {
+  if (!src.includes("function drawStrokeDir(num)")) {
+    console.log("SKIP: " + label + " drawStrokeDir absent (expected Android pre-sync)");
+    return;
+  }
+  {
+    const ctx = bootDraw(src, { workBackward: true });
+    check(label + " backward both neighbours open => -1",
+      ctx.drawStrokeDir(10) === -1);
+  }
+  {
+    const ctx = bootDraw(src, { workBackward: false });
+    check(label + " forward both neighbours open => +1",
+      ctx.drawStrokeDir(10) === 1);
+  }
+  {
+    const ctx = bootDraw(src, { workBackward: true, givens: [[0, 9]] });
+    check(label + " backward prev given => fallback +1",
+      ctx.drawStrokeDir(10) === 1);
+  }
+  {
+    const ctx = bootDraw(src, { givens: [[0, 9], [1, 11]], placed: [[2, 10]] });
+    check(label + " neither neighbour open => 0",
+      ctx.drawStrokeDir(10) === 0);
+  }
+}
+
+function assertGivenTap(label, src) {
+  {
+    const ctx = bootTap(src, { givens: [[5, 10]], workBackward: false });
+    ctx.onCellTap(5);
+    check(label + " forward given 10 selects 11",
+      ctx.selectedNum === 11 && ctx.selectedCell === 5 && ctx.armedCell === -1);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 10]], workBackward: true });
+    ctx.onCellTap(5);
+    check(label + " backward given 10 selects 9",
+      ctx.selectedNum === 9 && ctx.selectedCell === 5);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 10]], placed: [[1, 11]], workBackward: false });
+    ctx.onCellTap(5);
+    check(label + " forward skips placed 11 => 12",
+      ctx.selectedNum === 12);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 10], [2, 9]], workBackward: true });
+    ctx.onCellTap(5);
+    check(label + " backward skips given 9 => 8",
+      ctx.selectedNum === 8);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 36]], workBackward: false });
+    ctx.onCellTap(5);
+    check(label + " forward wrap from 36 => first unplaced 1",
+      ctx.selectedNum === 1);
+  }
+  {
+    const placed = [];
+    for (let n = 1; n <= 36; n++) {
+      if (n === 10) continue;
+      placed.push([n, n]);
+    }
+    const ctx = bootTap(src, { givens: [[0, 10]], placed, workBackward: false });
+    ctx.onCellTap(0);
+    check(label + " all placed except given stays on 10",
+      ctx.selectedNum === 10);
+  }
+  {
+    const ctx = bootTap(src, { givens: [[5, 10]], workBackward: false });
+    ctx.onCellTap(5);
+    ctx.onCellTap(6);
+    check(label + " empty cell after given-tap places advanced number",
+      ctx.placeCalls.length === 1 &&
+      ctx.placeCalls[0].num === 11 &&
+      ctx.placeCalls[0].cell === 6);
+    check(label + " empty cell after given-tap not msgFixed",
+      !ctx.msgCalls.includes("msgFixed"));
+  }
+}
+
+function assertWinShareTitle(label, src) {
+  if (!src.includes('document.getElementById("btn-share")')) return;
+  const handler = sliceSource(
+    src,
+    'document.getElementById("btn-share").addEventListener("click"',
+    'document.getElementById("btn-win-dismiss")'
+  );
+  check(label + " win share canShare payload includes title Sixways",
+    /navigator\.share\(Object\.assign\(\{ title: "Sixways" \}, payload\)\)/.test(handler) ||
+    /title:\s*"Sixways"[\s\S]{0,80}files:/.test(handler));
+  check(label + " win share text-only payload includes title Sixways",
+    /navigator\.share\(\{\s*title:\s*"Sixways",\s*text:\s*text\s*\}\)/.test(handler));
+  check(label + " win share handler omits url field",
+    !/\burl\s*:/.test(handler));
+}
+
 function assertLongPressFlags(label, src) {
   const capture = sliceSource(
     src,
@@ -267,10 +429,237 @@ function assertLongPressFlags(label, src) {
     /function doRestart\(\) \{[\s\S]{0,1600}cancelCellLongPress\(\)/.test(src));
   check(label + " switching to draw cancels long-press",
     /btn-input-draw[\s\S]{0,160}cancelCellLongPress/.test(src));
+  // 27 Dec 2026: no experimental checkbox, Tap/Draw menu-only.
+  check(label + " no experimental draw checkbox",
+    !src.includes('id="chk-draw"') && !src.includes("drawToggleLabel"));
+  check(label + " Tap/Draw are menu rows, no HUD segmented row",
+    src.includes('id="btn-input-tap" role="menuitemradio"') &&
+    src.includes('id="btn-input-draw" role="menuitemradio"') &&
+    !src.includes('id="draw-mode-row"'));
+  check(label + " plain menu button, no pill label",
+    src.includes("#menu-label { display: none; }"));
+}
+
+function assertTileSwap(label, src) {
+  const actionsBlock = sliceSource(src, '<div class="actions">', '<div class="coach invite"');
+  check(label + " no #btn-clearall inside .actions",
+    !actionsBlock.includes('id="btn-clearall"'));
+  const iUndo = actionsBlock.indexOf('id="btn-undo"');
+  const iErase = actionsBlock.indexOf('id="btn-erase"');
+  const iHint = actionsBlock.indexOf('id="btn-hint"');
+  const iRev = actionsBlock.indexOf('id="btn-reverse"');
+  check(label + " action order is undo, erase, hint, reverse",
+    iUndo >= 0 && iUndo < iErase && iErase < iHint && iHint < iRev,
+    `undo=${iUndo} erase=${iErase} hint=${iHint} rev=${iRev}`);
+  check(label + " #btn-reverse has reverse class and #lbl-reverse",
+    actionsBlock.includes('class="action-btn reverse" id="btn-reverse"') &&
+    actionsBlock.includes('id="lbl-reverse">⇄ 1 → 36</span>') &&
+    actionsBlock.includes("<svg"));
+
+  const menuBlock = sliceSource(src, '<div class="menu" id="menu"', '<button type="button" class="menu-row" id="btn-info"');
+  const iGroup = menuBlock.indexOf('id="input-mode-group"');
+  const iClearMenu = menuBlock.indexOf('id="btn-clearall"');
+  const iNew = menuBlock.indexOf('id="btn-new"');
+  check(label + " menu contains #btn-clearall after #input-mode-group and before #btn-new",
+    iGroup >= 0 && iClearMenu > iGroup && iClearMenu < iNew,
+    `group=${iGroup} clear=${iClearMenu} new=${iNew}`);
+  check(label + " menu #btn-clearall is menuitem with #lbl-clearall and no #lbl-clearall-short",
+    menuBlock.includes('id="btn-clearall" role="menuitem"') &&
+    menuBlock.includes('id="lbl-clearall"') &&
+    !menuBlock.includes('id="lbl-clearall-short"'));
+  check(label + " applyLanguage has no lbl-clearall-short reference",
+    !src.includes('lbl-clearall-short'));
+  check(label + " CSS hides .action-btn[hidden] and tints .action-btn.reverse.on",
+    src.includes(".action-btn[hidden] { display: none; }") &&
+    src.includes(".action-btn.reverse.on:not(:disabled) { color: var(--teal); }"));
+
+  // Pad cleanup (2026-12-27): no steppers, no duplicate direction
+  // pill above the pad; Reverse tile is the sole direction control.
+  check(label + " no #btn-prev-num/#btn-next-num/#btn-dir anywhere",
+    !src.includes('id="btn-prev-num"') && !src.includes('id="btn-next-num"') &&
+    !src.includes('id="btn-dir"') && !src.includes("dir-toggle") &&
+    !src.includes('"prevNum"') && !src.includes('"nextNum"'));
+  check(label + " no hint counter in stats pill",
+    !src.includes('id="st-hints"'));
+  check(label + " glass pill material throughout + centred toolbar",
+    src.includes("--glass:") && src.includes("justify-content: center") &&
+    src.includes(".action-btn") && src.includes("border-radius: 999px"));
+  check(label + " stats pill moves to header top row",
+    src.includes('actions.insertBefore(stats, actions.firstChild)'));
+  check(label + " pad head collapses when range pills empty",
+    src.includes(".pad-head:has(#range-pills:empty)"));
+  check(label + " [ ] stepping survives via stepPrevNum/stepNextNum",
+    src.includes("function stepPrevNum()") && src.includes("function stepNextNum()") &&
+    src.includes("stepPrevNum();") && src.includes("stepNextNum();"));
+  // Reverse toggle wired to #btn-reverse only
+  const dirSrc = sliceSource(src, "function toggleDirection()", "function stepNextNum()");
+  check(label + " only #btn-reverse binds toggleDirection",
+    dirSrc.includes('getElementById("btn-reverse").addEventListener("click", toggleDirection)'));
+  {
+    const els = new Map();
+    const store = new Map();
+    const toasts = [];
+    let refreshes = 0, dailySaves = 0;
+    const ctx = runInPlayContext(
+      playBackwardSrc(src) + "\n" + dirSrc,
+      {
+        G: { N: 36 },
+        guideActive: false,
+        mode: "free",
+        genNoteState: { daily: false },
+        document: {
+          getElementById(id) {
+            if (!els.has(id)) els.set(id, { handlers: {}, addEventListener(ev, fn) { this.handlers[ev] = fn; } });
+            return els.get(id);
+          }
+        },
+        refresh() { refreshes++; },
+        saveDailyProgress() { dailySaves++; },
+        lsGet(k) { return store.get(k) || null; },
+        lsSet(k, v) { store.set(k, v); },
+        showToast(k) { toasts.push(k); }
+      }
+    );
+    ctx.document.getElementById("btn-reverse").handlers.click();
+    check(label + " #btn-reverse click flips direction backward and shows dirToast once",
+      ctx.workBackward === true && refreshes === 1 && dailySaves === 1 && toasts.join(",") === "dirToast");
+    ctx.document.getElementById("btn-reverse").handlers.click();
+    check(label + " #btn-reverse click flips direction back forward",
+      ctx.workBackward === false && refreshes === 2 && toasts.length === 1);
+    ctx.guideActive = true;
+    ctx.toggleDirection();
+    check(label + " toggleDirection is guarded while guideActive",
+      ctx.workBackward === false && refreshes === 2);
+  }
+
+  // syncChrome updates #btn-reverse (sole direction control)
+  const syncDirSrc = sliceSource(src, "var back = backwardEffective();", "if (rangePillsFor !== G.N)");
+  {
+    function makeEl() {
+      const classes = new Set();
+      const attrs = {};
+      return {
+        hidden: false,
+        disabled: false,
+        textContent: "",
+        attrs,
+        classList: {
+          toggle(name, force) { if (force) classes.add(name); else classes.delete(name); },
+          contains(name) { return classes.has(name); }
+        },
+        setAttribute(k, v) { attrs[k] = v; }
+      };
+    }
+    const btnRev = makeEl(), lblRev = makeEl();
+    const map = { "btn-reverse": btnRev, "lbl-reverse": lblRev };
+    runInPlayContext(
+      playBackwardSrc(src) + "\n" + syncDirSrc,
+      {
+        G: { N: 36 },
+        guideActive: false,
+        won: false,
+        workBackward: false,
+        document: { getElementById(id) { return map[id] || null; } },
+        t(key, vars) { return key + ":" + (vars && vars.n); }
+      }
+    );
+    check(label + " syncChrome forward state for #btn-reverse",
+      btnRev.hidden === false && btnRev.disabled === false &&
+      lblRev.textContent === "⇄ 1 → 36" && !btnRev.classList.contains("on") &&
+      btnRev.attrs["aria-label"] === "dirForwardAria:36");
+
+    runInPlayContext(
+      playBackwardSrc(src) + "\nworkBackward = true;\n" + syncDirSrc,
+      {
+        G: { N: 36 },
+        guideActive: false,
+        won: true,
+        workBackward: true,
+        document: { getElementById(id) { return map[id] || null; } },
+        t(key, vars) { return key + ":" + (vars && vars.n); }
+      }
+    );
+    check(label + " syncChrome backward+won state for #btn-reverse",
+      btnRev.hidden === false && btnRev.disabled === true &&
+      lblRev.textContent === "⇄ 36 → 1" && btnRev.classList.contains("on") &&
+      btnRev.attrs["aria-label"] === "dirBackwardAria:36");
+
+    runInPlayContext(
+      playBackwardSrc(src) + "\nworkBackward = true;\n" + syncDirSrc,
+      {
+        G: { N: 36 },
+        guideActive: true,
+        won: false,
+        workBackward: true,
+        document: { getElementById(id) { return map[id] || null; } },
+        t(key, vars) { return key + ":" + (vars && vars.n); }
+      }
+    );
+    check(label + " syncChrome hides #btn-reverse during guided starter",
+      btnRev.hidden === true);
+  }
+
+  // Clear-all menu click closes menu then clears, and is undoable (snapshot taken before clearing)
+  check(label + " #btn-clearall listener closes menu then calls clearAllPlaced",
+    /document\.getElementById\("btn-clearall"\)\.addEventListener\("click", function \(\) \{\s*closeMenu\(\);\s*clearAllPlaced\(\);\s*\}\);/.test(src));
+  {
+    const clearSrc = sliceSource(src, "function clearAllPlaced()", "var cellLongPressWindowBound");
+    const snapshots = [];
+    const msgs = [];
+    let refreshed = 0, saved = 0;
+    const placed = new Map([[2, 5], [3, 6]]);
+    const placedByNum = new Map([[5, 2], [6, 3]]);
+    const ctx = runInPlayContext(clearSrc + "\nclearAllPlaced();", {
+      G: { N: 36 },
+      won: false,
+      placed,
+      placedByNum,
+      armedCell: 2,
+      pendingReplaceNum: 4,
+      selectedNum: 5,
+      selectedCell: 2,
+      clearHintRing() {},
+      snapshot(arg) { snapshots.push({ arg, entries: [...placed.entries()] }); },
+      firstUnplacedNum() { return 1; },
+      setMsg(k) { msgs.push(k); },
+      refresh() { refreshed++; },
+      saveDailyProgress() { saved++; }
+    });
+    check(label + " clearAllPlaced empties placed, takes undo snapshot, refreshes",
+      ctx.placed.size === 0 && ctx.placedByNum.size === 0 &&
+      snapshots.length === 1 && snapshots[0].arg === null &&
+      snapshots[0].entries.length === 2 &&
+      msgs.join(",") === "msgCleared" && refreshed === 1 && saved === 1);
+  }
+
+  // Howto copy mentions Reverse and Clear All in ⋯ menu (EN + FR)
+  const howtoT = extractQuoted(src, "howtoC5T");
+  const howtoP = extractQuoted(src, "howtoC5P");
+  check(label + " howtoC5T EN+FR updated for Reverse",
+    howtoT.length === 2 && howtoT[0].includes("Reverse") && howtoT[1].includes("Inverser"));
+  check(label + " howtoC5P EN+FR mention ⋯ menu for Clear All / Tout effacer",
+    howtoP.length === 2 &&
+    howtoP[0].includes("Reverse") && howtoP[0].includes("Clear All") && howtoP[0].includes("⋯ menu") &&
+    howtoP[1].includes("Inverser") && howtoP[1].includes("Tout effacer") && howtoP[1].includes("menu ⋯"));
 }
 
 // ---- site production drawExtend / drawCommit ----
 assertDrawExtend("site", html);
+assertTileSwap("site", html);
+// Sheet bottom clearance (Android gesture bar, 2026-12-27): fixed
+// backdrop pads by the bottom inset, sheet capped by padded backdrop,
+// body can shrink/scroll, foot pinned — Start Puzzle never clipped.
+check("clear-all menu row disabled when won/empty, styled disabled",
+  html.includes('document.getElementById("btn-clearall").disabled = won || placed.size === 0;') &&
+  html.includes(".menu-row:disabled"));
+check("sheet backdrop clears bottom safe-area inset",
+  /\.backdrop \{[^}]*padding-bottom: max\(env\(safe-area-inset-bottom/.test(html) &&
+  html.includes("var(--safe-area-inset-bottom, 0px)"));
+check("sheet max-height capped by padded backdrop",
+  html.includes("max-height: min(88dvh, 100%)"));
+check("sheet body shrinks and scrolls, head/foot pinned",
+  html.includes(".sheet-head, .sheet-foot { flex: none; }") &&
+  /\.sheet-body \{[^}]*min-height: 0/.test(html));
 {
   const ctx = bootDraw(html, { givens: [[0, 28], [7, 21]] });
   const st = stroke(ctx, { anchorNum: 28, dir: -1, startCell: 0 });
@@ -297,14 +686,25 @@ assertDrawExtend("site", html);
     st.trail.length === 0 && st.nums.size === 0);
 }
 assertDrawCommitGuard("site", html);
+assertDrawStrokeDir("site", html);
+assertGivenTap("site", html);
+assertWinShareTitle("site", html);
 assertHintCopy("site", html);
 assertLongPressFlags("site", html);
 
 // ---- Android src page: same key assertions ----
-assertDrawExtend("android", androidHtml);
-assertDrawCommitGuard("android", androidHtml);
-assertHintCopy("android", androidHtml);
-assertLongPressFlags("android", androidHtml);
+if (androidHtml) {
+  assertDrawExtend("android", androidHtml);
+  assertDrawCommitGuard("android", androidHtml);
+  assertDrawStrokeDir("android", androidHtml);
+  assertGivenTap("android", androidHtml);
+  assertWinShareTitle("android", androidHtml);
+  assertHintCopy("android", androidHtml);
+  assertLongPressFlags("android", androidHtml);
+} else {
+  console.log("SKIP: Android page not found at " + androidPath +
+    " (private repo; set SIXWAYS_ANDROID_HTML to run parity assertions)");
+}
 
 // ---- AASA ----
 let aasa;

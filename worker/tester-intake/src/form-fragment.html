@@ -1,0 +1,26 @@
+  <section id="signup">
+    <h2 data-i18n="formH">Sign up here</h2>
+    <p data-i18n="formIntro">Fill in the form right here — no other site, no extra account. We will email you your invitation.</p>
+    <form id="signup-form" class="signup-form" novalidate>
+      <label class="sf-label" for="sf-email" data-i18n="formEmail">Email address</label>
+      <input class="sf-input" id="sf-email" name="email" type="email" autocomplete="email" required>
+      <p class="sf-hint" data-i18n="formEmailHint">Use the email address on your Google Play profile (Android) or your Apple ID email (iPhone) — the invitation only works with that account.</p>
+      <fieldset class="sf-fieldset">
+        <legend class="sf-label" data-i18n="formPlatform">Your phone</legend>
+        <label class="sf-radio"><input type="radio" name="platform" value="android"> <span data-i18n="formAndroid">Android</span></label>
+        <label class="sf-radio"><input type="radio" name="platform" value="iphone"> <span data-i18n="formIphone">iPhone</span></label>
+        <label class="sf-radio"><input type="radio" name="platform" value="both"> <span data-i18n="formBoth">Both</span></label>
+      </fieldset>
+      <label class="sf-label" for="sf-name" data-i18n="formName">Name (optional)</label>
+      <input class="sf-input" id="sf-name" name="name" type="text" autocomplete="name">
+      <p class="sf-hint" data-i18n="formNameHint">Only so your invitation can greet you by name. Leave it blank if you prefer.</p>
+      <p class="sf-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>
+      <div id="ts-container"></div>
+      <p class="cta-row left"><button class="cta-button" type="submit" id="sf-submit" data-i18n="formSubmit">Sign me up</button></p>
+      <p class="signup-msg" id="signup-msg" role="status" aria-live="polite"></p>
+    </form>
+    <div class="perk" id="signup-done" hidden>
+      <p data-i18n="formDone">You are on the list — thank you! Watch your inbox: your invitation will come from Sixways, usually within the hour.</p>
+    </div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=sixwaysTsReady" async defer></script>
+  </section>
