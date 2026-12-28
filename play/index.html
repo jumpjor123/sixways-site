@@ -527,7 +527,7 @@ text.cellnum.bad { fill: var(--error); }
 .toast.show { display: block; }
 
 .win-card {
-  /* Anchored over the number tray (2026-12-28, Jordan): fixed
+  /* Anchored over the number tray (2026-12-28): fixed
      to the viewport bottom so the finished board stays visible
      and lit above it, instead of the card growing upward over
      the honeycomb from the board wrap's bottom edge. */
@@ -4774,7 +4774,7 @@ function showWin() {
   document.getElementById("btn-win-reopen").classList.remove("show");
   lastFocusBeforeWin = document.activeElement;
   setMsg("msgSolved");
-  // Let the board light up first (2026-12-28, Jordan): the
+  // Let the board light up first (2026-12-28): the
   // winlit sweep is seen, then the card rises over the tray.
   // Reduced motion reveals at once; hideWin cancels a pending
   // reveal so a new game never inherits the card.
