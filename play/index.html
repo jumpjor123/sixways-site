@@ -146,6 +146,10 @@ header {
    chrome rows are one height — 34px (ruling 13). */
 header .brand { font-size: 1.12rem; height: 38px; } /* logo 38px (28 Dec 2026): genuine colours, just bigger */
 header .brand svg { width: 38px; height: 38px; }
+/* iOS outlined-tile treatment (PlayChrome brandMark): 1px
+   palette-border stroke, corner radius 22% of tile. Border
+   token matches iOS Palette.border in both themes. */
+header .brand img { border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; }
 header nav, footer nav { display: flex; gap: 22px; align-items: baseline; }
 header nav a, footer nav a {
   color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem; line-height: 1.2;
