@@ -445,18 +445,21 @@ function assertLongPressFlags(label, src) {
 
 function assertTileSwap(label, src) {
   const actionsBlock = sliceSource(src, '<div class="actions">', '<div class="coach invite"');
-  check(label + " no #btn-clearall inside .actions",
+  check(label + " visible #btn-clear tile inside .actions, menu id stays out",
+    actionsBlock.includes('id="btn-clear"') &&
+    actionsBlock.includes('id="lbl-clear">Clear</span>') &&
     !actionsBlock.includes('id="btn-clearall"'));
   const iUndo = actionsBlock.indexOf('id="btn-undo"');
   const iErase = actionsBlock.indexOf('id="btn-erase"');
+  const iClear = actionsBlock.indexOf('id="btn-clear"');
   const iHint = actionsBlock.indexOf('id="btn-hint"');
   const iRev = actionsBlock.indexOf('id="btn-reverse"');
-  check(label + " action order is undo, erase, hint, reverse",
-    iUndo >= 0 && iUndo < iErase && iErase < iHint && iHint < iRev,
-    `undo=${iUndo} erase=${iErase} hint=${iHint} rev=${iRev}`);
+  check(label + " action order is undo, erase, clear, hint, reverse",
+    iUndo >= 0 && iUndo < iErase && iErase < iClear && iClear < iHint && iHint < iRev,
+    `undo=${iUndo} erase=${iErase} clear=${iClear} hint=${iHint} rev=${iRev}`);
   check(label + " #btn-reverse has reverse class and #lbl-reverse",
     actionsBlock.includes('class="action-btn reverse" id="btn-reverse"') &&
-    actionsBlock.includes('id="lbl-reverse">⇄ 1 → 36</span>') &&
+    actionsBlock.includes('id="lbl-reverse">1 → 36</span>') &&
     actionsBlock.includes("<svg"));
 
   const menuBlock = sliceSource(src, '<div class="menu" id="menu"', '<button type="button" class="menu-row" id="btn-info"');
@@ -466,15 +469,26 @@ function assertTileSwap(label, src) {
   check(label + " menu contains #btn-clearall after #input-mode-group and before #btn-new",
     iGroup >= 0 && iClearMenu > iGroup && iClearMenu < iNew,
     `group=${iGroup} clear=${iClearMenu} new=${iNew}`);
-  check(label + " menu #btn-clearall is menuitem with #lbl-clearall and no #lbl-clearall-short",
+  check(label + " menu #btn-clearall is menuitem with #lbl-clearall and no tile label",
     menuBlock.includes('id="btn-clearall" role="menuitem"') &&
     menuBlock.includes('id="lbl-clearall"') &&
-    !menuBlock.includes('id="lbl-clearall-short"'));
-  check(label + " applyLanguage has no lbl-clearall-short reference",
-    !src.includes('lbl-clearall-short'));
-  check(label + " CSS hides .action-btn[hidden] and tints .action-btn.reverse.on",
+    !menuBlock.includes('id="lbl-clear"'));
+  check(label + " applyLanguage labels the Clear tile from clearAllShort",
+    src.includes('document.getElementById("lbl-clear").textContent = t("clearAllShort");') &&
+    src.includes('document.getElementById("btn-clear").setAttribute("aria-label", t("clearAllAria"));'));
+  const clearShort = extractQuoted(src, "clearAllShort");
+  check(label + " clearAllShort is Clear (EN) / Vider (FR), tiles stack at phone widths",
+    clearShort.length === 2 && clearShort[0] === "Clear" && clearShort[1] === "Vider" &&
+    src.includes(".actions .action-btn { flex-direction: column; gap: 2px; min-height: 48px;"));
+  check(label + " action tiles unified: same weight/colour, opacity-only disabled",
     src.includes(".action-btn[hidden] { display: none; }") &&
-    src.includes(".action-btn.reverse.on:not(:disabled) { color: var(--teal); }"));
+    src.includes("flex: 1 1 0; min-width: 0;") &&
+    src.includes("font-size: 13px; font-weight: 500;") &&
+    src.includes(".action-btn svg { width: 17px; height: 17px; color: inherit; flex: none; }") &&
+    src.includes(".action-btn:disabled { opacity: 0.5; cursor: default; }") &&
+    !src.includes(".action-btn.hint svg") &&
+    !src.includes(".action-btn.reverse.on") &&
+    !src.includes(".action-btn:disabled svg"));
 
   // Pad cleanup (2026-12-27): no steppers, no duplicate direction
   // pill above the pad; Reverse tile is the sole direction control.
@@ -568,7 +582,7 @@ function assertTileSwap(label, src) {
     );
     check(label + " syncChrome forward state for #btn-reverse",
       btnRev.hidden === false && btnRev.disabled === false &&
-      lblRev.textContent === "⇄ 1 → 36" && !btnRev.classList.contains("on") &&
+      lblRev.textContent === "1 → 36" && !btnRev.classList.contains("on") &&
       btnRev.attrs["aria-label"] === "dirForwardAria:36");
 
     runInPlayContext(
@@ -584,7 +598,7 @@ function assertTileSwap(label, src) {
     );
     check(label + " syncChrome backward+won state for #btn-reverse",
       btnRev.hidden === false && btnRev.disabled === true &&
-      lblRev.textContent === "⇄ 36 → 1" && btnRev.classList.contains("on") &&
+      lblRev.textContent === "36 → 1" && btnRev.classList.contains("on") &&
       btnRev.attrs["aria-label"] === "dirBackwardAria:36");
 
     runInPlayContext(
@@ -602,9 +616,12 @@ function assertTileSwap(label, src) {
       btnRev.hidden === true);
   }
 
-  // Clear-all menu click closes menu then clears, and is undoable (snapshot taken before clearing)
+  // Clear-all menu click closes menu then clears, and is undoable (snapshot taken before clearing);
+  // the visible Clear tile calls the same undoable clearAllPlaced with no confirmation.
   check(label + " #btn-clearall listener closes menu then calls clearAllPlaced",
     /document\.getElementById\("btn-clearall"\)\.addEventListener\("click", function \(\) \{\s*closeMenu\(\);\s*clearAllPlaced\(\);\s*\}\);/.test(src));
+  check(label + " #btn-clear tile listener calls clearAllPlaced directly",
+    /document\.getElementById\("btn-clear"\)\.addEventListener\("click", function \(\) \{\s*clearAllPlaced\(\);\s*\}\);/.test(src));
   {
     const clearSrc = sliceSource(src, "function clearAllPlaced()", "var cellLongPressWindowBound");
     const snapshots = [];
@@ -635,15 +652,17 @@ function assertTileSwap(label, src) {
       msgs.join(",") === "msgCleared" && refreshed === 1 && saved === 1);
   }
 
-  // Howto copy mentions Reverse and Clear All in ⋯ menu (EN + FR)
+  // Howto copy mentions the visible Clear / Vider tile (EN + FR)
   const howtoT = extractQuoted(src, "howtoC5T");
   const howtoP = extractQuoted(src, "howtoC5P");
-  check(label + " howtoC5T EN+FR updated for Reverse",
-    howtoT.length === 2 && howtoT[0].includes("Reverse") && howtoT[1].includes("Inverser"));
-  check(label + " howtoC5P EN+FR mention ⋯ menu for Clear All / Tout effacer",
+  check(label + " howtoC5T EN+FR list Clear / Vider",
+    howtoT.length === 2 &&
+    howtoT[0].includes("Clear") && howtoT[0].includes("Reverse") &&
+    howtoT[1].includes("Vider") && howtoT[1].includes("Inverser"));
+  check(label + " howtoC5P EN+FR describe Clear / Vider as undoable",
     howtoP.length === 2 &&
-    howtoP[0].includes("Reverse") && howtoP[0].includes("Clear All") && howtoP[0].includes("⋯ menu") &&
-    howtoP[1].includes("Inverser") && howtoP[1].includes("Tout effacer") && howtoP[1].includes("menu ⋯"));
+    howtoP[0].includes("Clear empties the board") && howtoP[0].includes("Undo brings it back") &&
+    howtoP[1].includes("Vider vide le plateau") && howtoP[1].includes("Annuler le restaure"));
 }
 
 // ---- site production drawExtend / drawCommit ----
@@ -652,7 +671,8 @@ assertTileSwap("site", html);
 // Sheet bottom clearance (Android gesture bar, 2026-12-27): fixed
 // backdrop pads by the bottom inset, sheet capped by padded backdrop,
 // body can shrink/scroll, foot pinned — Start Puzzle never clipped.
-check("clear-all menu row disabled when won/empty, styled disabled",
+check("clear tile + menu row disabled when won/empty, styled disabled",
+  html.includes('document.getElementById("btn-clear").disabled = won || placed.size === 0;') &&
   html.includes('document.getElementById("btn-clearall").disabled = won || placed.size === 0;') &&
   html.includes(".menu-row:disabled"));
 check("sheet backdrop clears bottom safe-area inset",

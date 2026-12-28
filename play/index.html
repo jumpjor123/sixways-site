@@ -716,10 +716,15 @@ text.cellnum.bad { fill: var(--error); }
 }
 .win-reopen.show { display: inline-flex; }
 
-/* Action bar — one consistent style: inline SVG icon + label */
+/* Action bar — five equal tiles (Undo / Erase / Clear / Hint /
+   direction), one consistent style: inline SVG icon + label.
+   Every tile shares the same weight, colour and surface; no tile
+   is bold or accented. State reads by opacity only (disabled)
+   and by the label itself (direction 1 -> N vs N -> 1). */
 .actions { display: flex; gap: 8px; }
 .action-btn {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+  flex: 1 1 0; min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
   color: var(--ink);
   background: var(--surface);
   background: var(--glass);
@@ -728,29 +733,29 @@ text.cellnum.bad { fill: var(--error); }
   box-shadow: var(--glass-highlight);
   border: 1px solid var(--border); border-radius: 999px;
   min-height: 42px; padding: 5px 6px; cursor: pointer;
-  font-size: 13px; font-weight: 600;
+  font-size: 13px; font-weight: 500;
 }
+.action-btn > span { white-space: nowrap; }
 .action-btn[hidden] { display: none; }
-.action-btn svg { width: 17px; height: 17px; color: var(--teal); flex: none; }
-.action-btn.hint svg { color: var(--orange); }
-.action-btn.reverse.on:not(:disabled) { color: var(--teal); }
-.action-btn.reverse.on:not(:disabled) svg { color: var(--teal); }
+.action-btn svg { width: 17px; height: 17px; color: inherit; flex: none; }
 .action-btn.reverse #lbl-reverse { white-space: nowrap; font-size: 11.5px; }
 .action-btn:active:not(:disabled) { background: var(--surface-elevated); }
-.action-btn:disabled { opacity: 0.5; color: var(--ink-soft); cursor: default; }
-.action-btn:disabled svg { color: var(--ink-soft); }
+.action-btn:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 767px) {
   header .brand span { display: none; }
-  /* Four buttons across on phones: tighter gap and no min-width
+  /* Five buttons across on phones: tighter gap and no min-width
      so labels (incl. Reverse caption) fit cleanly. */
-  .actions { gap: 6px; }
+  .actions { gap: 4px; }
   .action-btn { min-width: 0; }
 }
-@media (max-width: 430px) {
-  /* French action labels (Annuler / Effacer / Indice) and Reverse
-     caption are too long for four-across at this width — stack icon
-     over label instead of letting the row overflow the screen edge. */
-  html[lang="fr"] .action-btn { flex-direction: column; gap: 2px; min-height: 48px; font-size: 11.5px; }
+@media (max-width: 560px) {
+  /* Five-across at phone widths: action labels (Annuler / Effacer /
+     Vider / Indice, Undo / Erase / Clear / Hint) and the Reverse
+     caption are too long beside their icons — stack icon over
+     label instead of letting the row overflow the screen edge.
+     The .actions qualifier outranks the later phone slimming
+     rules, which would otherwise shrink the stacked tiles. */
+  .actions .action-btn { flex-direction: column; gap: 2px; min-height: 48px; font-size: 11.5px; padding: 4px 2px; }
   .action-btn.reverse #lbl-reverse { font-size: 10.5px; }
 }
 
@@ -1078,6 +1083,7 @@ text.cellnum.bad { fill: var(--error); }
   .game:has(#range-pills > :nth-child(2)) #pad { grid-template-columns: repeat(10, 1fr); }
   .chip { height: var(--chipH, 50px); min-height: var(--chipH, 50px); }
   .action-btn { min-height: 48px; }
+  .actions .action-btn { flex-direction: column; gap: 2px; padding: 4px 2px; }
 }
 
 /* ---------- Phone rearrangement (<768px, 2026-11-20) ----------
@@ -1302,8 +1308,11 @@ text.cellnum.bad { fill: var(--error); }
   svg#board { max-width: none; }
   .toolbar { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
   .hud { grid-column: 2; grid-row: 2; position: static; }
-  .actions { grid-column: 2; grid-row: 3; gap: 6px; }
+  .actions { grid-column: 2; grid-row: 3; gap: 4px; }
   .action-btn { min-height: 36px; font-size: 12.5px; padding-left: 4px; padding-right: 4px; }
+  /* Five tiles in the 336px column: stack icon over label so
+     nowrap labels fit (the wl rail does the same vertically). */
+  .actions .action-btn { flex-direction: column; gap: 2px; min-height: 44px; padding: 4px 2px; font-size: 11.5px; }
   #tutorial-invite, #coach, #guide { grid-column: 2; grid-row: 4; }
   .pad-tray { grid-column: 2; grid-row: 4; align-self: end; min-height: 0;
     display: flex; flex-direction: column; max-height: 100%; }
@@ -1525,8 +1534,9 @@ body.home-shell .mode-switch { display: none; }
 <div class="actions">
   <button type="button" class="action-btn" id="btn-undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.3"/><path d="M3 4v5h5"/></svg><span id="lbl-undo">Undo</span></button>
   <button type="button" class="action-btn" id="btn-erase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4.5H9.5L3 12l6.5 7.5H21a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 21 4.5z"/><path d="m12.5 9.5 5 5M17.5 9.5l-5 5"/></svg><span id="lbl-erase">Erase</span></button>
+  <button type="button" class="action-btn" id="btn-clear" aria-label="Clear all placed numbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.8A.8.8 0 0 1 10.3 4h3.4a.8.8 0 0 1 .8.8V7M6.5 7l.9 12.2A1.8 1.8 0 0 0 9.2 21h5.6a1.8 1.8 0 0 0 1.8-1.8L17.5 7M10 11v6M14 11v6"/></svg><span id="lbl-clear">Clear</span></button>
   <button type="button" class="action-btn hint" id="btn-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9c.7.6 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.5 1.2-2.1A6 6 0 0 0 12 3z"/><path d="M9.5 19h5M10.5 21.5h3"/></svg><span id="lbl-hint">Hint</span></button>
-  <button type="button" class="action-btn reverse" id="btn-reverse" aria-label="Working forward from 1 — tap to work backwards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13.5M14 3.5 17.5 7 14 10.5"/><path d="M20 17H6.5M10 13.5 6.5 17l3.5 3.5"/></svg><span id="lbl-reverse">⇄ 1 → 36</span></button>
+  <button type="button" class="action-btn reverse" id="btn-reverse" aria-label="Working forward from 1 — tap to work backwards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13.5M14 3.5 17.5 7 14 10.5"/><path d="M20 17H6.5M10 13.5 6.5 17l3.5 3.5"/></svg><span id="lbl-reverse">1 → 36</span></button>
 </div>
 
 <div class="coach invite" id="tutorial-invite">
@@ -1616,7 +1626,7 @@ body.home-shell .mode-switch { display: none; }
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-        <div><strong id="howto-c5-t">Undo, Erase, Hint, Reverse.</strong><p id="howto-c5-p">Undo is always free and refunds any points the move cost. Erase clears the selected cell. Double-tap a placed number, or long-press it, to erase it. Stuck? Hint places one correct number for you. Reverse works backwards from the top number. Clear All lives in the ⋯ menu and empties the board but keeps the printed numbers.</p></div>
+        <div><strong id="howto-c5-t">Undo, Erase, Clear, Hint, Reverse.</strong><p id="howto-c5-p">Undo is always free and refunds any points the move cost. Erase clears the selected cell. Double-tap a placed number, or long-press it, to erase it. Stuck? Hint places one correct number for you. Clear empties the board but keeps the printed numbers, and Undo brings it back. Reverse works backwards from the top number.</p></div>
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -2201,8 +2211,8 @@ var STR = {
     "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. You can also long-press a placed number to erase it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
     "howtoC4T": "Difficulty.",
     "howtoC4P": "Easy and Medium start with valid moves highlighted — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert start with the guides off. In Free Play, Show Glow and Show Mistakes are settings in the menu. The Daily Race keeps the same aids for everyone. Turning an aid off does not change the score.",
-    "howtoC5T": "Undo, Erase, Hint, Reverse.",
-    "howtoC5P": "Undo is always free and refunds any points the move cost. Erase clears the selected cell. Double-tap a placed number, or long-press it, to erase it. Stuck? Hint places one correct number for you. Reverse works backwards from the top number. Clear All lives in the ⋯ menu and empties the board but keeps the printed numbers.",
+    "howtoC5T": "Undo, Erase, Clear, Hint, Reverse.",
+    "howtoC5P": "Undo is always free and refunds any points the move cost. Erase clears the selected cell. Double-tap a placed number, or long-press it, to erase it. Stuck? Hint places one correct number for you. Clear empties the board but keeps the printed numbers, and Undo brings it back. Reverse works backwards from the top number.",
     "howtoC6T": "Work in either direction.",
     "howtoC6P": "Working forwards counts up from 1; tap 1 → 36 to work backwards from the top number — the fast way to build down from a high given number.",
     "aboutTitle": "About Sixways (六道)",
@@ -2468,11 +2478,11 @@ var STR = {
     "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre deux fois pour le remplacer, ou touche la case de nouveau pour la vider. Tu peux aussi maintenir un nombre placé pour l'effacer. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
     "howtoC4T": "Difficulté.",
     "howtoC4P": "Facile et Moyen commencent avec les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile et Expert commencent avec ces guides éteints. En partie libre, Afficher la surbrillance et Afficher les erreurs sont des réglages du menu. Le Défi du jour garde les mêmes aides pour tout le monde. Éteindre une aide ne change pas le score.",
-    "howtoC5T": "Annuler, Effacer, Indice, Inverser.",
+    "howtoC5T": "Annuler, Effacer, Vider, Indice, Inverser.",
     /* DRAFT FR (2026-12-27, erase parity) — howtoC3P/howtoC5P now
        mention double-tap and long-press erase; drafts pending
        native-speaker QA; do not treat as final FR copy. */
-    "howtoC5P": "Annuler est toujours gratuit et rend les points du coup. Effacer vide la case sélectionnée. Touche deux fois un nombre placé, ou maintiens-le, pour l'effacer. Bloqué ? Indice place un nombre correct pour toi. Inverser travaille à rebours depuis le plus grand nombre. « Tout effacer » se trouve dans le menu ⋯ et vide le plateau en gardant les nombres imprimés.",
+    "howtoC5P": "Annuler est toujours gratuit et rend les points du coup. Effacer vide la case sélectionnée. Touche deux fois un nombre placé, ou maintiens-le, pour l'effacer. Bloqué ? Indice place un nombre correct pour toi. Vider vide le plateau en gardant les nombres imprimés, et Annuler le restaure. Inverser travaille à rebours depuis le plus grand nombre.",
     "howtoC6T": "Travaille dans les deux sens.",
     "howtoC6P": "Vers l'avant, les nombres montent depuis le 1. Touche 1 → 36 pour travailler à rebours depuis le plus grand nombre — la façon la plus rapide de redescendre depuis un nombre fixe élevé.",
     "aboutTitle": "À propos de Sixways (六道)",
@@ -2772,6 +2782,8 @@ function applyLanguage() {
   /* Actions */
   document.getElementById("lbl-undo").textContent = t("undo");
   document.getElementById("lbl-erase").textContent = t("erase");
+  document.getElementById("lbl-clear").textContent = t("clearAllShort");
+  document.getElementById("btn-clear").setAttribute("aria-label", t("clearAllAria"));
   document.getElementById("lbl-clearall").textContent = t("clearAll");
   document.getElementById("btn-clearall").setAttribute("aria-label", t("clearAllAria"));
   document.getElementById("lbl-hint").textContent = t("hint");
@@ -3781,6 +3793,7 @@ function refresh() {
   document.getElementById("st-filled").textContent = filled + "/" + G.N;
   document.getElementById("btn-undo").disabled = undoStack.length === 0;
   document.getElementById("btn-erase").disabled = !(selectedCell >= 0 && placed.has(selectedCell) && !won);
+  document.getElementById("btn-clear").disabled = won || placed.size === 0;
   document.getElementById("btn-clearall").disabled = won || placed.size === 0;
   document.getElementById("btn-hint").disabled = won;
   syncConflictAnnouncements();
@@ -6928,7 +6941,7 @@ function syncChrome() {
   pillLabel();
   document.getElementById("mistakes-pill").classList.toggle("show", !showErrors);
   var back = backwardEffective();
-  var dirText = "⇄ " + (back ? (G.N + " → 1") : ("1 → " + G.N));
+  var dirText = back ? (G.N + " → 1") : ("1 → " + G.N);
   var dirAria = t(back ? "dirBackwardAria" : "dirForwardAria", { n: G.N });
   var btnRev = document.getElementById("btn-reverse");
   if (btnRev) {
@@ -7076,6 +7089,12 @@ document.getElementById("btn-restart-confirm").addEventListener("click", functio
 });
 document.getElementById("btn-clearall").addEventListener("click", function () {
   closeMenu();
+  clearAllPlaced();
+});
+/* The visible Clear tile and the menu row share clearAllPlaced():
+   one tap, no confirmation — its snapshot makes the clear a
+   single Undo step (see clearAllPlaced). */
+document.getElementById("btn-clear").addEventListener("click", function () {
   clearAllPlaced();
 });
 document.getElementById("btn-undo").addEventListener("click", function () {
