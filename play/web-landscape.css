@@ -24,7 +24,7 @@
      - the game becomes a three-column grid: board left sized
        by height, pad column centre at full height with its rows
        sharing the tray (every key on screen, nothing scrolls),
-       and the four action buttons as a vertical rail at the
+       and the five action buttons as a vertical rail at the
        right edge.
    Portrait, tablet and desktop renderings are untouched: every
    rule lives inside the landscape band below.
@@ -67,11 +67,11 @@
   html.wl .toolbar { display: none; }
   html.wl .hud { display: none; }
 
-  /* Action rail: the four buttons share the right edge,
+  /* Action rail: the five buttons share the right edge,
      icon over short label, as in the app. (The FR min-height
-     below outranks the canonical ≤430px FR rule, whose higher
-     specificity would otherwise keep the buttons at 48px and
-     overflow a short rail.) */
+     below outranks the canonical ≤560px stacked-tile rule, whose
+     higher specificity would otherwise keep the buttons at 48px
+     and overflow a short rail.) */
   html.wl .actions {
     grid-column: 3; grid-row: 1 / -1;
     flex-direction: column; gap: 8px; min-width: 0; min-height: 0;
@@ -177,4 +177,9 @@
   html.wl .store-handoff { display: none; }
   html.wl body > main.game { padding-bottom: 4px; }
   html.wl #pad { gap: 4px; }
+  /* Five rail tiles share the short height: tighten gaps and
+     padding so icon + label keep fitting inside each pill. */
+  html.wl .actions { gap: 4px; }
+  html.wl .action-btn { gap: 1px; padding: 2px; font-size: 10.5px; }
+  html.wl .action-btn svg { width: 15px; height: 15px; }
 }
