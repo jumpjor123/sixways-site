@@ -32,7 +32,7 @@ Once a day, the Daily Race: the same puzzle for every player, against the clock.
 
 That is the only purchase in the app.
 
-Four difficulties, from Easy (more starting numbers, valid moves highlighted) to Expert (minimal clues, no highlights).
+Four difficulties, from Easy (more starting numbers, valid moves highlighted) to Expert (Hard boards with no highlights and mistakes hidden).
 
 ## Questions
 

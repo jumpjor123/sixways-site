@@ -313,10 +313,10 @@ function makeSolver(cells, givens, givenByNum, links) {
 
 /* ============ Puzzle generation (strict uniqueness) ============ */
 var DIFFS = {
-  easy:   { givenFrac: 0.19, linkFrac: 0.26, cap: 500000, title: "Easy", desc: "The gentlest way in, with candidate cells glowing. The generator aims for about 19% printed numbers and 26% links, and adds an extra clue only when it must to prove a single solution — each board lists its actual counts underneath." },
-  medium: { givenFrac: 0.13, linkFrac: 0.16, cap: 500000, title: "Medium — the standard game", desc: "Sparse givens, few links — you have to deduce the chain. Candidate cells still glow. The generator aims for about 13% printed numbers and 16% links; the repair loop may add a clue to guarantee exactly one solution, and each board lists its actual counts underneath." },
-  hard:   { givenFrac: 0.08, linkFrac: 0.09, cap: 650000, title: "Hard", desc: "Very sparse clues and no candidate glow — work it out from the links, endpoints and dead ends. The generator aims for about 8% printed numbers and 9% links, adding a clue only when uniqueness can't be proved without it." },
-  expert: { givenFrac: 0.055, linkFrac: 0.05, cap: 800000, title: "Expert", desc: "The sparsest level: the generator aims for about 5–6% printed numbers and 5% links, with no glow and mistakes hidden — tick “Show mistakes” if you want to check yourself. Extra clues are added whenever a unique solution can't be proved without them, so finished Expert puzzles can carry more clues than the target." }
+  easy:   { givenFrac: 0.19, linkFrac: 0.26, cap: 500000, title: "Easy", desc: "The gentlest way in. Plenty of printed numbers and links, valid cells glow, and mistakes show — you should rarely have to stop for long." },
+  medium: { givenFrac: 0.13, linkFrac: 0.16, cap: 500000, title: "Medium — the standard game", desc: "The standard game. Fewer printed numbers, so you deduce the chain — valid cells still glow and mistakes show. Expect to stop and think now and then." },
+  hard:   { givenFrac: 0.08, linkFrac: 0.09, cap: 650000, title: "Hard", desc: "Sparse clues and no candidate glow — work it out from the links, endpoints and dead ends. Mistakes still show. Expect to stop and think." },
+  expert: { givenFrac: 0.055, linkFrac: 0.05, cap: 800000, title: "Expert", desc: "Hard-strength boards with the safety net off: no candidate glow, and mistakes stay hidden until you tick “Show mistakes”. Expert boards come from the same recipe as Hard, favouring boards with one way in — the extra challenge is playing without the guides, not sparser clues. Expect to stop and work it out from the links, endpoints and dead ends." }
 };
 
 function shuffle(arr) {

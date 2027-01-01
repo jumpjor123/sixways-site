@@ -1666,7 +1666,7 @@ body.home-shell .mode-switch { display: none; }
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
-        <div><strong id="howto-c4-t">Difficulty.</strong><p id="howto-c4-p">Easy and Medium start with valid moves highlighted — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert start with the guides off. In Free Play, Show Glow and Show Mistakes are settings in the menu. The Daily Race keeps the same aids for everyone. Turning an aid off does not change the score.</p></div>
+        <div><strong id="howto-c4-t">Difficulty.</strong><p id="howto-c4-p">Easy and Medium start with valid moves highlighted — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard turns the glow off but still shows mistakes; Expert hides both, on boards of the same strength as Hard. In Free Play, Show Glow and Show Mistakes are settings in the menu. The Daily Race keeps the same aids for everyone. Turning an aid off does not change the score.</p></div>
       </div>
       <div class="howto-card">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13.5M14 3.5 17.5 7 14 10.5"/><path d="M20 17H6.5M10 13.5 6.5 17l3.5 3.5"/></svg>
@@ -2236,8 +2236,8 @@ var STR = {
     "diff.expert": "Expert",
     "diffline.easy": "Plenty of fixed numbers and links. Valid cells glow by default.",
     "diffline.medium": "Sparse clues — valid cells glow and mistakes show by default.",
-    "diffline.hard": "Very sparse clues. Glow starts off. Deduce from links and dead ends.",
-    "diffline.expert": "Fewest clues. Glow and mistakes start off.",
+    "diffline.hard": "Sparse clues. Glow starts off, mistakes show. Deduce from links and dead ends.",
+    "diffline.expert": "Hard boards, no safety net. Glow and mistakes start off — you check yourself.",
     "howtoTitle": "How to Play",
     "howtoC1T": "Build one chain.",
     "howtoC1P": "Fill every hexagon from 1 to N so consecutive numbers share a side.",
@@ -2246,7 +2246,7 @@ var STR = {
     "howtoC3T": "Place & edit.",
     "howtoC3P": "Pick a number below, then tap a cell to place it. Tap a filled cell to select it — then tap a different number twice to replace it, or tap the cell again to clear it. You can also long-press a placed number to erase it. Fixed numbers can't move. On a keyboard: [ and ] switch numbers, arrow keys move between hexes, Enter places.",
     "howtoC4T": "Difficulty.",
-    "howtoC4P": "Easy and Medium start with valid moves highlighted — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard and Expert start with the guides off. In Free Play, Show Glow and Show Mistakes are settings in the menu. The Daily Race keeps the same aids for everyone. Turning an aid off does not change the score.",
+    "howtoC4P": "Easy and Medium start with valid moves highlighted — for an unplaced number, an empty hex that isn't glowing can't take it without breaking the chain. Hard turns the glow off but still shows mistakes; Expert hides both, on boards of the same strength as Hard. In Free Play, Show Glow and Show Mistakes are settings in the menu. The Daily Race keeps the same aids for everyone. Turning an aid off does not change the score.",
     "howtoC5T": "Undo, Erase, Clear, Hint, Reverse.",
     "howtoC5P": "Undo is always free and refunds any points the move cost. Erase clears the selected cell. Double-tap a placed number, or long-press it, to erase it. Stuck? Hint places one correct number for you. Clear empties the board but keeps the printed numbers, and Undo brings it back. Reverse works backwards from the top number.",
     "howtoC6T": "Work in either direction.",
@@ -2505,8 +2505,8 @@ var STR = {
     "diff.expert": "Expert",
     "diffline.easy": "Beaucoup de nombres fixes et de liens. Les cases valides brillent par défaut.",
     "diffline.medium": "Indices plus rares — les cases valides brillent et les erreurs s'affichent par défaut.",
-    "diffline.hard": "Très peu d'indices. La surbrillance commence éteinte. Déduis grâce aux liens et aux impasses.",
-    "diffline.expert": "Le moins d'indices possible. La surbrillance et les erreurs commencent éteintes.",
+    "diffline.hard": "Peu d'indices. La surbrillance commence éteinte, les erreurs s'affichent. Déduis grâce aux liens et aux impasses.",
+    "diffline.expert": "Plateaux de niveau Difficile, sans filet. Surbrillance et erreurs éteintes au départ : à toi de te vérifier.",
     "howtoTitle": "Comment jouer",
     "howtoC1T": "Forme une seule chaîne.",
     "howtoC1P": "Remplis chaque hexagone de 1 à N pour que les nombres consécutifs se touchent par un côté.",
@@ -2515,7 +2515,7 @@ var STR = {
     "howtoC3T": "Place et modifie.",
     "howtoC3P": "Choisis un nombre ci-dessous, puis touche une case pour le placer. Touche une case remplie pour la sélectionner — puis touche un autre nombre deux fois pour le remplacer, ou touche la case de nouveau pour la vider. Tu peux aussi maintenir un nombre placé pour l'effacer. Les nombres fixes ne bougent pas. Au clavier : [ et ] changent de nombre, les flèches passent d'un hexagone à l'autre, Entrée place le nombre.",
     "howtoC4T": "Difficulté.",
-    "howtoC4P": "Facile et Moyen commencent avec les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile et Expert commencent avec ces guides éteints. En partie libre, Afficher la surbrillance et Afficher les erreurs sont des réglages du menu. Le Défi du jour garde les mêmes aides pour tout le monde. Éteindre une aide ne change pas le score.",
+    "howtoC4P": "Facile et Moyen commencent avec les coups valides en surbrillance — pour un nombre pas encore placé, une case vide qui ne brille pas ne peut pas le recevoir sans briser la chaîne. Difficile éteint la surbrillance mais affiche toujours les erreurs ; Expert masque les deux, sur des plateaux de même niveau que Difficile. En partie libre, Afficher la surbrillance et Afficher les erreurs sont des réglages du menu. Le Défi du jour garde les mêmes aides pour tout le monde. Éteindre une aide ne change pas le score.",
     "howtoC5T": "Annuler, Effacer, Vider, Indice, Inverser.",
     /* DRAFT FR (2026-12-27, erase parity) — howtoC3P/howtoC5P now
        mention double-tap and long-press erase; drafts pending
