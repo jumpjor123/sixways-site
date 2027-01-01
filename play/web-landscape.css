@@ -108,22 +108,23 @@
      keys to ~17px at 800×360; spanning the bar full-width
      keeps its height to one line and the keys above the 24px
      floor in this transient state too. */
-  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) {
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) {
     grid-template-rows: auto minmax(0, 1fr);
     row-gap: 4px;
   }
   /* The rail drops to the second row too — left spanning, it
      would overlap the bar's right end and intercept its
      buttons. */
-  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) .actions { grid-row: 2; }
-  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) #tutorial-invite,
-  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) #coach,
-  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) #guide {
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) .actions { grid-row: 2; }
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) #tutorial-invite,
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) #coach,
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) #guide,
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) #deadend-warning {
     grid-column: 1 / -1; grid-row: 1; min-width: 0;
   }
-  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) .board-wrap { grid-row: 2; }
-  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) .pad-tray { grid-row: 2; }
-  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) #pad .chip {
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) .board-wrap { grid-row: 2; }
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) .pad-tray { grid-row: 2; }
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) #pad .chip {
     height: auto; min-height: 0;
   }
   /* In this transient state the keys also keep the 24px
@@ -131,7 +132,7 @@
      already larger and nothing changes; at very short heights
      the rows stop at 24px and the pad scrolls the difference
      instead of compressing the keys below the floor. */
-  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) #pad {
+  html.wl .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) #pad {
     grid-auto-rows: minmax(24px, 1fr);
   }
 }
