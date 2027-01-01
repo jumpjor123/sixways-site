@@ -1754,20 +1754,44 @@ body.home-shell .mode-switch { display: none; }
    the core. Derived days never wait for it. A pool day has no
    other board — the core returns null without a verified record
    rather than deriving a substitute under a v3 code — so a
-   pool-day request waits for this load, a failure surfaces the
-   Daily error state, and the next pool-day request retries the
-   fetch for real instead of reusing a settled failure. */
+   pool-day request waits for this load. A failed fetch, a 404,
+   corrupt JSON, a hash mismatch (including a service-worker stale
+   cache copy) or a rejected pool is retried with backoff before
+   that load settles (draft PR #12's retry, landed here with the
+   labelled practice fallback below instead of its error state);
+   only when every attempt fails does the request fall back, and
+   the next pool-day request still retries the fetch for real
+   instead of reusing a settled failure. */
 var DAILY_POOL_SHA256 = "0fe139168bdbcd8fb04097b5684661ca5a4fe9d5b8bdcbb39714a8bd0ce45df4";
+var DAILY_POOL_FETCH_ATTEMPTS = 4;
+var DAILY_POOL_RETRY_MS = [400, 1200, 2800];
+// Per-attempt ceiling: a hanging connection must fail into the
+// retry, not sit out the whole 25 s watchdog. Four attempts at
+// this ceiling plus the backoff still lands inside the watchdog.
+var DAILY_POOL_FETCH_TIMEOUT_MS = 5000;
 var dailyPoolLoaded = false;
 var dailyPoolInFlight = null;
-function loadDailyPool() {
-  if (dailyPoolLoaded) return Promise.resolve();
-  if (dailyPoolInFlight) return dailyPoolInFlight;
-  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) return Promise.resolve();
-  dailyPoolInFlight = fetch("daily-pool-v1.json").then(function (r) {
-    if (!r.ok) throw new Error("pool fetch " + r.status);
+function dailyPoolRetryWait(attemptIndex) {
+  var ms = DAILY_POOL_RETRY_MS[attemptIndex];
+  if (ms == null) ms = DAILY_POOL_RETRY_MS[DAILY_POOL_RETRY_MS.length - 1] || 0;
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+function fetchDailyPoolOnce(attemptIndex) {
+  // Later attempts bypass the HTTP cache so a truncated or stale
+  // copy can be replaced when the network is actually reachable.
+  var opts = attemptIndex > 0 ? { cache: "reload" } : {};
+  var timer = null;
+  if (typeof AbortController === "function") {
+    var controller = new AbortController();
+    opts.signal = controller.signal;
+    timer = setTimeout(function () { controller.abort(); },
+                       DAILY_POOL_FETCH_TIMEOUT_MS);
+  }
+  return fetch("daily-pool-v1.json", opts).then(function (r) {
+    if (!r || !r.ok) throw new Error("pool fetch " + (r && r.status));
     return r.json();
   }).then(function (pool) {
+    if (!pool || typeof pool !== "object") throw new Error("pool json");
     var payload = JSON.stringify(pool.days);
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload)).then(function (buf) {
       var hex = Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
@@ -1775,7 +1799,25 @@ function loadDailyPool() {
       if (!setDailyPool(pool)) throw new Error("pool rejected");
       dailyPoolLoaded = true;
     });
-  }).catch(function () { /* no verified pool yet: the next pool-day request retries */ })
+  }).then(function (v) {
+    if (timer) clearTimeout(timer);
+    return v;
+  }, function (err) {
+    if (timer) clearTimeout(timer);
+    throw err;
+  });
+}
+function loadDailyPool() {
+  if (dailyPoolLoaded) return Promise.resolve();
+  if (dailyPoolInFlight) return dailyPoolInFlight;
+  if (typeof fetch !== "function" || !window.crypto || !crypto.subtle) return Promise.resolve();
+  function attempt(n) {
+    return fetchDailyPoolOnce(n).catch(function (err) {
+      if (n + 1 >= DAILY_POOL_FETCH_ATTEMPTS) throw err;
+      return dailyPoolRetryWait(n).then(function () { return attempt(n + 1); });
+    });
+  }
+  dailyPoolInFlight = attempt(0).catch(function () { /* no verified pool yet: the next pool-day request retries */ })
     .then(function () { dailyPoolInFlight = null; });
   return dailyPoolInFlight;
 }
@@ -2367,6 +2409,7 @@ var STR = {
     "statusErrorFree": "Couldn't create a puzzle.",
     "toastNearestDiff": "No {cells} {asked} boards right now — here's a {given} instead.",
     "statusErrorDaily": "Couldn't create today's puzzle.",
+    "dailyFallbackPractice": "Today's puzzle couldn't load — here's a practice board instead",
     "genGeneratingFree": "Generating a fresh puzzle…",
     "genGeneratingDaily": "Generating today's Daily Race board…",
     "genHiccupFree": "That generation hiccuped — tap New puzzle to try again.",
@@ -2481,7 +2524,7 @@ var STR = {
     "erase": "Effacer",
     "clearAll": "Tout effacer",
     "clearAllShort": "Vider",
-    "clearAllAria": "Effacer tous les nombres placés",
+    "clearAllAria": "Vider — effacer tous les nombres placés",
     "hint": "Indice",
     "inviteQ": "Première partie ?",
     "inviteYes": "Montre-moi",
@@ -2653,6 +2696,7 @@ var STR = {
     "statusErrorFree": "Impossible de créer un puzzle.",
     "toastNearestDiff": "Pas de plateau {asked} en {cells} cases pour le moment — en voici un {given} à la place.",
     "statusErrorDaily": "Impossible de créer le puzzle du jour.",
+    "dailyFallbackPractice": "Le puzzle du jour n'a pas pu se charger — voici une grille d'entraînement à la place",
     "genGeneratingFree": "Génération d'un nouveau puzzle…",
     "genGeneratingDaily": "Génération du plateau du Défi du jour…",
     "genHiccupFree": "La génération a échoué — touche Nouveau puzzle pour réessayer.",
@@ -4978,7 +5022,7 @@ function commitPuzzle(puzzle) {
   // outcome, and never over the backup toast). Dormant while
   // BEST_EPOCH is 0.
   if (mode === "free" && !linkSessionActive && !bootLinkParam && !puzzle.fallback &&
-      consumeBestResetNote()) showToast("toastBestReset", 8000);
+      !puzzle.unranked && consumeBestResetNote()) showToast("toastBestReset", 8000);
   // Pre-deal (2026-12-05): with a board committed, start dealing
   // the NEXT free board in the background so a later New Puzzle
   // can commit instantly. No-op outside free mode, and no-op once
@@ -5009,11 +5053,7 @@ function onWorkerMessage(e) {
     var dp = null;
     try { dp = generateDaily(d.day); } catch (e) { dp = null; }
     if (dp) { commitPuzzle(dp); restoreDailyProgress(d.day); }
-    else {
-      document.getElementById("btn-new").disabled = false;
-      genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
-      setBoardStatus("error", "statusErrorDaily");
-    }
+    else failDailyWithPractice(d.day);
   } else if (d.mode === "open") {
     // A link open must deal THE board the code names (SPEC §6.7):
     // a worker failure retries the same seeded generation on the
@@ -5727,9 +5767,11 @@ function newDailyGame(day) {
   hideToast();
   document.getElementById("btn-new").disabled = true;
   if (genTimeoutId) clearTimeout(genTimeoutId);
-  // Watchdog: on timeout, generate on the main thread instead of
-  // serving any fallback — the daily board is THE board for the
-  // day, identical for everyone, and the seeded generator is fast.
+  // Watchdog: on timeout, generate on the main thread — the daily
+  // board is THE board for the day, identical for everyone, and
+  // the seeded generator is fast. A pool day with no verified
+  // record still derives nothing: it takes the labelled practice
+  // fallback (failDailyWithPractice), never a substitute Daily.
   genTimeoutId = setTimeout(function () {
     if (requestId !== genSeq || !isGenerating) return;
     isGenerating = false;
@@ -5737,11 +5779,7 @@ function newDailyGame(day) {
     var puzzle = null;
     try { puzzle = generateDaily(day); } catch (e) { puzzle = null; }
     if (puzzle) { commitPuzzle(puzzle); restoreDailyProgress(day); }
-    else {
-      document.getElementById("btn-new").disabled = false;
-      genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
-      setBoardStatus("error", "statusErrorDaily");
-    }
+    else failDailyWithPractice(day);
   }, 25000);
 
   var w = ensureWorker();
@@ -5754,11 +5792,7 @@ function newDailyGame(day) {
         var puzzle = null;
         try { puzzle = generateDaily(day); } catch (e) { puzzle = null; }
         if (puzzle) { commitPuzzle(puzzle); restoreDailyProgress(day); }
-        else {
-          document.getElementById("btn-new").disabled = false;
-          genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
-          setBoardStatus("error", "statusErrorDaily");
-        }
+        else failDailyWithPractice(day);
       }, 40);
     };
     // Same pool gate as the worker path below.
@@ -5783,21 +5817,73 @@ function newDailyGame(day) {
     var puzzle = null;
     try { puzzle = generateDaily(day); } catch (e) { puzzle = null; }
     if (puzzle) { isGenerating = false; commitPuzzle(puzzle); restoreDailyProgress(day); }
-    else {
-      document.getElementById("btn-new").disabled = false;
-      genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
-      setBoardStatus("error", "statusErrorDaily");
-    }
+    else failDailyWithPractice(day);
   }
   // Pool days wait for a verified pool before posting, retrying
   // the fetch if an earlier attempt failed: without the record
   // the core refuses the day outright, and that refusal should
   // mean the pool really isn't reachable, not that a tap was
   // faster than the network. (The 25 s watchdog above remains
-  // the catastrophic fallback if the load itself hangs; it now
-  // lands in the same error state, never a substitute board.)
+  // the catastrophic fallback if the load itself hangs; it lands
+  // in the same labelled practice fallback, never a substitute
+  // Daily board, and supersedes this request so a pool arriving
+  // afterwards cannot replace the practice board mid-play.)
   if (day >= DAILY_POOL_CUTOVER_DAY && day <= DAILY_POOL_LAST_DAY && !dailyPoolLoaded) loadDailyPool().then(postDaily);
   else postDaily();
+}
+
+/* The labelled practice fallback (ruling, 1 Jan 2027):
+   a Daily that cannot load — pool fetch exhausted its retries, or
+   no verified record for a pool day — is never silently replaced
+   by a derived board under the Daily's name. The player gets a
+   practice board instead, labelled with exactly that, in Free
+   Play mode and unranked: it records no Daily result, no streak,
+   no best. The board is an ordinary 36-cell Medium free board
+   (the Daily's own shape), dealt by the same rules as Free Play:
+   from the verified free pool when it is loaded (nearest label
+   with the pool's own discipline when Medium is empty), through
+   the generator only when no free pool ever loaded. Only if even
+   that produces nothing does the old Daily error state surface. */
+function dealDailyPracticeBoard() {
+  var puzzle = dealFromFreePool(4, "medium");
+  if (!puzzle && freePoolLoaded()) {
+    var nearest = freePoolNearestDiff(4, "medium");
+    if (nearest && nearest !== "medium") puzzle = dealFromFreePool(4, nearest);
+  }
+  if (!puzzle && !freePoolLoaded()) {
+    try { puzzle = dealSeededV2(4, "medium", drawSeed32); } catch (e) { puzzle = null; }
+  }
+  if (puzzle) puzzle.unranked = true;
+  return puzzle;
+}
+function failDailyWithPractice(day) {
+  // Supersede everything still in flight for this request — a
+  // pool fetch or worker reply arriving after the fallback must
+  // not replace the practice board (or record over it).
+  genSeq++;
+  isGenerating = false;
+  if (genTimeoutId) { clearTimeout(genTimeoutId); genTimeoutId = null; }
+  if (genWorker) { try { genWorker.terminate(); } catch (e) {} genWorker = null; }
+  document.getElementById("btn-new").disabled = false;
+  var puzzle = dealDailyPracticeBoard();
+  if (!puzzle) {
+    genNoteState = { kind: "genHiccupDaily" }; renderGenNote();
+    setBoardStatus("error", "statusErrorDaily");
+    return;
+  }
+  // Free Play semantics, whole: chrome, aids, saves and the win
+  // card all treat this as the practice board it is. dailyDay
+  // clears so nothing can file it under the day that failed.
+  // Bank the stored Free Play game first (single-slot bank, as
+  // link intake does): the practice board saves as Free Play and
+  // must not silently overwrite the game it displaced.
+  bankStoredFreeSession();
+  pendingDailyLinkDay = null; viewedDailyFromLink = false;
+  bootLinkParam = false; // the fallback label is this landing's message
+  mode = "free"; dailyDay = null; setModeChrome("free");
+  commitPuzzle(puzzle);
+  setMsg("dailyFallbackPractice");
+  showToast("dailyFallbackPractice", 8000);
 }
 
 // After a daily board commits: restore the day's saved progress
