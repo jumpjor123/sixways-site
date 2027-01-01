@@ -792,6 +792,31 @@ text.cellnum.bad { fill: var(--error); }
 }
 #guide .guide-done:hover { background: #0A4E54; }
 
+/* Dead-end warning (coach-row slot; shares grid :has() rules) */
+.coach.deadend {
+  display: none; justify-content: center; text-align: center;
+  color: var(--accent-text); border-color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 12%, var(--surface));
+  font-weight: 600; padding: 5px 12px;
+}
+.coach.deadend.show { display: flex; }
+.action-btn.undo-deadend:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--orange), var(--glass-highlight);
+  color: var(--accent-text);
+}
+
+/* First-game goal line (under the board, inside .board-wrap) */
+.goal-line {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+  pointer-events: none; margin: 0; padding: 2px 10px 4px;
+  font-size: 11.5px; line-height: 1.35; font-weight: 500;
+  color: var(--ink-soft); text-align: center;
+  max-width: 560px; width: 100%; margin-left: auto; margin-right: auto;
+  box-sizing: border-box;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--canvas) 88%, transparent) 35%);
+}
+.goal-line[hidden] { display: none; }
+
 /* Number pad tray. Pad head carries only the range pills
    (60/90 boards); on 36 it collapses so no empty row sits
    above the pad (steppers + duplicate direction pill removed
@@ -1056,7 +1081,7 @@ text.cellnum.bad { fill: var(--error); }
     grid-template-rows: 1fr auto auto auto auto auto 1fr;
     column-gap: 28px; row-gap: 18px;
   }
-  .game:not(:has(> #tutorial-invite.show, > #coach.show, > #guide.show)) {
+  .game:not(:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show)) {
     grid-template-rows: 1fr auto auto auto auto 1fr;
   }
   .board-wrap { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
@@ -1072,8 +1097,9 @@ text.cellnum.bad { fill: var(--error); }
   #tutorial-invite { grid-column: 2; grid-row: 5; }
   #coach { grid-column: 2; grid-row: 5; }
   #guide { grid-column: 2; grid-row: 5; }
+  #deadend-warning { grid-column: 2; grid-row: 5; }
   .pad-tray { grid-column: 2; grid-row: 6; }
-  .game:not(:has(> #tutorial-invite.show, > #coach.show, > #guide.show)) .pad-tray { grid-row: 5; }
+  .game:not(:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show)) .pad-tray { grid-row: 5; }
   #pad { grid-template-columns: repeat(6, 1fr); gap: 8px; }
   /* Big boards in landscape (range pills present = N > 36): 10
      across, so the pad is 6 rows at 60 and 9 rows at 90 instead of
@@ -1300,7 +1326,7 @@ text.cellnum.bad { fill: var(--error); }
     column-gap: 14px; row-gap: 8px;
     padding-bottom: 8px;
   }
-  .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) {
+  .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) {
     grid-template-rows: auto auto auto auto 1fr;
   }
   .board-wrap { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
@@ -1313,17 +1339,17 @@ text.cellnum.bad { fill: var(--error); }
   /* Five tiles in the 336px column: stack icon over label so
      nowrap labels fit (the wl rail does the same vertically). */
   .actions .action-btn { flex-direction: column; gap: 2px; min-height: 44px; padding: 4px 2px; font-size: 11.5px; }
-  #tutorial-invite, #coach, #guide { grid-column: 2; grid-row: 4; }
+  #tutorial-invite, #coach, #guide, #deadend-warning { grid-column: 2; grid-row: 4; }
   .pad-tray { grid-column: 2; grid-row: 4; align-self: end; min-height: 0;
     display: flex; flex-direction: column; max-height: 100%; }
   .pad-scroll { overflow-y: auto; min-height: 0; }
-  .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) .pad-tray { grid-row: 5; }
+  .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) .pad-tray { grid-row: 5; }
   #pad { grid-template-columns: repeat(6, 1fr); gap: 5px; }
   .chip { height: 30px; min-height: 30px; font-size: 13.5px; }
   /* With the invite/coach bar in the column the budget breaks: the
      pad steps down so the bar never sits under the tray. */
-  .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) { row-gap: 6px; }
-  .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show) .chip { height: 26px; min-height: 26px; }
+  .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) { row-gap: 6px; }
+  .game:has(> #tutorial-invite.show, > #coach.show, > #guide.show, > #deadend-warning.show) .chip { height: 26px; min-height: 26px; }
   .pad-head { min-height: 24px; }
   /* Wrap safety net (2026-12-01): every pad-head item is
      non-shrinkable (flex:none pills), so when their combined
@@ -1369,6 +1395,11 @@ text.cellnum.bad { fill: var(--error); }
   .hex.neighbor { stroke: #7FC6CC; }
   .linkmark { fill: #A9744F; }
   .coach.invite .invite-yes:hover { background: #6FC3CB; }
+  .coach.deadend {
+    background: color-mix(in srgb, var(--orange) 22%, var(--surface));
+    border-color: #E8915A;
+  }
+  .action-btn.undo-deadend:not(:disabled) { box-shadow: 0 0 0 2px #E8915A, var(--glass-highlight); }
 }
 #draw-lens { position: fixed; z-index: 60; pointer-events: none; background: var(--card, #fff); color: var(--ink, #222); border: 1.5px solid var(--line, #7E7460); border-radius: 12px; padding: 6px 10px; font-size: 15px; line-height: 1.25; box-shadow: 0 4px 14px rgba(0,0,0,0.25); transform: translate(-50%, -100%); white-space: nowrap; }
 #draw-lens .lens-next { font-weight: 700; color: var(--accent, #B44A0A); }
@@ -1529,6 +1560,7 @@ body.home-shell .mode-switch { display: none; }
     </div>
   </div>
   <button type="button" class="win-reopen" id="btn-win-reopen" aria-label="Show win summary">✓</button>
+  <p class="goal-line" id="goal-line" hidden></p>
 </div>
 
 <div class="actions">
@@ -1557,6 +1589,10 @@ body.home-shell .mode-switch { display: none; }
   <span class="spacer"></span>
   <button type="button" class="guide-done" id="btn-guide-done" style="display:none">Got it</button>
   <button type="button" id="btn-guide-skip" aria-label="Skip the guide">✕</button>
+</div>
+
+<div class="coach deadend" id="deadend-warning">
+  <span id="deadend-text"></span>
 </div>
 
 <div class="pad-tray">
@@ -2306,6 +2342,8 @@ var STR = {
     "guideDone": "Exactly — every move is a deduction like that. The rest of this puzzle is yours.",
     "guideGotIt": "Got it",
     "guideSkip": "Skip the guide",
+    "deadEndWarn": "{n} has nowhere to go — undo a move",
+    "goalLine": "Fill 1 to {n} so consecutive numbers share a side. ◆ = must be consecutive",
     "hintBetween": "Hint: {n} must touch both {lo} and {hi} — it goes in the highlighted hex.",
     "hintLink": "Hint: this hex is linked ◆ to {v}, so it's {lo} or {hi} — {o} is already placed. This is the highlighted hex.",
     "hintLinkSolo": "Hint: this hex is linked ◆ to {v}, so it must be {o}. This is the highlighted hex.",
@@ -2586,6 +2624,8 @@ var STR = {
     "guideDone": "Exactement — chaque coup est une déduction comme celle-là. Le reste du puzzle est à toi.",
     "guideGotIt": "Compris",
     "guideSkip": "Passer le guide",
+    "deadEndWarn": "Le {n} n'a nulle part où aller — annule un coup",
+    "goalLine": "Remplis de 1 à {n} pour que les nombres consécutifs se touchent. ◆ = doivent se suivre",
     /* DRAFT FR (2026-12-27, hint copy) — hintBetween/hintLink/
        hintLinkSolo/hintSingle/msgHintPlaced now point at the
        highlighted hex; drafts pending native-speaker QA;
@@ -3628,9 +3668,11 @@ function candidateCellsFor(n) {
   // glow paints it for the selected one. Same rules either way.
   // Uses the COMMITTED board's difficulty (G.diff), never the pending
   // UI selection, so the glow can't desync during generation.
+  // Optional second argument (dead-end warning): ignore the
+  // showGlow gate and report legal cells regardless of the aid.
   var set = new Set();
   if (!G || won) return set;
-  if (!showGlow) return set;
+  if (!arguments[1]) { if (!showGlow) return set; }
   if (cellOfNum(n) >= 0) return set;
   var prevCell = n > 1 ? cellOfNum(n - 1) : -1;
   var nextCell = n < G.N ? cellOfNum(n + 1) : -1;
@@ -3660,6 +3702,7 @@ function candidateCellsFor(n) {
   });
   return set;
 }
+function legalCellsFor(n) { return candidateCellsFor(n, true); }
 
 function refresh() {
   if (!G) return;
@@ -3791,7 +3834,8 @@ function refresh() {
   var filled = 0;
   G.cells.forEach(function (c) { if (valueAt(c.id)) filled++; });
   document.getElementById("st-filled").textContent = filled + "/" + G.N;
-  document.getElementById("btn-undo").disabled = undoStack.length === 0;
+  var btnUndoCtl = document.getElementById("btn-undo");
+  btnUndoCtl.disabled = undoStack.length === 0;
   document.getElementById("btn-erase").disabled = !(selectedCell >= 0 && placed.has(selectedCell) && !won);
   document.getElementById("btn-clear").disabled = won || placed.size === 0;
   document.getElementById("btn-clearall").disabled = won || placed.size === 0;
@@ -6934,11 +6978,22 @@ function updateLinkCoach() {
 /* Last coach/guide strings mirrored to the live region (a11y
    fix 5): syncChrome announces only on CHANGE, and resets when
    the bar hides, so a re-shown tip speaks again. */
-var lastCoachSpoken = "", lastGuideSpoken = "";
+var lastCoachSpoken = "", lastGuideSpoken = "", lastDeadEndSpoken = "";
+function deadEndActive() {
+  if (!G || won || guideActive || !showErrors) return false;
+  if (cellOfNum(selectedNum) >= 0) return false;
+  return legalCellsFor(selectedNum).size === 0;
+}
 function syncChrome() {
   if (!G) return;
   if (guideActive && placed.size >= 6) completeGuide();
   pillLabel();
+  var goalEl = document.getElementById("goal-line");
+  if (goalEl) {
+    var showGoal = !hasCompletedPuzzle() && !won;
+    goalEl.hidden = !showGoal;
+    goalEl.textContent = showGoal ? t("goalLine", { n: G.N }) : "";
+  }
   document.getElementById("mistakes-pill").classList.toggle("show", !showErrors);
   var back = backwardEffective();
   var dirText = back ? (G.N + " → 1") : ("1 → " + G.N);
@@ -6993,9 +7048,24 @@ function syncChrome() {
     pillEls[pi].classList.toggle("active", pActive);
     pillEls[pi].setAttribute("aria-pressed", pActive ? "true" : "false");
   }
+  var deadEnd = deadEndActive();
+  var inviteEl = document.getElementById("tutorial-invite");
+  var inviteOpen = inviteEl && inviteEl.classList.contains("show");
+  var deadEndEl = document.getElementById("deadend-warning");
+  var btnUndo = document.getElementById("btn-undo");
+  if (btnUndo) btnUndo.classList.toggle("undo-deadend", deadEnd);
+  if (deadEnd && !inviteOpen) {
+    var deadText = t("deadEndWarn", { n: selectedNum });
+    document.getElementById("deadend-text").textContent = deadText;
+    deadEndEl.classList.add("show");
+    if (deadText !== lastDeadEndSpoken) { lastDeadEndSpoken = deadText; announceText(deadText); }
+  } else {
+    deadEndEl.classList.remove("show");
+    lastDeadEndSpoken = "";
+  }
   var coach = document.getElementById("coach");
   updateLinkCoach();
-  if (!guideActive && coachOn && !coachDismissed && !won && !hasCompletedPuzzle()) {
+  if (!deadEnd && !guideActive && coachOn && !coachDismissed && !won && !hasCompletedPuzzle()) {
     // A live first-link moment (Step 3a) outranks the stock tips.
     var coachText;
     if (linkCoach && linkCoach.mode === "rule") {
@@ -8018,9 +8088,11 @@ function syncLandscapePass(svgEl, vb) {
   var invite = document.getElementById("tutorial-invite");
   var coach = document.getElementById("coach");
   var guideEl = document.getElementById("guide");
+  var deadEl = document.getElementById("deadend-warning");
   var midEl = invite.classList.contains("show") ? invite
+    : (deadEl && deadEl.classList.contains("show") ? deadEl
     : (coach.classList.contains("show") ? coach
-    : (guideEl.classList.contains("show") ? guideEl : null));
+    : (guideEl.classList.contains("show") ? guideEl : null)));
   var padEl = document.getElementById("pad");
   var nonPad = document.querySelector(".toolbar").offsetHeight
     + document.querySelector(".hud").offsetHeight
@@ -8054,7 +8126,7 @@ window.addEventListener("resize", function () {
 });
 if (window.MutationObserver) {
   var layoutObserver = new MutationObserver(function () { syncLandscapeLayout(); positionZoomPill(); });
-  ["tutorial-invite", "coach", "guide"].forEach(function (id) {
+  ["tutorial-invite", "coach", "guide", "deadend-warning"].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) layoutObserver.observe(el, { attributes: true, attributeFilter: ["class"] });
   });
