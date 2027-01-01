@@ -50,6 +50,8 @@ function loadHarness(fetchImpl) {
     crypto: webcrypto,
     TextEncoder,
     setTimeout(fn) { fn(); return 0; },
+    clearTimeout() {},
+    AbortController,
     fetch(url, opts) {
       attempts.push({ url: String(url), opts: opts || null });
       return fetchImpl(url, opts, attempts.length);
@@ -124,6 +126,18 @@ describe("Daily pool fetch failures", () => {
     assert.equal(attempts[1].opts && attempts[1].opts.cache, "reload");
     assert.equal(ctx.dailyPoolLoaded, false);
     assert.equal(handed(), null);
+  });
+
+  it("aborts a hanging attempt into the retry instead of sitting out the watchdog", async () => {
+    // A connection that never answers: each attempt must be
+    // aborted by the per-attempt ceiling and retried, 4 in all.
+    const h = await runLoad((url, opts) => new Promise((resolve, reject) => {
+      if (opts.signal.aborted) { reject(new Error("aborted")); return; }
+      opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
+    }));
+    assert.equal(h.attempts.length, 4);
+    assert.equal(h.ctx.dailyPoolLoaded, false);
+    assert.equal(h.handed(), null);
   });
 
   it("loads a verified pool after a transient failure", async () => {

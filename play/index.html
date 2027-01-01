@@ -1765,6 +1765,10 @@ body.home-shell .mode-switch { display: none; }
 var DAILY_POOL_SHA256 = "0fe139168bdbcd8fb04097b5684661ca5a4fe9d5b8bdcbb39714a8bd0ce45df4";
 var DAILY_POOL_FETCH_ATTEMPTS = 4;
 var DAILY_POOL_RETRY_MS = [400, 1200, 2800];
+// Per-attempt ceiling: a hanging connection must fail into the
+// retry, not sit out the whole 25 s watchdog. Four attempts at
+// this ceiling plus the backoff still lands inside the watchdog.
+var DAILY_POOL_FETCH_TIMEOUT_MS = 5000;
 var dailyPoolLoaded = false;
 var dailyPoolInFlight = null;
 function dailyPoolRetryWait(attemptIndex) {
@@ -1775,7 +1779,14 @@ function dailyPoolRetryWait(attemptIndex) {
 function fetchDailyPoolOnce(attemptIndex) {
   // Later attempts bypass the HTTP cache so a truncated or stale
   // copy can be replaced when the network is actually reachable.
-  var opts = attemptIndex > 0 ? { cache: "reload" } : undefined;
+  var opts = attemptIndex > 0 ? { cache: "reload" } : {};
+  var timer = null;
+  if (typeof AbortController === "function") {
+    var controller = new AbortController();
+    opts.signal = controller.signal;
+    timer = setTimeout(function () { controller.abort(); },
+                       DAILY_POOL_FETCH_TIMEOUT_MS);
+  }
   return fetch("daily-pool-v1.json", opts).then(function (r) {
     if (!r || !r.ok) throw new Error("pool fetch " + (r && r.status));
     return r.json();
@@ -1788,6 +1799,12 @@ function fetchDailyPoolOnce(attemptIndex) {
       if (!setDailyPool(pool)) throw new Error("pool rejected");
       dailyPoolLoaded = true;
     });
+  }).then(function (v) {
+    if (timer) clearTimeout(timer);
+    return v;
+  }, function (err) {
+    if (timer) clearTimeout(timer);
+    throw err;
   });
 }
 function loadDailyPool() {
@@ -5005,7 +5022,7 @@ function commitPuzzle(puzzle) {
   // outcome, and never over the backup toast). Dormant while
   // BEST_EPOCH is 0.
   if (mode === "free" && !linkSessionActive && !bootLinkParam && !puzzle.fallback &&
-      consumeBestResetNote()) showToast("toastBestReset", 8000);
+      !puzzle.unranked && consumeBestResetNote()) showToast("toastBestReset", 8000);
   // Pre-deal (2026-12-05): with a board committed, start dealing
   // the NEXT free board in the background so a later New Puzzle
   // can commit instantly. No-op outside free mode, and no-op once
@@ -5857,6 +5874,10 @@ function failDailyWithPractice(day) {
   // Free Play semantics, whole: chrome, aids, saves and the win
   // card all treat this as the practice board it is. dailyDay
   // clears so nothing can file it under the day that failed.
+  // Bank the stored Free Play game first (single-slot bank, as
+  // link intake does): the practice board saves as Free Play and
+  // must not silently overwrite the game it displaced.
+  bankStoredFreeSession();
   pendingDailyLinkDay = null; viewedDailyFromLink = false;
   bootLinkParam = false; // the fallback label is this landing's message
   mode = "free"; dailyDay = null; setModeChrome("free");

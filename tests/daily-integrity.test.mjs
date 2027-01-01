@@ -122,7 +122,7 @@ function boot({ store = new Map(), today = 20 } = {}) {
     dateMenuOpen: false, openDateMenu: () => capture.notes.push({ kind: "dateMenu" }),
     setMode: (m) => capture.modeChrome.push(m),
     saveFreeProgress: () => capture.freeSaves++,
-    bankStoredFreeSession: () => false,
+    bankStoredFreeSession: () => { capture.banks = (capture.banks || 0) + 1; return true; },
     openLinkBoard: () => { throw new Error("free link path not expected here"); },
     ensureWorker: () => null,
     dealFromFreePool: () => { const b = fakeBoard(); b.unranked = false; return b; },
@@ -378,6 +378,7 @@ describe("a pool day without its pool is a labelled practice board, never a sile
     assert.ok(!h.capture.statuses.some(([k]) => k === "error"), "no error state when a practice board deals");
     assert.equal(h.store.get("sixways.daily.history"), undefined, "no Daily history written");
     assert.equal(h.store.get("sixways.daily.boards"), undefined, "no Daily board slot written");
+    assert.equal(h.capture.banks, 1, "stored Free Play game banked, not overwritten by practice saves");
     assert.equal(h.el("btn-new").disabled, false);
   });
 
