@@ -125,6 +125,11 @@ function boot({ store = new Map(), today = 20 } = {}) {
     bankStoredFreeSession: () => false,
     openLinkBoard: () => { throw new Error("free link path not expected here"); },
     ensureWorker: () => null,
+    dealFromFreePool: () => { const b = fakeBoard(); b.unranked = false; return b; },
+    freePoolLoaded: () => true,
+    freePoolNearestDiff: () => null,
+    dealSeededV2: () => { throw new Error("generator must not deal while the free pool is loaded"); },
+    drawSeed32: () => 1,
     dailyDateLabel: (d) => "day " + d,
     firstUnplacedNum: () => 2,
     isSolvedBoard: () => false,
@@ -343,7 +348,7 @@ describe("future Daily links open nothing", () => {
   });
 });
 
-describe("a pool day without its pool is an error, never a different board", () => {
+describe("a pool day without its pool is a labelled practice board, never a silent substitute", () => {
   it("the core returns null in-range and still derives outside it", () => {
     const script = `
       const core = require(${JSON.stringify(repoPath("play/sixways-core.js"))});
@@ -359,9 +364,27 @@ describe("a pool day without its pool is an error, never a different board", () 
       "no verified record, no board — and no v3 code can be minted for a derived substitute");
   });
 
-  it("newDailyGame surfaces the existing Daily error state and commits nothing", async () => {
+  it("newDailyGame deals a labelled unranked practice board in Free Play, recording nothing Daily", async () => {
     const h = boot();
     h.ctx.mode = "daily"; h.ctx.dailyDay = 100;
+    h.ctx.newDailyGame(100);
+    await h.flush();
+    assert.equal(h.capture.commits.length, 1, "a practice board is dealt");
+    assert.equal(h.capture.commits[0].unranked, true, "unranked: no best, no Daily result, no streak");
+    assert.equal(h.ctx.mode, "free", "practice is Free Play, not the Daily under another board");
+    assert.equal(h.ctx.dailyDay, null, "nothing can file it under the day that failed");
+    assert.ok(h.capture.msgs.includes("dailyFallbackPractice"), "labelled, in the message line");
+    assert.ok(h.capture.toasts.includes("dailyFallbackPractice"), "and in the toast");
+    assert.ok(!h.capture.statuses.some(([k]) => k === "error"), "no error state when a practice board deals");
+    assert.equal(h.store.get("sixways.daily.history"), undefined, "no Daily history written");
+    assert.equal(h.store.get("sixways.daily.boards"), undefined, "no Daily board slot written");
+    assert.equal(h.el("btn-new").disabled, false);
+  });
+
+  it("when no practice board can be dealt either, the Daily error state still surfaces", async () => {
+    const h = boot();
+    h.ctx.mode = "daily"; h.ctx.dailyDay = 100;
+    h.ctx.dealFromFreePool = () => null; // loaded pool, nothing dealable at side 4
     h.ctx.newDailyGame(100);
     await h.flush();
     assert.equal(h.capture.commits.length, 0);
@@ -373,6 +396,7 @@ describe("a pool day without its pool is an error, never a different board", () 
   it("the error note's retry tap retries the same day", async () => {
     const h = boot();
     h.ctx.mode = "daily"; h.ctx.dailyDay = 100;
+    h.ctx.dealFromFreePool = () => null; // force the error state this tap retries from
     let loads = 0;
     h.ctx.loadDailyPool = () => { loads++; return Promise.resolve(); };
     h.ctx.newDailyGame(100);
@@ -393,7 +417,7 @@ describe("a pool day without its pool is an error, never a different board", () 
     const pool = JSON.parse(readFileSync(repoPath("play/daily-pool-v1.json"), "utf8"));
     let fetches = 0, handed = null;
     const ctx = runInPlayContext(loaderSrc, {
-      window: { crypto: webcrypto }, crypto: webcrypto, TextEncoder,
+      window: { crypto: webcrypto }, crypto: webcrypto, TextEncoder, setTimeout,
       fetch: () => {
         fetches++;
         return fetches === 1
@@ -402,18 +426,17 @@ describe("a pool day without its pool is an error, never a different board", () 
       },
       setDailyPool: (p) => { handed = p; return true; }
     });
+    // Backoff retries ride the real clock here (400 ms), so the
+    // first load already recovers from the transient failure.
     await ctx.dailyPoolSettledPromise;
-    assert.equal(fetches, 1);
-    assert.equal(handed, null);
-    assert.equal(typeof ctx.loadDailyPool, "function", "a retry must be callable");
-    await ctx.loadDailyPool();
-    assert.equal(fetches, 2, "'tap Daily Race to try again' refetches for real");
+    assert.equal(fetches, 2, "the failed fetch was retried with backoff inside the load");
     assert.equal(handed, pool, "the hash-verified pool reaches the core");
     assert.equal(ctx.dailyPoolLoaded, true);
+    assert.equal(typeof ctx.loadDailyPool, "function", "a retry must be callable");
     await ctx.loadDailyPool();
     assert.equal(fetches, 2, "a loaded pool is not refetched");
   });
-  it("a pool fetch slower than the watchdog still posts, to a live worker", async () => {
+  it("a pool fetch slower than the watchdog lands in practice, and the late pool cannot replace it", async () => {
     const h = boot();
     h.ctx.mode = "daily"; h.ctx.dailyDay = 100;
     const workers = [];
@@ -429,15 +452,18 @@ describe("a pool day without its pool is an error, never a different board", () 
     // The 25s watchdog fires while the fetch is still out.
     const watchdog = h.timers.find((t) => t.ms === 25000);
     assert.ok(watchdog); watchdog.fn();
-    assert.equal(h.ctx.genNoteState.kind, "genHiccupDaily");
+    assert.equal(h.capture.commits.length, 1, "the labelled practice board is dealt");
+    assert.equal(h.capture.commits[0].unranked, true);
+    assert.ok(h.capture.msgs.includes("dailyFallbackPractice"));
+    assert.equal(h.ctx.mode, "free");
     assert.equal(workers[0].terminated, true);
-    // Then the pool arrives.
+    // Then the pool arrives: the request was superseded, so
+    // nothing posts and the practice board stands.
     h.ctx.dailyPoolRecord = () => ({ day: 100, version: 3 });
     release(); await Promise.resolve(); await Promise.resolve();
     assert.equal(workers[0].messages.length, 0, "nothing posts to the dead worker");
-    assert.equal(workers.length, 2, "a live worker takes the request");
-    assert.equal(workers[1].messages[0].day, 100);
-    assert.equal(workers[1].messages[0].poolRecord.day, 100);
+    assert.equal(workers.length, 1, "no live worker takes the superseded request");
+    assert.equal(h.capture.commits.length, 1, "the late pool does not replace the practice board");
   });
 
   it("a failed race mints no share code for the leftover board", () => {
