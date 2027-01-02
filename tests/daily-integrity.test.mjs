@@ -374,7 +374,7 @@ describe("a pool day without its pool is a labelled practice board, never a sile
     assert.equal(h.ctx.mode, "free", "practice is Free Play, not the Daily under another board");
     assert.equal(h.ctx.dailyDay, null, "nothing can file it under the day that failed");
     assert.ok(h.capture.msgs.includes("dailyFallbackPractice"), "labelled, in the message line");
-    assert.ok(h.capture.toasts.includes("dailyFallbackPractice"), "and in the toast");
+    assert.ok(!h.capture.toasts.includes("dailyFallbackPractice"), "hud-msg only — no duplicate toast");
     assert.ok(!h.capture.statuses.some(([k]) => k === "error"), "no error state when a practice board deals");
     assert.equal(h.store.get("sixways.daily.history"), undefined, "no Daily history written");
     assert.equal(h.store.get("sixways.daily.boards"), undefined, "no Daily board slot written");
