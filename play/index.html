@@ -1244,6 +1244,22 @@ text.cellnum.bad { fill: var(--error); }
   header .hud-stats { gap: 4px; }
 }
 
+/* Galaxy-class portrait (≤380px): the Daily date chip is the
+   binding header width — at 360px the ≤430px tier still left the
+   row ~10–15px past the edge (menu clipped). Reclaim ≥18px from
+   side padding, gaps and icon widths; the pill label stays intact. */
+@media (max-width: 380px) {
+  header { padding-left: 6px; padding-right: 6px; }
+  .header-actions { gap: 4px; }
+  header .brand { gap: 5px; }
+  header .brand svg, header .brand img { width: 32px; height: 32px; }
+  .pill { padding: 0 6px; }
+  #btn-howto, #btn-menu { width: 32px; min-width: 32px; }
+  header .hud-stats { gap: 3px; padding: 0 6px; }
+  header .hud-stat { padding: 3px 5px; gap: 3px; }
+  header .hud-stat svg { width: 11px; height: 11px; }
+}
+
 /* Very narrow phones (≤350px — a small iPhone, or Display Zoom /
    Larger Text shrinking the effective viewport to ~320px): the
    header row could not fit at all — the Menu button clipped off
@@ -1275,9 +1291,9 @@ text.cellnum.bad { fill: var(--error); }
   header { gap: 5px; }
   header .brand { font-size: 0.92rem; gap: 5px; }
   header .brand svg, header .brand img { width: 30px; height: 30px; }
-  .header-actions { gap: 5px; }
-  .pill { font-size: 10.5px; padding: 0 8px; gap: 4px; }
-  #btn-menu { padding: 4px 9px; }
+  .header-actions { gap: 4px; }
+  .pill { font-size: 10.5px; padding: 0 6px; gap: 4px; }
+  #btn-menu { padding: 0; }
   #btn-menu #menu-label { display: none; }
   .toolbar { gap: 3px; }
   .mode-switch button { font-size: 11px; padding: 4px 5px; }
@@ -1331,6 +1347,9 @@ text.cellnum.bad { fill: var(--error); }
   }
   .board-wrap { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
   .board-scroll { position: absolute; inset: 0; }
+  /* First-game goal line sits in the wrap's bottom band — shrink the
+     scroll box so hexes are not painted under the caption. */
+  .board-wrap:has(.goal-line:not([hidden])) .board-scroll { bottom: 38px; }
   svg#board { max-width: none; }
   .toolbar { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
   .hud { grid-column: 2; grid-row: 2; position: static; }
@@ -5883,7 +5902,6 @@ function failDailyWithPractice(day) {
   mode = "free"; dailyDay = null; setModeChrome("free");
   commitPuzzle(puzzle);
   setMsg("dailyFallbackPractice");
-  showToast("dailyFallbackPractice", 8000);
 }
 
 // After a daily board commits: restore the day's saved progress
